@@ -15,6 +15,8 @@ public interface IOnlineOrderDao {
     // Products
     List<OnlineProduct> findAllActiveProducts();
 
+    List<OnlineProduct> findAllProducts();
+
     long countProducts();
 
     OnlineProduct saveProduct(OnlineProduct product);
@@ -22,6 +24,8 @@ public interface IOnlineOrderDao {
     OnlineProduct findProductById(Long id);
 
     OnlineProduct findProductByCode(String code);
+
+    void deleteProduct(OnlineProduct product);
 
     // Orders
     OnlineOrder saveOrder(OnlineOrder order);

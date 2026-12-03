@@ -1,15 +1,33 @@
 package com.rigel.user.controller;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -17,10 +35,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.rigel.user.dao.ISuperAdminDao;
+import com.rigel.user.exception.TaskTitleException;
 import com.rigel.user.exception.UnauthorizedException;
 import com.rigel.user.model.DemoRequest;
+import com.rigel.user.model.OnlineProduct;
 import com.rigel.user.model.SuperAdmin;
 import com.rigel.user.model.dto.DemoRequestDto;
 import com.rigel.user.model.dto.OnlineOrderDetailDto;
@@ -39,6 +60,12 @@ import jakarta.servlet.http.HttpServletRequest;
 public class OnlineOrderController {
 
     private static final Logger logger = LoggerFactory.getLogger(OnlineOrderController.class);
+    private static final int MAX_PRODUCT_PHOTOS = 5;
+    private static final long MAX_PHOTO_BYTES = 5L * 1024 * 1024;
+    private static final Set<String> ALLOWED_IMAGE_EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp", "gif");
+
+    @Value("${online.product.upload-dir:uploads/online-products}")
+    private String productUploadDir;
 
     @Autowired
     private IOnlineOrderService onlineOrderService;
@@ -219,8 +246,12 @@ public class OnlineOrderController {
         String adminUser = authenticateSuperAdmin(request);
         String status = body != null ? body.get("status") : null;
         String remarks = body != null ? body.get("remarks") : null;
+        String courierName = body != null ? body.get("courierName") : null;
+        String trackingNumber = body != null ? body.get("trackingNumber") : null;
+        String trackingUrl = body != null ? body.get("trackingUrl") : null;
 
-        OnlineOrderDetailDto updated = onlineOrderService.updateOrderStatus(id, status, remarks, adminUser, request);
+        OnlineOrderDetailDto updated = onlineOrderService.updateOrderStatus(
+                id, status, remarks, courierName, trackingNumber, trackingUrl, adminUser, request);
         Map<String, Object> response = new HashMap<>();
         response.put("status", "OK");
         response.put("code", 200);
@@ -271,5 +302,189 @@ public class OnlineOrderController {
         response.put("message", "Demo request status updated to " + updated.getStatus());
         response.put("data", updated);
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/online/admin/products")
+    public ResponseEntity<Map<String, Object>> getAllProductsForAdmin(HttpServletRequest request) {
+        authenticateSuperAdmin(request);
+        List<OnlineProduct> products = onlineOrderService.getAllProductsForSuperAdmin();
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("data", products);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/online/admin/products")
+    public ResponseEntity<Map<String, Object>> createOnlineProduct(
+            @RequestBody OnlineProduct product,
+            HttpServletRequest request) {
+        String adminUser = authenticateSuperAdmin(request);
+        OnlineProduct created = onlineOrderService.createOnlineProduct(product, adminUser, request);
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "CREATED");
+        response.put("code", 201);
+        response.put("message", "Online product '" + created.getProductName() + "' added successfully.");
+        response.put("data", created);
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
+
+    @PutMapping("/online/admin/products/{id}")
+    public ResponseEntity<Map<String, Object>> updateOnlineProduct(
+            @PathVariable Long id,
+            @RequestBody OnlineProduct product,
+            HttpServletRequest request) {
+        String adminUser = authenticateSuperAdmin(request);
+        OnlineProduct updated = onlineOrderService.updateOnlineProduct(id, product, adminUser, request);
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("message", "Online product '" + updated.getProductName() + "' updated successfully.");
+        response.put("data", updated);
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/online/admin/products/{id}/status")
+    public ResponseEntity<Map<String, Object>> toggleOnlineProductStatus(
+            @PathVariable Long id,
+            @RequestBody Map<String, Boolean> body,
+            HttpServletRequest request) {
+        String adminUser = authenticateSuperAdmin(request);
+        Boolean active = body != null ? body.get("active") : null;
+        OnlineProduct updated = onlineOrderService.toggleOnlineProductStatus(id, active, adminUser, request);
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("message", "Product status updated.");
+        response.put("data", updated);
+        return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping("/online/admin/products/{id}")
+    public ResponseEntity<Map<String, Object>> deleteOnlineProduct(
+            @PathVariable Long id,
+            HttpServletRequest request) {
+        String adminUser = authenticateSuperAdmin(request);
+        onlineOrderService.deleteOnlineProduct(id, adminUser, request);
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("message", "Online product deleted successfully.");
+        response.put("data", null);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/online/admin/products/upload-photos")
+    public ResponseEntity<Map<String, Object>> uploadOnlineProductPhotos(
+            @RequestParam("files") MultipartFile[] files,
+            HttpServletRequest request) {
+        authenticateSuperAdmin(request);
+        if (files == null || files.length == 0) {
+            throw new TaskTitleException("Please select at least 1 photo to upload.");
+        }
+        if (files.length > MAX_PRODUCT_PHOTOS) {
+            throw new TaskTitleException("Maximum " + MAX_PRODUCT_PHOTOS + " photos can be uploaded at once.");
+        }
+
+        Path uploadRoot = resolveProductUploadDir();
+        try {
+            Files.createDirectories(uploadRoot);
+        } catch (IOException e) {
+            logger.error("Failed to create product upload directory {}", uploadRoot, e);
+            throw new TaskTitleException("Could not prepare upload directory.");
+        }
+
+        List<String> uploadedUrls = new ArrayList<>();
+        for (MultipartFile file : files) {
+            if (file == null || file.isEmpty()) {
+                throw new TaskTitleException("Uploaded photo cannot be empty.");
+            }
+            if (file.getSize() > MAX_PHOTO_BYTES) {
+                throw new TaskTitleException("Each photo must be 5 MB or smaller.");
+            }
+            String contentType = file.getContentType();
+            if (contentType == null || !contentType.toLowerCase().startsWith("image/")) {
+                throw new TaskTitleException("Only image files (JPG, PNG, WEBP, GIF) are allowed.");
+            }
+            String originalName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "";
+            int dotIdx = originalName.lastIndexOf('.');
+            String ext = dotIdx >= 0 ? originalName.substring(dotIdx + 1).toLowerCase() : "";
+            if (!ALLOWED_IMAGE_EXTENSIONS.contains(ext)) {
+                ext = inferImageExtension(contentType);
+            }
+            if (!ALLOWED_IMAGE_EXTENSIONS.contains(ext)) {
+                throw new TaskTitleException("Unsupported image format. Allowed: JPG, PNG, WEBP, GIF.");
+            }
+
+            String storedName = UUID.randomUUID().toString() + "." + ext;
+            Path targetPath = uploadRoot.resolve(storedName).normalize();
+            if (!targetPath.startsWith(uploadRoot)) {
+                throw new TaskTitleException("Invalid file path.");
+            }
+            try {
+                Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException e) {
+                logger.error("Failed to store product photo {}", storedName, e);
+                throw new TaskTitleException("Failed to save uploaded photo.");
+            }
+            uploadedUrls.add("/online/products/photos/" + storedName);
+        }
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("urls", uploadedUrls);
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("message", uploadedUrls.size() + " photo(s) uploaded.");
+        response.put("data", payload);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/online/products/photos/{filename:.+}")
+    public ResponseEntity<Resource> viewOnlineProductPhoto(@PathVariable String filename) {
+        if (filename == null || filename.isBlank() || filename.contains("..") || filename.contains("/") || filename.contains("\\")) {
+            return ResponseEntity.badRequest().build();
+        }
+        try {
+            Path uploadRoot = resolveProductUploadDir();
+            Path filePath = uploadRoot.resolve(filename).normalize();
+            if (!filePath.startsWith(uploadRoot)) {
+                return ResponseEntity.badRequest().build();
+            }
+            Resource resource = new UrlResource(filePath.toUri());
+            if (!resource.exists() || !resource.isReadable()) {
+                return ResponseEntity.notFound().build();
+            }
+            String lower = filename.toLowerCase();
+            MediaType mediaType = MediaType.APPLICATION_OCTET_STREAM;
+            if (lower.endsWith(".png")) mediaType = MediaType.IMAGE_PNG;
+            else if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) mediaType = MediaType.IMAGE_JPEG;
+            else if (lower.endsWith(".gif")) mediaType = MediaType.IMAGE_GIF;
+            else if (lower.endsWith(".webp")) mediaType = MediaType.parseMediaType("image/webp");
+
+            return ResponseEntity.ok()
+                    .contentType(mediaType)
+                    .cacheControl(CacheControl.maxAge(java.time.Duration.ofDays(1)))
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")
+                    .body(resource);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    private Path resolveProductUploadDir() {
+        String dir = (productUploadDir != null && !productUploadDir.isBlank())
+                ? productUploadDir
+                : "uploads/online-products";
+        return Paths.get(dir).toAbsolutePath().normalize();
+    }
+
+    private String inferImageExtension(String contentType) {
+        String ct = contentType.toLowerCase();
+        if (ct.contains("jpeg") || ct.contains("jpg")) return "jpg";
+        if (ct.contains("png")) return "png";
+        if (ct.contains("webp")) return "webp";
+        if (ct.contains("gif")) return "gif";
+        return "";
     }
 }

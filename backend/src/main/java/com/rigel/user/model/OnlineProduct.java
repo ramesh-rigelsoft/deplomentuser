@@ -69,6 +69,9 @@ public class OnlineProduct implements Serializable {
     @Column(name = "variants_json", length = 4000)
     private String variantsJson;
 
+    @Column(name = "images_json", length = 4000)
+    private String imagesJson;
+
     @Column(name = "active", nullable = false)
     @Builder.Default
     private Boolean active = true;

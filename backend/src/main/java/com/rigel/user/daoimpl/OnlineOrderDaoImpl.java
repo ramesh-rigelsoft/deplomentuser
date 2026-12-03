@@ -37,6 +37,14 @@ public class OnlineOrderDaoImpl implements IOnlineOrderDao {
     }
 
     @Override
+    public List<OnlineProduct> findAllProducts() {
+        return entityManager.createQuery(
+                "SELECT p FROM OnlineProduct p ORDER BY p.sortOrder ASC, p.id ASC",
+                OnlineProduct.class)
+                .getResultList();
+    }
+
+    @Override
     public long countProducts() {
         Long count = entityManager.createQuery("SELECT COUNT(p) FROM OnlineProduct p", Long.class)
                 .getSingleResult();
@@ -71,6 +79,13 @@ public class OnlineOrderDaoImpl implements IOnlineOrderDao {
         } catch (NoResultException e) {
             return null;
         }
+    }
+
+    @Override
+    public void deleteProduct(OnlineProduct product) {
+        if (product == null) return;
+        OnlineProduct managed = entityManager.contains(product) ? product : entityManager.merge(product);
+        entityManager.remove(managed);
     }
 
     @Override

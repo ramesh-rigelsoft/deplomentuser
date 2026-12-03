@@ -27,6 +27,7 @@ import com.rigel.user.dao.IDemoRequestDao;
 import com.rigel.user.dao.IOnlineOrderDao;
 import com.rigel.user.dao.ISuperAdminDao;
 import com.rigel.user.exception.TaskTitleException;
+import com.rigel.user.exception.TaskTitleNotFound;
 import com.rigel.user.exception.UnauthorizedException;
 import com.rigel.user.model.DemoRequest;
 import com.rigel.user.model.OnlineOrder;
@@ -330,6 +331,40 @@ public class OnlineOrderFlowTest {
         OnlineOrderDetailDto activated = onlineOrderService.updateOrderStatus(
                 300L, "ACTIVATED", "License activated", "superadmin", new MockHttpServletRequest());
         assertEquals("ACTIVATED", activated.getOrderStatus());
+
+        // HARDWARE_ONLY order moving to SHIPPED requires courier & tracking and sends tracking email
+        OnlineOrder hwOrder = OnlineOrder.builder()
+                .id(301L).orderNumber("ORD-HW-1").customerName("Karan").mobile("9876543214")
+                .email("karan@example.com").address("Plot 9").city("Delhi").state("Delhi").pincode("110001")
+                .orderType("HARDWARE_ONLY").orderStatus("ORDER_CONFIRMED").paymentStatus("SUCCESS")
+                .subtotal(8500.0).discount(425.0).tax(1453.5).deliveryCharge(250.0).totalAmount(9778.5)
+                .items(Collections.singletonList(OnlineOrderItem.builder()
+                        .productId(1L).productName("Barcode Printer").productType("HARDWARE")
+                        .platform("NONE").quantity(1).unitPrice(8500.0).totalPrice(9528.5).build()))
+                .build();
+        when(onlineOrderDao.findOrderWithItemsById(301L)).thenReturn(hwOrder);
+        when(onlineOrderDao.findHistoryByOrderId(301L)).thenReturn(Collections.emptyList());
+
+        assertThrows(TaskTitleException.class, () ->
+                onlineOrderService.updateOrderStatus(301L, "SHIPPED", "Missing courier", "superadmin", new MockHttpServletRequest()));
+
+        OnlineOrderDetailDto shipped = onlineOrderService.updateOrderStatus(
+                301L, "SHIPPED", "Dispatched today", "BlueDart", "AWB99887766", "https://track.example.com/AWB99887766",
+                "superadmin", new MockHttpServletRequest());
+        assertEquals("SHIPPED", shipped.getOrderStatus());
+        assertEquals("BlueDart", shipped.getCourierName());
+        assertEquals("AWB99887766", shipped.getTrackingNumber());
+        assertEquals("https://track.example.com/AWB99887766", shipped.getTrackingUrl());
+        verify(emailService).wrapBrandedEmail(
+                eq("Order Status Updated: SHIPPED"),
+                eq("Order #ORD-HW-1"),
+                org.mockito.ArgumentMatchers.contains("AWB99887766")
+        );
+        verify(emailService).sendGenericHtmlEmailAsync(
+                eq("karan@example.com"),
+                eq("QunicApp Order ORD-HW-1 - SHIPPED"),
+                any()
+        );
     }
 
     @Test
@@ -345,6 +380,122 @@ public class OnlineOrderFlowTest {
         MockHttpServletRequest badTokenReq = new MockHttpServletRequest();
         badTokenReq.addHeader("Authorization", "Bearer invalid.jwt.token");
         assertThrows(UnauthorizedException.class, () -> onlineOrderController.getOnlineDashboard(badTokenReq));
+        assertThrows(UnauthorizedException.class, () -> onlineOrderController.getAllProductsForAdmin(unauthReq));
+        assertThrows(UnauthorizedException.class, () -> onlineOrderController.createOnlineProduct(new OnlineProduct(), unauthReq));
+        assertThrows(UnauthorizedException.class, () -> onlineOrderController.deleteOnlineProduct(1L, unauthReq));
+    }
+
+    @Test
+    public void testSuperAdminOnlineProductCrud() {
+        when(onlineOrderDao.findProductByCode("POS_DRAWER_XL")).thenReturn(null);
+        when(onlineOrderDao.countProducts()).thenReturn(6L);
+        when(onlineOrderDao.saveProduct(any(OnlineProduct.class))).thenAnswer(inv -> {
+            OnlineProduct p = inv.getArgument(0);
+            if (p.getId() == null) p.setId(55L);
+            return p;
+        });
+
+        OnlineProduct req = OnlineProduct.builder()
+                .productCode("pos_drawer_xl")
+                .productName("Cash Drawer XL")
+                .productType("HARDWARE")
+                .description("Heavy duty 5-note metal cash drawer")
+                .unitPrice(3200.0)
+                .discountPercent(5.0)
+                .gstPercent(18.0)
+                .deliveryCharge(120.0)
+                .variantsJson("{\"brands\":{\"TVS\":[\"CD-405\"],\"Epson\":[\"TM-Drawer\"]}}")
+                .imagesJson("[\"/online/products/photos/p1.jpg\",\"/online/products/photos/p2.jpg\"]")
+                .build();
+
+        OnlineProduct created = onlineOrderService.createOnlineProduct(req, "superadmin", new MockHttpServletRequest());
+        assertEquals(55L, created.getId());
+        assertEquals("POS_DRAWER_XL", created.getProductCode());
+        assertEquals("NONE", created.getPlatform());
+        assertTrue(Boolean.TRUE.equals(created.getActive()));
+        assertEquals(7, created.getSortOrder());
+        assertTrue(created.getImagesJson().contains("/online/products/photos/p1.jpg"));
+
+        OnlineProduct tooManyPhotos = OnlineProduct.builder()
+                .productCode("TOO_MANY_PHOTOS")
+                .productName("Over Limit")
+                .productType("HARDWARE")
+                .unitPrice(1000.0)
+                .imagesJson("[\"/1.jpg\",\"/2.jpg\",\"/3.jpg\",\"/4.jpg\",\"/5.jpg\",\"/6.jpg\"]")
+                .build();
+        assertThrows(TaskTitleException.class, () ->
+                onlineOrderService.createOnlineProduct(tooManyPhotos, "superadmin", new MockHttpServletRequest()));
+
+        when(onlineOrderDao.findProductByCode("POS_DRAWER_XL")).thenReturn(created);
+        assertThrows(TaskTitleException.class, () ->
+                onlineOrderService.createOnlineProduct(req, "superadmin", new MockHttpServletRequest()));
+
+        when(onlineOrderDao.findProductById(55L)).thenReturn(created);
+        OnlineProduct updateReq = OnlineProduct.builder()
+                .productName("Cash Drawer XL Pro")
+                .unitPrice(3500.0)
+                .active(false)
+                .build();
+        OnlineProduct updated = onlineOrderService.updateOnlineProduct(55L, updateReq, "superadmin", new MockHttpServletRequest());
+        assertEquals("Cash Drawer XL Pro", updated.getProductName());
+        assertEquals(3500.0, updated.getUnitPrice());
+        assertFalse(Boolean.TRUE.equals(updated.getActive()));
+
+        OnlineProduct toggled = onlineOrderService.toggleOnlineProductStatus(55L, true, "superadmin", new MockHttpServletRequest());
+        assertTrue(Boolean.TRUE.equals(toggled.getActive()));
+
+        // Adding another product with the same name but a distinct brand/model auto-generates unique productCode
+        when(onlineOrderDao.findAllProducts()).thenReturn(Arrays.asList(barcodePrinter, created));
+        when(onlineOrderDao.findProductByCode("BARCODE_PRINTER")).thenReturn(barcodePrinter);
+        when(onlineOrderDao.findProductByCode("BARCODE_PRINTER_2")).thenReturn(null);
+
+        OnlineProduct sameNameDifferentBrand = OnlineProduct.builder()
+                .productName("Barcode Printer")
+                .productType("HARDWARE")
+                .unitPrice(7900.0)
+                .variantsJson("{\"brands\":{\"Godex\":[\"G500\"]}}")
+                .build();
+        OnlineProduct createdSameName = onlineOrderService.createOnlineProduct(
+                sameNameDifferentBrand, "superadmin", new MockHttpServletRequest());
+        assertEquals("BARCODE_PRINTER_2", createdSameName.getProductCode());
+        assertEquals("Barcode Printer", createdSameName.getProductName());
+
+        OnlineProduct dupModelInSameProduct = OnlineProduct.builder()
+                .productCode("NEW_SCANNER")
+                .productName("2D Scanner")
+                .productType("HARDWARE")
+                .unitPrice(3200.0)
+                .variantsJson("{\"brands\":{\"Honeywell\":[\"1450g\",\"1450G\"]}}")
+                .build();
+        assertThrows(TaskTitleException.class, () ->
+                onlineOrderService.createOnlineProduct(dupModelInSameProduct, "superadmin", new MockHttpServletRequest()));
+
+        OnlineProduct dupBrandInSameProduct = OnlineProduct.builder()
+                .productCode("NEW_SCANNER_2")
+                .productName("Wireless Scanner")
+                .productType("HARDWARE")
+                .unitPrice(3800.0)
+                .variantsJson("{\"brands\":{\"Zebra\":[\"DS2208\"],\"zebra\":[\"DS4608\"]}}")
+                .build();
+        assertThrows(TaskTitleException.class, () ->
+                onlineOrderService.createOnlineProduct(dupBrandInSameProduct, "superadmin", new MockHttpServletRequest()));
+
+        OnlineProduct crossProductDupBrandModel = OnlineProduct.builder()
+                .productCode("ANOTHER_DRAWER")
+                .productName("Metal Cash Box")
+                .productType("HARDWARE")
+                .unitPrice(2900.0)
+                .variantsJson("{\"brands\":{\"TVS\":[\"cd-405\"]}}")
+                .build();
+        assertThrows(TaskTitleException.class, () ->
+                onlineOrderService.createOnlineProduct(crossProductDupBrandModel, "superadmin", new MockHttpServletRequest()));
+
+        onlineOrderService.deleteOnlineProduct(55L, "superadmin", new MockHttpServletRequest());
+        verify(onlineOrderDao).deleteProduct(created);
+
+        when(onlineOrderDao.findProductById(999L)).thenReturn(null);
+        assertThrows(TaskTitleNotFound.class, () ->
+                onlineOrderService.deleteOnlineProduct(999L, "superadmin", new MockHttpServletRequest()));
     }
 
     private String hmacSha256(String data, String secret) throws Exception {

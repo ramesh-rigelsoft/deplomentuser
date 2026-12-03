@@ -8,9 +8,14 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -22,6 +27,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.rigel.user.dao.IDemoRequestDao;
 import com.rigel.user.dao.IOnlineOrderDao;
@@ -183,6 +189,7 @@ public class OnlineOrderServiceImpl implements IOnlineOrderService {
             } catch (Exception e) {
                 m.put("variants", Collections.emptyMap());
             }
+            m.put("images", parseImagesList(p.getImagesJson()));
             productDtos.add(m);
         }
 
@@ -664,6 +671,14 @@ public class OnlineOrderServiceImpl implements IOnlineOrderService {
     @Transactional
     public OnlineOrderDetailDto updateOrderStatus(Long orderId, String newStatus, String remarks,
                                                   String adminUsername, HttpServletRequest request) {
+        return updateOrderStatus(orderId, newStatus, remarks, null, null, null, adminUsername, request);
+    }
+
+    @Override
+    @Transactional
+    public OnlineOrderDetailDto updateOrderStatus(Long orderId, String newStatus, String remarks,
+                                                  String courierName, String trackingNumber, String trackingUrl,
+                                                  String adminUsername, HttpServletRequest request) {
         OnlineOrder order = onlineOrderDao.findOrderWithItemsById(orderId);
         if (order == null) {
             throw new TaskTitleNotFound("Online order not found.");
@@ -681,6 +696,27 @@ public class OnlineOrderServiceImpl implements IOnlineOrderService {
 
         LocalDateTime now = LocalDateTime.now();
         String prevStatus = order.getOrderStatus();
+        String cleanCourier = safeTrim(courierName);
+        String cleanTracking = safeTrim(trackingNumber);
+        String cleanTrackingUrl = safeTrim(trackingUrl);
+
+        if ("SHIPPED".equals(targetStatus)) {
+            if (cleanCourier.isEmpty()) {
+                throw new TaskTitleException("Courier Name is required when marking order as SHIPPED.");
+            }
+            if (cleanTracking.isEmpty()) {
+                throw new TaskTitleException("Tracking / AWB Number is required when marking order as SHIPPED.");
+            }
+            order.setCourierName(cleanCourier);
+            order.setTrackingNumber(cleanTracking);
+            order.setTrackingUrl(cleanTrackingUrl.isEmpty() ? null : cleanTrackingUrl);
+            order.setShippedAt(now);
+        } else {
+            if (!cleanCourier.isEmpty()) order.setCourierName(cleanCourier);
+            if (!cleanTracking.isEmpty()) order.setTrackingNumber(cleanTracking);
+            if (!cleanTrackingUrl.isEmpty()) order.setTrackingUrl(cleanTrackingUrl);
+        }
+
         order.setOrderStatus(targetStatus);
         order.setUpdatedBy(adminUsername);
 
@@ -701,9 +737,20 @@ public class OnlineOrderServiceImpl implements IOnlineOrderService {
 
         order = onlineOrderDao.saveOrder(order);
 
-        String finalRemarks = safeTrim(remarks).isEmpty()
-                ? ("Status updated from " + prevStatus + " to " + targetStatus)
-                : safeTrim(remarks);
+        StringBuilder remarksBuilder = new StringBuilder();
+        if (!safeTrim(remarks).isEmpty()) {
+            remarksBuilder.append(safeTrim(remarks));
+        } else {
+            remarksBuilder.append("Status updated from ").append(prevStatus).append(" to ").append(targetStatus);
+        }
+        if ("SHIPPED".equals(targetStatus)) {
+            remarksBuilder.append(" | Courier: ").append(cleanCourier)
+                    .append(", Tracking #: ").append(cleanTracking);
+            if (!cleanTrackingUrl.isEmpty()) {
+                remarksBuilder.append(", Link: ").append(cleanTrackingUrl);
+            }
+        }
+        String finalRemarks = remarksBuilder.toString();
 
         onlineOrderDao.saveStatusHistory(OrderStatusHistory.builder()
                 .orderId(order.getId())
@@ -721,20 +768,441 @@ public class OnlineOrderServiceImpl implements IOnlineOrderService {
                 "Order " + order.getOrderNumber() + ": " + prevStatus + " -> " + targetStatus + " (" + finalRemarks + ")",
                 request);
 
-        if (order.getEmail() != null && !order.getEmail().isEmpty()) {
+        sendOrderStatusUpdateEmail(order, targetStatus, finalRemarks);
+
+        return buildOrderDetailDto(order);
+    }
+
+    private void sendOrderStatusUpdateEmail(OnlineOrder order, String targetStatus, String finalRemarks) {
+        try {
+            if (emailService == null || order.getEmail() == null || order.getEmail().trim().isEmpty()) {
+                return;
+            }
+            StringBuilder itemsHtml = new StringBuilder();
+            if (order.getItems() != null) {
+                for (OnlineOrderItem item : order.getItems()) {
+                    String variant = (item.getPlatform() != null && !"NONE".equals(item.getPlatform()))
+                            ? " (" + escapeHtml(item.getPlatform()) + ")" : "";
+                    itemsHtml.append("<li><b>").append(escapeHtml(item.getProductName())).append(variant)
+                            .append("</b> x ").append(item.getQuantity())
+                            .append(" — Rs. ").append(String.format("%.2f", item.getTotalPrice()))
+                            .append("</li>");
+                }
+            }
+
+            String addressLine = String.join(", ",
+                    Arrays.asList(safeTrim(order.getAddress()), safeTrim(order.getCity()), safeTrim(order.getState()), safeTrim(order.getPincode()))
+                            .stream().filter(s -> !s.isEmpty()).collect(Collectors.toList()));
+
+            String courierBlock = "";
+            if (!safeTrim(order.getCourierName()).isEmpty() || !safeTrim(order.getTrackingNumber()).isEmpty()) {
+                courierBlock = "<div style='background:#eff6ff;padding:12px 16px;border-radius:8px;border-left:4px solid #2563eb;margin:14px 0;'>"
+                        + "<b style='color:#1d4ed8;'>Courier / Dispatch Details:</b><br/>"
+                        + "<b>Courier Partner:</b> " + escapeHtml(order.getCourierName()) + "<br/>"
+                        + "<b>Tracking / AWB Number:</b> " + escapeHtml(order.getTrackingNumber()) + "<br/>"
+                        + (safeTrim(order.getTrackingUrl()).isEmpty()
+                            ? ""
+                            : "<b>Track Shipment:</b> <a href='" + escapeHtml(order.getTrackingUrl()) + "' target='_blank'>" + escapeHtml(order.getTrackingUrl()) + "</a><br/>")
+                        + "</div>";
+            }
+
+            String bodyHtml = "<p>Hello <b>" + escapeHtml(order.getCustomerName()) + "</b>,</p>"
+                    + "<p>Your QunicApp order <b>" + escapeHtml(order.getOrderNumber()) + "</b> status has been updated to "
+                    + "<span style='color:#2563eb;font-weight:bold;'>" + escapeHtml(targetStatus.replace("_", " ")) + "</span>.</p>"
+                    + courierBlock
+                    + "<p><b>Order Summary:</b> (Total: <b>Rs. " + String.format("%.2f", order.getTotalAmount()) + "</b> | Payment: "
+                    + escapeHtml(order.getPaymentStatus()) + ")</p>"
+                    + "<ul>" + itemsHtml + "</ul>"
+                    + (addressLine.isEmpty() ? "" : "<p><b>Delivery Address:</b> " + escapeHtml(addressLine) + "</p>")
+                    + "<p><b>Remarks:</b> " + escapeHtml(finalRemarks) + "</p>";
+
             String html = emailService.wrapBrandedEmail(
                     "Order Status Updated: " + targetStatus.replace("_", " "),
                     "Order #" + escapeHtml(order.getOrderNumber()),
-                    "<p>Hello <b>" + escapeHtml(order.getCustomerName()) + "</b>,</p>"
-                    + "<p>Your QunicApp order <b>" + escapeHtml(order.getOrderNumber()) + "</b> status has been updated to "
-                    + "<span style='color:#2563eb;font-weight:bold;'>" + escapeHtml(targetStatus) + "</span>.</p>"
-                    + "<p><b>Remarks:</b> " + escapeHtml(finalRemarks) + "</p>"
+                    bodyHtml
             );
-            emailService.sendGenericHtmlEmailAsync(order.getEmail(),
-                    "QunicApp Order " + order.getOrderNumber() + " - " + targetStatus.replace("_", " "), html);
+            emailService.sendGenericHtmlEmailAsync(
+                    order.getEmail(),
+                    "QunicApp Order " + order.getOrderNumber() + " - " + targetStatus.replace("_", " "),
+                    html
+            );
+        } catch (Exception e) {
+            logger.warn("Failed to queue order status update email for {}: {}", order.getOrderNumber(), e.getMessage());
+        }
+    }
+
+    @Override
+    public List<OnlineProduct> getAllProductsForSuperAdmin() {
+        return onlineOrderDao.findAllProducts();
+    }
+
+    @Override
+    @Transactional
+    public OnlineProduct createOnlineProduct(OnlineProduct product, String adminUsername, HttpServletRequest request) {
+        if (product == null) {
+            throw new TaskTitleException("Product payload cannot be empty.");
+        }
+        String name = safeTrim(product.getProductName());
+        if (name.isEmpty()) {
+            throw new TaskTitleException("Product Name is required.");
+        }
+        String type = safeTrim(product.getProductType()).toUpperCase();
+        if (!"HARDWARE".equals(type) && !"SOFTWARE".equals(type)) {
+            throw new TaskTitleException("Product Type must be HARDWARE or SOFTWARE.");
+        }
+        if (product.getUnitPrice() == null || product.getUnitPrice() < 0) {
+            throw new TaskTitleException("Valid Unit Price (0 or above) is required.");
+        }
+        double discount = product.getDiscountPercent() != null ? product.getDiscountPercent() : 0.0;
+        if (discount < 0 || discount > 100) {
+            throw new TaskTitleException("Discount percent must be between 0 and 100.");
+        }
+        double gst = product.getGstPercent() != null ? product.getGstPercent() : 18.0;
+        if (gst < 0 || gst > 100) {
+            throw new TaskTitleException("GST percent must be between 0 and 100.");
+        }
+        double delivery = product.getDeliveryCharge() != null ? product.getDeliveryCharge() : 0.0;
+        if (delivery < 0) {
+            throw new TaskTitleException("Delivery charge cannot be negative.");
         }
 
-        return buildOrderDetailDto(order);
+        String code = safeTrim(product.getProductCode()).toUpperCase().replaceAll("[^A-Z0-9_]+", "_");
+        boolean codeAutoGenerated = code.isEmpty();
+        if (codeAutoGenerated) {
+            String baseCode = name.toUpperCase().replaceAll("[^A-Z0-9]+", "_").replaceAll("^_+|_+$", "");
+            if (baseCode.isEmpty()) {
+                baseCode = "PROD_" + UUID.randomUUID().toString().replace("-", "").substring(0, 6).toUpperCase();
+            }
+            code = baseCode;
+            int suffix = 2;
+            while (onlineOrderDao.findProductByCode(code) != null) {
+                code = baseCode + "_" + suffix++;
+            }
+        } else if (onlineOrderDao.findProductByCode(code) != null) {
+            throw new TaskTitleException("Product code '" + code + "' already exists.");
+        }
+
+        String platform = safeTrim(product.getPlatform()).toUpperCase();
+        if ("HARDWARE".equals(type) || platform.isEmpty()) {
+            platform = "NONE";
+        }
+
+        String variantsJson = "SOFTWARE".equals(type) ? null : normalizeVariantsJson(product.getVariantsJson());
+        validateUniqueProductRules(null, variantsJson);
+        String imagesJson = normalizeImagesJson(product.getImagesJson());
+        int sortOrder = (product.getSortOrder() != null && product.getSortOrder() > 0)
+                ? product.getSortOrder()
+                : ((int) onlineOrderDao.countProducts() + 1);
+
+        OnlineProduct entity = OnlineProduct.builder()
+                .productCode(code)
+                .productName(name)
+                .productType(type)
+                .platform(platform)
+                .description(safeTrim(product.getDescription()))
+                .unitPrice(round2(product.getUnitPrice()))
+                .discountPercent(round2(discount))
+                .gstPercent(round2(gst))
+                .deliveryCharge("SOFTWARE".equals(type) ? 0.0 : round2(delivery))
+                .variantsJson(variantsJson)
+                .imagesJson(imagesJson)
+                .active(product.getActive() != null ? product.getActive() : true)
+                .sortOrder(sortOrder)
+                .build();
+
+        entity = onlineOrderDao.saveProduct(entity);
+        saveAudit(adminUsername, "CREATE_ONLINE_PRODUCT", String.valueOf(entity.getId()),
+                "Added online product: " + entity.getProductName() + " (" + entity.getProductCode() + ", Rs." + entity.getUnitPrice() + ")",
+                request);
+        return entity;
+    }
+
+    @Override
+    @Transactional
+    public OnlineProduct updateOnlineProduct(Long id, OnlineProduct updated, String adminUsername, HttpServletRequest request) {
+        OnlineProduct existing = onlineOrderDao.findProductById(id);
+        if (existing == null) {
+            throw new TaskTitleNotFound("Online product not found.");
+        }
+        if (updated == null) {
+            throw new TaskTitleException("Product payload cannot be empty.");
+        }
+
+        String name = safeTrim(updated.getProductName());
+        if (!name.isEmpty()) {
+            existing.setProductName(name);
+        }
+        String type = safeTrim(updated.getProductType()).toUpperCase();
+        if (!type.isEmpty()) {
+            if (!"HARDWARE".equals(type) && !"SOFTWARE".equals(type)) {
+                throw new TaskTitleException("Product Type must be HARDWARE or SOFTWARE.");
+            }
+            existing.setProductType(type);
+        }
+        String platform = safeTrim(updated.getPlatform()).toUpperCase();
+        if ("HARDWARE".equals(existing.getProductType())) {
+            existing.setPlatform("NONE");
+        } else if (!platform.isEmpty()) {
+            existing.setPlatform(platform);
+        }
+        if (updated.getDescription() != null) {
+            existing.setDescription(safeTrim(updated.getDescription()));
+        }
+        if (updated.getUnitPrice() != null) {
+            if (updated.getUnitPrice() < 0) throw new TaskTitleException("Unit price cannot be negative.");
+            existing.setUnitPrice(round2(updated.getUnitPrice()));
+        }
+        if (updated.getDiscountPercent() != null) {
+            if (updated.getDiscountPercent() < 0 || updated.getDiscountPercent() > 100) {
+                throw new TaskTitleException("Discount percent must be between 0 and 100.");
+            }
+            existing.setDiscountPercent(round2(updated.getDiscountPercent()));
+        }
+        if (updated.getGstPercent() != null) {
+            if (updated.getGstPercent() < 0 || updated.getGstPercent() > 100) {
+                throw new TaskTitleException("GST percent must be between 0 and 100.");
+            }
+            existing.setGstPercent(round2(updated.getGstPercent()));
+        }
+        if (updated.getDeliveryCharge() != null) {
+            if (updated.getDeliveryCharge() < 0) throw new TaskTitleException("Delivery charge cannot be negative.");
+            existing.setDeliveryCharge(round2(updated.getDeliveryCharge()));
+        }
+        if (updated.getVariantsJson() != null) {
+            existing.setVariantsJson("SOFTWARE".equals(existing.getProductType())
+                    ? null
+                    : normalizeVariantsJson(updated.getVariantsJson()));
+        }
+        validateUniqueProductRules(existing.getId(), existing.getVariantsJson());
+        if (updated.getImagesJson() != null) {
+            existing.setImagesJson(normalizeImagesJson(updated.getImagesJson()));
+        }
+        if (updated.getActive() != null) {
+            existing.setActive(updated.getActive());
+        }
+        if (updated.getSortOrder() != null) {
+            existing.setSortOrder(updated.getSortOrder());
+        }
+
+        existing = onlineOrderDao.saveProduct(existing);
+        saveAudit(adminUsername, "UPDATE_ONLINE_PRODUCT", String.valueOf(existing.getId()),
+                "Updated online product: " + existing.getProductName() + " (" + existing.getProductCode() + ", Rs." + existing.getUnitPrice() + ")",
+                request);
+        return existing;
+    }
+
+    @Override
+    @Transactional
+    public OnlineProduct toggleOnlineProductStatus(Long id, Boolean active, String adminUsername, HttpServletRequest request) {
+        OnlineProduct existing = onlineOrderDao.findProductById(id);
+        if (existing == null) {
+            throw new TaskTitleNotFound("Online product not found.");
+        }
+        boolean nextState = active != null ? active : !Boolean.TRUE.equals(existing.getActive());
+        existing.setActive(nextState);
+        existing = onlineOrderDao.saveProduct(existing);
+        saveAudit(adminUsername, nextState ? "ACTIVATE_ONLINE_PRODUCT" : "DEACTIVATE_ONLINE_PRODUCT",
+                String.valueOf(existing.getId()),
+                (nextState ? "Activated" : "Deactivated") + " online product: " + existing.getProductName(),
+                request);
+        return existing;
+    }
+
+    @Override
+    @Transactional
+    public void deleteOnlineProduct(Long id, String adminUsername, HttpServletRequest request) {
+        OnlineProduct existing = onlineOrderDao.findProductById(id);
+        if (existing == null) {
+            throw new TaskTitleNotFound("Online product not found.");
+        }
+        String deletedName = existing.getProductName();
+        String deletedCode = existing.getProductCode();
+        onlineOrderDao.deleteProduct(existing);
+        saveAudit(adminUsername, "DELETE_ONLINE_PRODUCT", String.valueOf(id),
+                "Deleted online product: " + deletedName + " (" + deletedCode + ")",
+                request);
+    }
+
+    private String normalizeVariantsJson(String rawVariants) {
+        String trimmed = safeTrim(rawVariants);
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        try {
+            JsonNode root = objectMapper.readTree(trimmed);
+            if (root != null && root.has("brands") && root.get("brands").isObject()) {
+                JsonNode brandsNode = root.get("brands");
+                Map<String, List<String>> cleanedBrands = new LinkedHashMap<>();
+                Set<String> seenBrands = new HashSet<>();
+
+                Iterator<Map.Entry<String, JsonNode>> fields = brandsNode.fields();
+                while (fields.hasNext()) {
+                    Map.Entry<String, JsonNode> entry = fields.next();
+                    String brand = safeTrim(entry.getKey()).replaceAll("\\s+", " ");
+                    if (brand.isEmpty()) {
+                        continue;
+                    }
+                    String brandKey = normalizeCompareKey(brand);
+                    if (!seenBrands.add(brandKey)) {
+                        throw new TaskTitleException("Duplicate brand '" + brand + "' is not allowed in the same product.");
+                    }
+
+                    List<String> cleanedModels = new ArrayList<>();
+                    Set<String> seenModels = new HashSet<>();
+                    if (entry.getValue() != null && entry.getValue().isArray()) {
+                        for (JsonNode modelNode : entry.getValue()) {
+                            String model = safeTrim(modelNode.asText("")).replaceAll("\\s+", " ");
+                            if (model.isEmpty()) {
+                                continue;
+                            }
+                            String modelKey = normalizeCompareKey(model);
+                            if (!seenModels.add(modelKey)) {
+                                throw new TaskTitleException("Duplicate model '" + model + "' under brand '" + brand + "' is not allowed.");
+                            }
+                            cleanedModels.add(model);
+                        }
+                    }
+                    cleanedBrands.put(brand, cleanedModels);
+                }
+                if (cleanedBrands.isEmpty()) {
+                    return null;
+                }
+                Map<String, Object> normalizedRoot = new LinkedHashMap<>();
+                normalizedRoot.put("brands", cleanedBrands);
+                return objectMapper.writeValueAsString(normalizedRoot);
+            }
+            return trimmed;
+        } catch (TaskTitleException ex) {
+            throw ex;
+        } catch (Exception e) {
+            throw new TaskTitleException("Variants JSON format is invalid.");
+        }
+    }
+
+    private void validateUniqueProductRules(Long excludeProductId, String variantsJson) {
+        Map<String, List<String>> incomingBrands = extractBrandsMap(variantsJson);
+        if (incomingBrands.isEmpty()) {
+            return;
+        }
+
+        List<OnlineProduct> existingProducts = onlineOrderDao.findAllProducts();
+        if (existingProducts == null || existingProducts.isEmpty()) {
+            return;
+        }
+
+        for (OnlineProduct other : existingProducts) {
+            if (other == null || Objects.equals(other.getId(), excludeProductId)) {
+                continue;
+            }
+
+            Map<String, List<String>> otherBrands = extractBrandsMap(other.getVariantsJson());
+            if (otherBrands.isEmpty()) {
+                continue;
+            }
+            for (Map.Entry<String, List<String>> inEntry : incomingBrands.entrySet()) {
+                String inBrand = inEntry.getKey();
+                String inBrandKey = normalizeCompareKey(inBrand);
+                for (Map.Entry<String, List<String>> otherEntry : otherBrands.entrySet()) {
+                    if (!inBrandKey.equals(normalizeCompareKey(otherEntry.getKey()))) {
+                        continue;
+                    }
+                    List<String> inModels = inEntry.getValue();
+                    List<String> otherModels = otherEntry.getValue();
+                    if (inModels.isEmpty() && otherModels.isEmpty()) {
+                        throw new TaskTitleException("Brand '" + inBrand + "' already exists in product '" + other.getProductName() + "'.");
+                    }
+                    Set<String> otherModelKeys = otherModels.stream()
+                            .map(this::normalizeCompareKey)
+                            .collect(Collectors.toSet());
+                    for (String inModel : inModels) {
+                        if (otherModelKeys.contains(normalizeCompareKey(inModel))) {
+                            throw new TaskTitleException("Same Brand '" + inBrand + "' and Model '" + inModel
+                                    + "' already exists in product '" + other.getProductName() + "'.");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private Map<String, List<String>> extractBrandsMap(String variantsJson) {
+        String trimmed = safeTrim(variantsJson);
+        if (trimmed.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        try {
+            JsonNode root = objectMapper.readTree(trimmed);
+            if (root == null || !root.has("brands") || !root.get("brands").isObject()) {
+                return Collections.emptyMap();
+            }
+            Map<String, List<String>> map = new LinkedHashMap<>();
+            Iterator<Map.Entry<String, JsonNode>> fields = root.get("brands").fields();
+            while (fields.hasNext()) {
+                Map.Entry<String, JsonNode> entry = fields.next();
+                String brand = safeTrim(entry.getKey()).replaceAll("\\s+", " ");
+                if (brand.isEmpty()) continue;
+                List<String> models = new ArrayList<>();
+                if (entry.getValue() != null && entry.getValue().isArray()) {
+                    for (JsonNode m : entry.getValue()) {
+                        String model = safeTrim(m.asText("")).replaceAll("\\s+", " ");
+                        if (!model.isEmpty()) models.add(model);
+                    }
+                }
+                map.put(brand, models);
+            }
+            return map;
+        } catch (Exception e) {
+            return Collections.emptyMap();
+        }
+    }
+
+    private String normalizeCompareKey(String val) {
+        return safeTrim(val).replaceAll("\\s+", " ").toLowerCase();
+    }
+
+    private String normalizeImagesJson(String rawImages) {
+        String trimmed = safeTrim(rawImages);
+        if (trimmed.isEmpty() || "[]".equals(trimmed)) {
+            return null;
+        }
+        try {
+            List<String> parsed = objectMapper.readValue(trimmed, new TypeReference<List<String>>() {});
+            List<String> cleaned = new ArrayList<>();
+            for (String item : parsed) {
+                String url = safeTrim(item);
+                if (!url.isEmpty() && !cleaned.contains(url)) {
+                    cleaned.add(url);
+                }
+            }
+            if (cleaned.size() > 5) {
+                throw new TaskTitleException("Maximum 5 photos are allowed per product.");
+            }
+            return cleaned.isEmpty() ? null : objectMapper.writeValueAsString(cleaned);
+        } catch (TaskTitleException ex) {
+            throw ex;
+        } catch (Exception e) {
+            throw new TaskTitleException("Product images format is invalid.");
+        }
+    }
+
+    private List<String> parseImagesList(String imagesJson) {
+        String trimmed = safeTrim(imagesJson);
+        if (trimmed.isEmpty()) {
+            return Collections.emptyList();
+        }
+        try {
+            List<String> parsed = objectMapper.readValue(trimmed, new TypeReference<List<String>>() {});
+            List<String> result = new ArrayList<>();
+            for (String item : parsed) {
+                String url = safeTrim(item);
+                if (!url.isEmpty() && result.size() < 5) {
+                    result.add(url);
+                }
+            }
+            return result;
+        } catch (Exception e) {
+            return Collections.emptyList();
+        }
     }
 
     // ─── Helper Methods ────────────────────────────────────────
@@ -915,6 +1383,10 @@ public class OnlineOrderServiceImpl implements IOnlineOrderService {
                 .gatewayOrderId(order.getGatewayOrderId())
                 .source(order.getSource())
                 .updatedBy(order.getUpdatedBy())
+                .courierName(order.getCourierName())
+                .trackingNumber(order.getTrackingNumber())
+                .trackingUrl(order.getTrackingUrl())
+                .shippedAt(order.getShippedAt())
                 .createdAt(order.getCreatedAt())
                 .updatedAt(order.getUpdatedAt())
                 .items(itemDtos)

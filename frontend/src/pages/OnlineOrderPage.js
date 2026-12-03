@@ -1,10 +1,18 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
-import { ENDPOINT } from "../redux/config";
+import { ENDPOINT, BASE_URL } from "../redux/config";
 import { success, fail } from "../redux/WebTostar";
 import QunicLogo from "../components/QunicLogo";
 import { printOrderSlip, downloadOrderSlipPdf } from "../components/orderSlipHelper";
+
+const resolveProductImageUrl = (url) => {
+  if (!url) return "";
+  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) {
+    return url;
+  }
+  return `${BASE_URL}${url.startsWith("/") ? "" : "/"}${url}`;
+};
 
 const generateUuid = () => {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {
@@ -64,6 +72,9 @@ const OnlineOrderPage = () => {
   const [confirmedOrder, setConfirmedOrder] = useState(null);
   const [paymentFailedMsg, setPaymentFailedMsg] = useState("");
   const [mockCheckoutData, setMockCheckoutData] = useState(null);
+  const [previewGallery, setPreviewGallery] = useState(null); // { title, images, index }
+  const [catalogFilter, setCatalogFilter] = useState("ALL"); // ALL, HARDWARE, SOFTWARE
+  const [cardPhotoIdx, setCardPhotoIdx] = useState({});
 
   useEffect(() => {
     fetchCatalog();
@@ -101,6 +112,11 @@ const OnlineOrderPage = () => {
   const desktopProduct = products.find((p) => p.productCode === "SOFTWARE_DESKTOP");
   const androidProduct = products.find((p) => p.productCode === "SOFTWARE_MOBILE_ANDROID");
   const iosProduct = products.find((p) => p.productCode === "SOFTWARE_MOBILE_IOS");
+  const otherSoftwareProducts = products.filter(
+    (p) =>
+      p.productType === "SOFTWARE" &&
+      !["SOFTWARE_DESKTOP", "SOFTWARE_MOBILE_ANDROID", "SOFTWARE_MOBILE_IOS"].includes(p.productCode)
+  );
 
   const toggleProduct = (code) => {
     setSelections((prev) => ({
@@ -150,6 +166,156 @@ const OnlineOrderPage = () => {
         SOFTWARE_MOBILE_ANDROID: { ...prev.SOFTWARE_MOBILE_ANDROID, selected: true, quantity: 1 },
       }));
     }
+  };
+
+  const renderProductShowcase = (prod, badgeText = "PRODUCT") => {
+    const imgs = Array.isArray(prod?.images) ? prod.images.filter(Boolean).slice(0, 5) : [];
+    const activeIdx = Math.min(cardPhotoIdx[prod.productCode] || 0, Math.max(0, imgs.length - 1));
+    if (imgs.length === 0) {
+      return (
+        <div
+          className="position-relative d-flex flex-column align-items-center justify-content-center rounded-3 mb-3"
+          style={{
+            height: "120px",
+            background:
+              prod.productType === "HARDWARE"
+                ? "linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)"
+                : "linear-gradient(135deg, #ecfeff 0%, #cffafe 100%)",
+            border: "1px solid #e2e8f0",
+          }}
+        >
+          <i
+            className={`fa ${prod.productType === "HARDWARE" ? "fa-print" : "fa-laptop"}`}
+            style={{
+              fontSize: "2rem",
+              color: prod.productType === "HARDWARE" ? "#2563eb" : "#0891b2",
+            }}
+          />
+          <span
+            className="badge mt-2"
+            style={{
+              backgroundColor: "#ffffff",
+              color: "#334155",
+              border: "1px solid #cbd5e1",
+              fontSize: "0.68rem",
+              letterSpacing: "0.4px",
+            }}
+          >
+            {badgeText}
+          </span>
+        </div>
+      );
+    }
+
+    return (
+      <div className="mb-3" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="position-relative rounded-3 overflow-hidden bg-light border"
+          style={{ height: "170px", cursor: "pointer" }}
+          onClick={() =>
+            setPreviewGallery({
+              title: prod.productName || "Product Photos",
+              images: imgs,
+              index: activeIdx,
+            })
+          }
+          title="Click to zoom product photo"
+        >
+          <img
+            src={resolveProductImageUrl(imgs[activeIdx])}
+            alt={`${prod.productName || "Product"} photo ${activeIdx + 1}`}
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
+          <span
+            style={{
+              position: "absolute",
+              top: "8px",
+              left: "8px",
+              backgroundColor: "rgba(15, 23, 42, 0.72)",
+              color: "#ffffff",
+              fontSize: "0.68rem",
+              fontWeight: 700,
+              padding: "2px 8px",
+              borderRadius: "999px",
+            }}
+          >
+            {badgeText}
+          </span>
+          <span
+            style={{
+              position: "absolute",
+              bottom: "8px",
+              right: "8px",
+              backgroundColor: "rgba(15, 23, 42, 0.72)",
+              color: "#ffffff",
+              fontSize: "0.7rem",
+              padding: "2px 8px",
+              borderRadius: "999px",
+            }}
+          >
+            <i className="fa fa-search-plus me-1" />
+            {imgs.length > 1 ? `${activeIdx + 1}/${imgs.length}` : "Zoom"}
+          </span>
+        </div>
+        {imgs.length > 1 && (
+          <div className="d-flex gap-2 mt-2 flex-wrap">
+            {imgs.map((imgUrl, idx) => (
+              <img
+                key={`${prod.productCode}-thumb-${idx}`}
+                src={resolveProductImageUrl(imgUrl)}
+                alt={`${prod.productName || "Product"} thumbnail ${idx + 1}`}
+                onClick={() => setCardPhotoIdx((p) => ({ ...p, [prod.productCode]: idx }))}
+                style={{
+                  width: "42px",
+                  height: "42px",
+                  objectFit: "cover",
+                  borderRadius: "8px",
+                  cursor: "pointer",
+                  border: idx === activeIdx ? "2px solid #2563eb" : "1px solid #cbd5e1",
+                  opacity: idx === activeIdx ? 1 : 0.75,
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderProductThumbnails = (prod) => {
+    const imgs = Array.isArray(prod?.images) ? prod.images.filter(Boolean) : [];
+    if (imgs.length === 0) return null;
+    return (
+      <div
+        className="d-flex flex-wrap align-items-center gap-2 mt-2"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {imgs.slice(0, 5).map((imgUrl, idx) => (
+          <img
+            key={`${prod.productCode}-img-${idx}`}
+            src={resolveProductImageUrl(imgUrl)}
+            alt={`${prod.productName || "Product"} preview ${idx + 1}`}
+            onClick={() =>
+              setPreviewGallery({
+                title: prod.productName || "Product Photos",
+                images: imgs,
+                index: idx,
+              })
+            }
+            title="Click to zoom photo"
+            style={{
+              width: "46px",
+              height: "46px",
+              objectFit: "cover",
+              borderRadius: "8px",
+              border: "1px solid #cbd5e1",
+              cursor: "pointer",
+              backgroundColor: "#f8fafc",
+            }}
+          />
+        ))}
+      </div>
+    );
   };
 
   const getSelectedItemsPayload = () => {
@@ -370,7 +536,7 @@ const OnlineOrderPage = () => {
     new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(val || 0);
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f5f9ff", overflowX: "hidden" }}>
+    <div style={{ minHeight: "100vh", background: "linear-gradient(180deg, #eff6ff 0%, #f8fafc 35%, #f1f5f9 100%)", overflowX: "hidden" }}>
       {/* Top Navbar */}
       <header className="bg-white border-bottom shadow-sm sticky-top">
         <div className="container py-2 py-md-3 d-flex justify-content-between align-items-center">
@@ -381,11 +547,11 @@ const OnlineOrderPage = () => {
                 Qunic<span style={{ color: "#2563eb" }}>App</span>
               </div>
               <small className="text-muted d-none d-sm-block" style={{ fontSize: "11px" }}>
-                Online Product &amp; Software Order
+                Official Hardware &amp; Software Store
               </small>
             </div>
           </Link>
-          <Link to="/" className="btn btn-outline-secondary btn-sm px-3">
+          <Link to="/" className="btn btn-outline-secondary btn-sm px-3 rounded-pill">
             ← Back to Home
           </Link>
         </div>
@@ -394,7 +560,7 @@ const OnlineOrderPage = () => {
       <div className="container py-4 px-3">
         {/* Stepper */}
         <div className="row justify-content-center mb-4">
-          <div className="col-12 col-lg-10">
+          <div className="col-12 col-lg-11">
             <div className="card border-0 shadow-sm p-3 rounded-4">
               <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
                 {[
@@ -437,7 +603,28 @@ const OnlineOrderPage = () => {
         {/* STEP 1: PRODUCT SELECTION */}
         {step === 1 && (
           <div className="row justify-content-center">
-            <div className="col-12 col-lg-10">
+            <div className="col-12 col-lg-11">
+              <div className="d-flex gap-2 flex-wrap mb-3">
+                {[
+                  { id: "ALL", label: "All Products" },
+                  { id: "HARDWARE", label: `Hardware (${hardwareProducts.length})` },
+                  { id: "SOFTWARE", label: "Software" },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setCatalogFilter(tab.id)}
+                    className="btn btn-sm fw-semibold rounded-pill px-3"
+                    style={{
+                      backgroundColor: catalogFilter === tab.id ? "#2563eb" : "#ffffff",
+                      color: catalogFilter === tab.id ? "#ffffff" : "#334155",
+                      border: catalogFilter === tab.id ? "1px solid #2563eb" : "1px solid #cbd5e1",
+                    }}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
               {loadingCatalog ? (
                 <div className="card border-0 shadow-sm p-5 text-center rounded-4">
                   <div className="spinner-border text-primary mx-auto" role="status" />
@@ -446,91 +633,155 @@ const OnlineOrderPage = () => {
               ) : (
                 <>
                   {/* HARDWARE SECTION */}
-                  <div className="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
-                    <div className="card-header bg-white border-bottom py-3 px-4">
-                      <span className="badge bg-primary bg-opacity-10 text-primary mb-1">HARDWARE</span>
-                      <h5 className="fw-bold mb-0">POS &amp; Printing Hardware</h5>
-                    </div>
-                    <div className="card-body p-3 p-md-4">
+                  {(catalogFilter === "ALL" || catalogFilter === "HARDWARE") && hardwareProducts.length > 0 && (
+                    <div className="mb-4">
+                      <div className="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                          <span className="badge bg-primary bg-opacity-10 text-primary mb-1">HARDWARE</span>
+                          <h5 className="fw-bold mb-0">POS &amp; Printing Hardware</h5>
+                        </div>
+                        <small className="text-muted">Pick your Brand &amp; Model directly on any product card</small>
+                      </div>
                       <div className="row g-3">
                         {hardwareProducts.map((prod) => {
                           const sel = selections[prod.productCode] || { selected: false, quantity: 1 };
                           const brands = prod.variants?.brands ? Object.keys(prod.variants.brands) : [];
-                          const models = sel.brand && prod.variants?.brands ? prod.variants.brands[sel.brand] || [] : [];
+                          const activeBrand = sel.brand || brands[0] || "";
+                          const models = activeBrand && prod.variants?.brands ? prod.variants.brands[activeBrand] || [] : [];
+                          const activeModel = sel.model || models[0] || "";
+                          const discountedPrice =
+                            (prod.unitPrice || 0) * (1 - ((prod.discountPercent || 0) / 100));
+
                           return (
                             <div key={prod.productCode} className="col-12 col-md-6">
                               <div
-                                className={`border rounded-4 p-3 h-100 ${
-                                  sel.selected ? "border-primary bg-primary bg-opacity-10" : "bg-white"
-                                }`}
-                                style={{ transition: "all 0.2s" }}
+                                className="card h-100 rounded-4 shadow-sm"
+                                style={{
+                                  border: sel.selected ? "2px solid #2563eb" : "1px solid #e2e8f0",
+                                  backgroundColor: sel.selected ? "#f8fbff" : "#ffffff",
+                                  transition: "all 0.2s ease",
+                                }}
                               >
-                                <div
-                                  className="d-flex justify-content-between align-items-start gap-2 mb-2"
-                                  style={{ cursor: "pointer" }}
-                                  onClick={() => toggleProduct(prod.productCode)}
-                                >
-                                  <div className="d-flex align-items-start gap-2">
-                                    <input
-                                      type="checkbox"
-                                      className="form-check-input mt-1"
-                                      checked={!!sel.selected}
-                                      onChange={() => {}}
-                                      style={{ width: "20px", height: "20px", cursor: "pointer" }}
-                                    />
+                                <div className="card-body d-flex flex-column p-3 p-md-4">
+                                  {renderProductShowcase(prod, "HARDWARE")}
+
+                                  {/* Title & Price */}
+                                  <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
                                     <div>
-                                      <h6 className="fw-bold mb-1">{prod.productName}</h6>
+                                      <h5 className="fw-bold text-dark mb-1">{prod.productName}</h5>
                                       <p className="text-muted small mb-0">{prod.description}</p>
                                     </div>
+                                    <div className="text-end flex-shrink-0">
+                                      <div className="fw-bold text-primary" style={{ fontSize: "1.15rem" }}>
+                                        {formatINR(discountedPrice)}
+                                      </div>
+                                      {prod.discountPercent > 0 && (
+                                        <div className="small">
+                                          <span className="text-muted text-decoration-line-through me-1">
+                                            {formatINR(prod.unitPrice)}
+                                          </span>
+                                          <span className="badge bg-success bg-opacity-10 text-success">
+                                            {prod.discountPercent}% OFF
+                                          </span>
+                                        </div>
+                                      )}
+                                    </div>
                                   </div>
-                                  <div className="text-end flex-shrink-0">
-                                    <span className="fw-bold text-primary">{formatINR(prod.unitPrice)}</span>
-                                    {prod.discountPercent > 0 && (
-                                      <small className="d-block text-success" style={{ fontSize: "11px" }}>
-                                        {prod.discountPercent}% OFF
-                                      </small>
-                                    )}
-                                  </div>
-                                </div>
 
-                                {sel.selected && (
-                                  <div className="mt-3 pt-3 border-top bg-white rounded-3 p-3">
-                                    <div className="row g-2">
-                                      {brands.length > 0 && (
-                                        <div className="col-12 col-sm-6">
-                                          <label className="form-label small fw-bold mb-1">Brand</label>
-                                          <select
-                                            className="form-select form-select-sm"
-                                            value={sel.brand || ""}
-                                            onChange={(e) =>
-                                              updateVariantField(prod.productCode, "brand", e.target.value, prod)
-                                            }
-                                          >
-                                            {brands.map((b) => (
-                                              <option key={b} value={b}>{b}</option>
-                                            ))}
-                                          </select>
+                                  {/* Tax / Delivery Chips */}
+                                  <div className="d-flex flex-wrap gap-1 mb-3">
+                                    <span className="badge bg-light text-secondary border" style={{ fontSize: "0.72rem" }}>
+                                      +{prod.gstPercent ?? 18}% GST
+                                    </span>
+                                    <span className="badge bg-light text-secondary border" style={{ fontSize: "0.72rem" }}>
+                                      {Number(prod.deliveryCharge || 0) > 0
+                                        ? `Delivery ${formatINR(prod.deliveryCharge)}`
+                                        : "Free Delivery"}
+                                    </span>
+                                  </div>
+
+                                  {/* Always-Visible Brand & Model Selector */}
+                                  {brands.length > 0 && (
+                                    <div
+                                      className="rounded-3 p-2 p-md-3 mb-3"
+                                      style={{ backgroundColor: "#f8fafc", border: "1px solid #e2e8f0" }}
+                                    >
+                                      <div className="mb-2">
+                                        <div className="d-flex justify-content-between align-items-center mb-1">
+                                          <span className="small fw-bold text-dark">
+                                            <i className="fa fa-tag text-primary me-1" /> Brand
+                                          </span>
+                                          {activeBrand && (
+                                            <span className="small fw-semibold text-primary">{activeBrand}</span>
+                                          )}
                                         </div>
-                                      )}
+                                        <div className="d-flex flex-wrap gap-1">
+                                          {brands.map((b) => {
+                                            const isChosen = activeBrand === b;
+                                            return (
+                                              <button
+                                                key={b}
+                                                type="button"
+                                                onClick={() => updateVariantField(prod.productCode, "brand", b, prod)}
+                                                className="btn btn-sm rounded-pill fw-semibold"
+                                                style={{
+                                                  fontSize: "0.78rem",
+                                                  padding: "0.22rem 0.72rem",
+                                                  backgroundColor: isChosen ? "#2563eb" : "#ffffff",
+                                                  color: isChosen ? "#ffffff" : "#334155",
+                                                  border: isChosen ? "1px solid #2563eb" : "1px solid #cbd5e1",
+                                                }}
+                                              >
+                                                {b}
+                                              </button>
+                                            );
+                                          })}
+                                        </div>
+                                      </div>
+
                                       {models.length > 0 && (
-                                        <div className="col-12 col-sm-6">
-                                          <label className="form-label small fw-bold mb-1">Model</label>
-                                          <select
-                                            className="form-select form-select-sm"
-                                            value={sel.model || ""}
-                                            onChange={(e) =>
-                                              updateVariantField(prod.productCode, "model", e.target.value, prod)
-                                            }
-                                          >
-                                            {models.map((m) => (
-                                              <option key={m} value={m}>{m}</option>
-                                            ))}
-                                          </select>
+                                        <div>
+                                          <div className="d-flex justify-content-between align-items-center mb-1">
+                                            <span className="small fw-bold text-dark">
+                                              <i className="fa fa-microchip text-primary me-1" /> Model
+                                            </span>
+                                            {activeModel && (
+                                              <span className="small fw-semibold text-primary">{activeModel}</span>
+                                            )}
+                                          </div>
+                                          <div className="d-flex flex-wrap gap-1">
+                                            {models.map((m) => {
+                                              const isModelChosen = activeModel === m;
+                                              return (
+                                                <button
+                                                  key={m}
+                                                  type="button"
+                                                  onClick={() => updateVariantField(prod.productCode, "model", m, prod)}
+                                                  className="btn btn-sm rounded-3 fw-semibold"
+                                                  style={{
+                                                    fontSize: "0.76rem",
+                                                    padding: "0.2rem 0.62rem",
+                                                    backgroundColor: isModelChosen ? "#dbeafe" : "#ffffff",
+                                                    color: isModelChosen ? "#1d4ed8" : "#475569",
+                                                    border: isModelChosen ? "1px solid #3b82f6" : "1px solid #cbd5e1",
+                                                  }}
+                                                >
+                                                  {m}
+                                                </button>
+                                              );
+                                            })}
+                                          </div>
                                         </div>
                                       )}
+                                    </div>
+                                  )}
+
+                                  {/* Selected Controls (Config + Qty) */}
+                                  {sel.selected && (
+                                    <div className="row g-2 mb-3">
                                       <div className="col-12 col-sm-7">
                                         <label className="form-label small fw-bold mb-1">
-                                          Optional Configuration
+                                          Configuration Note (Optional)
                                         </label>
                                         <input
                                           type="text"
@@ -569,90 +820,128 @@ const OnlineOrderPage = () => {
                                         </div>
                                       </div>
                                     </div>
+                                  )}
+
+                                  {/* Add / Remove Action Footer */}
+                                  <div className="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
+                                    <div className="small text-muted">
+                                      {activeBrand ? (
+                                        <span>
+                                          Variant: <strong className="text-dark">{activeBrand}{activeModel ? ` • ${activeModel}` : ""}</strong>
+                                        </span>
+                                      ) : (
+                                        <span>Ready to order</span>
+                                      )}
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleProduct(prod.productCode)}
+                                      className={`btn btn-sm fw-bold rounded-pill px-3 ${
+                                        sel.selected ? "btn-success" : "btn-outline-primary"
+                                      }`}
+                                    >
+                                      {sel.selected ? (
+                                        <>
+                                          <i className="fa fa-check me-1" /> Selected
+                                        </>
+                                      ) : (
+                                        <>
+                                          <i className="fa fa-plus me-1" /> Add to Order
+                                        </>
+                                      )}
+                                    </button>
                                   </div>
-                                )}
+                                </div>
                               </div>
                             </div>
                           );
                         })}
                       </div>
                     </div>
-                  </div>
+                  )}
 
                   {/* SOFTWARE SECTION */}
-                  <div className="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
-                    <div className="card-header bg-white border-bottom py-3 px-4">
-                      <span className="badge bg-info bg-opacity-10 text-info mb-1">SOFTWARE</span>
-                      <h5 className="fw-bold mb-0">QunicApp Software Licenses</h5>
-                    </div>
-                    <div className="card-body p-3 p-md-4">
+                  {(catalogFilter === "ALL" || catalogFilter === "SOFTWARE") && (
+                    <div className="mb-4">
+                      <div className="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                          <span className="badge bg-info bg-opacity-10 text-info mb-1">SOFTWARE</span>
+                          <h5 className="fw-bold mb-0">QunicApp Software Licenses</h5>
+                        </div>
+                        <small className="text-muted">Instant activation • Zero delivery charges</small>
+                      </div>
                       <div className="row g-3">
                         {/* Software Desktop */}
                         {desktopProduct && (
                           <div className="col-12 col-md-6">
                             <div
-                              className={`border rounded-4 p-3 h-100 ${
-                                selections.SOFTWARE_DESKTOP?.selected
-                                  ? "border-primary bg-primary bg-opacity-10"
-                                  : "bg-white"
-                              }`}
+                              className="card h-100 rounded-4 shadow-sm"
+                              style={{
+                                border: selections.SOFTWARE_DESKTOP?.selected ? "2px solid #2563eb" : "1px solid #e2e8f0",
+                                backgroundColor: selections.SOFTWARE_DESKTOP?.selected ? "#f8fbff" : "#ffffff",
+                              }}
                             >
-                              <div
-                                className="d-flex justify-content-between align-items-start gap-2"
-                                style={{ cursor: "pointer" }}
-                                onClick={() => toggleProduct("SOFTWARE_DESKTOP")}
-                              >
-                                <div className="d-flex align-items-start gap-2">
-                                  <input
-                                    type="checkbox"
-                                    className="form-check-input mt-1"
-                                    checked={!!selections.SOFTWARE_DESKTOP?.selected}
-                                    onChange={() => {}}
-                                    style={{ width: "20px", height: "20px", cursor: "pointer" }}
-                                  />
+                              <div className="card-body d-flex flex-column p-3 p-md-4">
+                                {renderProductShowcase(desktopProduct, "DESKTOP SOFTWARE")}
+                                <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
                                   <div>
-                                    <h6 className="fw-bold mb-1">Software Desktop</h6>
+                                    <h5 className="fw-bold mb-1">Software Desktop</h5>
                                     <p className="text-muted small mb-0">{desktopProduct.description}</p>
                                   </div>
-                                </div>
-                                <div className="text-end flex-shrink-0">
-                                  <span className="fw-bold text-primary">{formatINR(desktopProduct.unitPrice)}</span>
-                                  {desktopProduct.discountPercent > 0 && (
-                                    <small className="d-block text-success" style={{ fontSize: "11px" }}>
-                                      {desktopProduct.discountPercent}% OFF
-                                    </small>
-                                  )}
-                                </div>
-                              </div>
-
-                              {selections.SOFTWARE_DESKTOP?.selected && (
-                                <div className="mt-3 pt-3 border-top bg-white rounded-3 p-3 d-flex justify-content-between align-items-center">
-                                  <span className="small fw-bold">Quantity (Licenses)</span>
-                                  <div className="input-group input-group-sm" style={{ width: "120px" }}>
-                                    <button
-                                      type="button"
-                                      className="btn btn-outline-secondary fw-bold"
-                                      onClick={() => updateQty("SOFTWARE_DESKTOP", -1)}
-                                      disabled={(selections.SOFTWARE_DESKTOP?.quantity || 1) <= 1}
-                                    >
-                                      -
-                                    </button>
-                                    <input
-                                      type="text"
-                                      readOnly
-                                      className="form-control text-center fw-bold bg-white"
-                                      value={selections.SOFTWARE_DESKTOP?.quantity || 1}
-                                    />
-                                    <button
-                                      type="button"
-                                      className="btn btn-outline-secondary fw-bold"
-                                      onClick={() => updateQty("SOFTWARE_DESKTOP", 1)}
-                                    >
-                                      +
-                                    </button>
+                                  <div className="text-end flex-shrink-0">
+                                    <div className="fw-bold text-primary" style={{ fontSize: "1.1rem" }}>
+                                      {formatINR(desktopProduct.unitPrice)}
+                                    </div>
+                                    {desktopProduct.discountPercent > 0 && (
+                                      <small className="badge bg-success bg-opacity-10 text-success">
+                                        {desktopProduct.discountPercent}% OFF
+                                      </small>
+                                    )}
                                   </div>
                                 </div>
-                              )}
+
+                                {selections.SOFTWARE_DESKTOP?.selected && (
+                                  <div className="mt-2 mb-3 rounded-3 p-2 bg-light border d-flex justify-content-between align-items-center">
+                                    <span className="small fw-bold">Quantity (Licenses)</span>
+                                    <div className="input-group input-group-sm" style={{ width: "120px" }}>
+                                      <button
+                                        type="button"
+                                        className="btn btn-outline-secondary fw-bold"
+                                        onClick={() => updateQty("SOFTWARE_DESKTOP", -1)}
+                                        disabled={(selections.SOFTWARE_DESKTOP?.quantity || 1) <= 1}
+                                      >
+                                        -
+                                      </button>
+                                      <input
+                                        type="text"
+                                        readOnly
+                                        className="form-control text-center fw-bold bg-white"
+                                        value={selections.SOFTWARE_DESKTOP?.quantity || 1}
+                                      />
+                                      <button
+                                        type="button"
+                                        className="btn btn-outline-secondary fw-bold"
+                                        onClick={() => updateQty("SOFTWARE_DESKTOP", 1)}
+                                      >
+                                        +
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
+
+                                <div className="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
+                                  <span className="badge bg-light text-secondary border">Windows 10/11</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleProduct("SOFTWARE_DESKTOP")}
+                                    className={`btn btn-sm fw-bold rounded-pill px-3 ${
+                                      selections.SOFTWARE_DESKTOP?.selected ? "btn-success" : "btn-outline-primary"
+                                    }`}
+                                  >
+                                    {selections.SOFTWARE_DESKTOP?.selected ? "✓ Selected" : "+ Add License"}
+                                  </button>
+                                </div>
+                              </div>
                             </div>
                           </div>
                         )}
@@ -661,111 +950,258 @@ const OnlineOrderPage = () => {
                         {(androidProduct || iosProduct) && (
                           <div className="col-12 col-md-6">
                             <div
-                              className={`border rounded-4 p-3 h-100 ${
-                                softwareMobileEnabled ? "border-primary bg-primary bg-opacity-10" : "bg-white"
-                              }`}
+                              className="card h-100 rounded-4 shadow-sm"
+                              style={{
+                                border: softwareMobileEnabled ? "2px solid #2563eb" : "1px solid #e2e8f0",
+                                backgroundColor: softwareMobileEnabled ? "#f8fbff" : "#ffffff",
+                              }}
                             >
-                              <div
-                                className="d-flex justify-content-between align-items-start gap-2"
-                                style={{ cursor: "pointer" }}
-                                onClick={handleToggleSoftwareMobile}
-                              >
-                                <div className="d-flex align-items-start gap-2">
-                                  <input
-                                    type="checkbox"
-                                    className="form-check-input mt-1"
-                                    checked={softwareMobileEnabled}
-                                    onChange={() => {}}
-                                    style={{ width: "20px", height: "20px", cursor: "pointer" }}
-                                  />
-                                  <div>
-                                    <h6 className="fw-bold mb-1">Software Mobile</h6>
-                                    <p className="text-muted small mb-0">
-                                      Choose Android and/or iOS mobile app licenses for your staff &amp; owners.
-                                    </p>
+                              <div className="card-body d-flex flex-column p-3 p-md-4">
+                                <div
+                                  className="position-relative d-flex flex-column align-items-center justify-content-center rounded-3 mb-3"
+                                  style={{
+                                    height: "120px",
+                                    background: "linear-gradient(135deg, #ecfeff 0%, #cffafe 100%)",
+                                    border: "1px solid #e2e8f0",
+                                  }}
+                                >
+                                  <i className="fa fa-mobile" style={{ fontSize: "2.4rem", color: "#0891b2" }} />
+                                  <span
+                                    className="badge mt-2"
+                                    style={{
+                                      backgroundColor: "#ffffff",
+                                      color: "#334155",
+                                      border: "1px solid #cbd5e1",
+                                      fontSize: "0.68rem",
+                                    }}
+                                  >
+                                    ANDROID &amp; IOS MOBILE APPS
+                                  </span>
+                                </div>
+
+                                <div className="mb-2">
+                                  <h5 className="fw-bold mb-1">Software Mobile</h5>
+                                  <p className="text-muted small mb-0">
+                                    Choose Android and/or iOS mobile app licenses for your staff &amp; owners.
+                                  </p>
+                                </div>
+
+                                {softwareMobileEnabled && (
+                                  <div className="mb-3 d-flex flex-column gap-2">
+                                    {[androidProduct, iosProduct].filter(Boolean).map((mob) => {
+                                      const sel = selections[mob.productCode] || { selected: false, quantity: 1 };
+                                      return (
+                                        <div
+                                          key={mob.productCode}
+                                          className={`bg-white border rounded-3 p-2 px-3 ${
+                                            sel.selected ? "border-primary" : ""
+                                          }`}
+                                        >
+                                          <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                            <div
+                                              className="d-flex align-items-center gap-2"
+                                              style={{ cursor: "pointer" }}
+                                              onClick={() => toggleProduct(mob.productCode)}
+                                            >
+                                              <input
+                                                type="checkbox"
+                                                className="form-check-input"
+                                                checked={!!sel.selected}
+                                                onChange={() => {}}
+                                                style={{ width: "18px", height: "18px", cursor: "pointer" }}
+                                              />
+                                              <span className="fw-bold small">
+                                                {mob.platform === "ANDROID" ? "Android" : "iOS"}
+                                              </span>
+                                              <span className="badge bg-light text-dark border">
+                                                {formatINR(mob.unitPrice)}
+                                              </span>
+                                            </div>
+
+                                            {sel.selected && (
+                                              <div className="input-group input-group-sm" style={{ width: "110px" }}>
+                                                <button
+                                                  type="button"
+                                                  className="btn btn-outline-secondary fw-bold"
+                                                  onClick={() => updateQty(mob.productCode, -1)}
+                                                  disabled={(sel.quantity || 1) <= 1}
+                                                >
+                                                  -
+                                                </button>
+                                                <input
+                                                  type="text"
+                                                  readOnly
+                                                  className="form-control text-center fw-bold bg-white"
+                                                  value={sel.quantity || 1}
+                                                />
+                                                <button
+                                                  type="button"
+                                                  className="btn btn-outline-secondary fw-bold"
+                                                  onClick={() => updateQty(mob.productCode, 1)}
+                                                >
+                                                  +
+                                                </button>
+                                              </div>
+                                            )}
+                                          </div>
+                                          {renderProductThumbnails(mob)}
+                                        </div>
+                                      );
+                                    })}
                                   </div>
+                                )}
+
+                                <div className="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
+                                  <span className="badge bg-light text-secondary border">Android / iOS</span>
+                                  <button
+                                    type="button"
+                                    onClick={handleToggleSoftwareMobile}
+                                    className={`btn btn-sm fw-bold rounded-pill px-3 ${
+                                      softwareMobileEnabled ? "btn-success" : "btn-outline-primary"
+                                    }`}
+                                  >
+                                    {softwareMobileEnabled ? "✓ Configured" : "+ Choose Platform"}
+                                  </button>
                                 </div>
                               </div>
-
-                              {softwareMobileEnabled && (
-                                <div className="mt-3 pt-3 border-top d-flex flex-column gap-2">
-                                  {[androidProduct, iosProduct].filter(Boolean).map((mob) => {
-                                    const sel = selections[mob.productCode] || { selected: false, quantity: 1 };
-                                    return (
-                                      <div
-                                        key={mob.productCode}
-                                        className={`bg-white border rounded-3 p-2 px-3 ${
-                                          sel.selected ? "border-primary" : ""
-                                        }`}
-                                      >
-                                        <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                                          <div
-                                            className="d-flex align-items-center gap-2"
-                                            style={{ cursor: "pointer" }}
-                                            onClick={() => toggleProduct(mob.productCode)}
-                                          >
-                                            <input
-                                              type="checkbox"
-                                              className="form-check-input"
-                                              checked={!!sel.selected}
-                                              onChange={() => {}}
-                                              style={{ width: "18px", height: "18px", cursor: "pointer" }}
-                                            />
-                                            <span className="fw-bold small">
-                                              {mob.platform === "ANDROID" ? "Android" : "iOS"}
-                                            </span>
-                                            <span className="badge bg-light text-dark border">
-                                              {formatINR(mob.unitPrice)}
-                                            </span>
-                                          </div>
-
-                                          {sel.selected && (
-                                            <div className="input-group input-group-sm" style={{ width: "110px" }}>
-                                              <button
-                                                type="button"
-                                                className="btn btn-outline-secondary fw-bold"
-                                                onClick={() => updateQty(mob.productCode, -1)}
-                                                disabled={(sel.quantity || 1) <= 1}
-                                              >
-                                                -
-                                              </button>
-                                              <input
-                                                type="text"
-                                                readOnly
-                                                className="form-control text-center fw-bold bg-white"
-                                                value={sel.quantity || 1}
-                                              />
-                                              <button
-                                                type="button"
-                                                className="btn btn-outline-secondary fw-bold"
-                                                onClick={() => updateQty(mob.productCode, 1)}
-                                              >
-                                                +
-                                              </button>
-                                            </div>
-                                          )}
-                                        </div>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              )}
                             </div>
                           </div>
                         )}
+
+                        {otherSoftwareProducts.map((swProd) => {
+                          const sel = selections[swProd.productCode] || { selected: false, quantity: 1 };
+                          return (
+                            <div key={swProd.productCode} className="col-12 col-md-6">
+                              <div
+                                className="card h-100 rounded-4 shadow-sm"
+                                style={{
+                                  border: sel.selected ? "2px solid #2563eb" : "1px solid #e2e8f0",
+                                  backgroundColor: sel.selected ? "#f8fbff" : "#ffffff",
+                                }}
+                              >
+                                <div className="card-body d-flex flex-column p-3 p-md-4">
+                                  {renderProductShowcase(
+                                    swProd,
+                                    swProd.platform && swProd.platform !== "NONE"
+                                      ? `${swProd.platform} SOFTWARE`
+                                      : "SOFTWARE"
+                                  )}
+                                  <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                    <div>
+                                      <h5 className="fw-bold mb-1">
+                                        {swProd.productName}
+                                        {swProd.platform && swProd.platform !== "NONE" ? ` (${swProd.platform})` : ""}
+                                      </h5>
+                                      <p className="text-muted small mb-0">{swProd.description}</p>
+                                    </div>
+                                    <div className="text-end flex-shrink-0">
+                                      <div className="fw-bold text-primary" style={{ fontSize: "1.1rem" }}>
+                                        {formatINR(swProd.unitPrice)}
+                                      </div>
+                                      {swProd.discountPercent > 0 && (
+                                        <small className="badge bg-success bg-opacity-10 text-success">
+                                          {swProd.discountPercent}% OFF
+                                        </small>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {sel.selected && (
+                                    <div className="mt-2 mb-3 rounded-3 p-2 bg-light border d-flex justify-content-between align-items-center">
+                                      <span className="small fw-bold">Quantity (Licenses)</span>
+                                      <div className="input-group input-group-sm" style={{ width: "120px" }}>
+                                        <button
+                                          type="button"
+                                          className="btn btn-outline-secondary fw-bold"
+                                          onClick={() => updateQty(swProd.productCode, -1)}
+                                          disabled={(sel.quantity || 1) <= 1}
+                                        >
+                                          -
+                                        </button>
+                                        <input
+                                          type="text"
+                                          readOnly
+                                          className="form-control text-center fw-bold bg-white"
+                                          value={sel.quantity || 1}
+                                        />
+                                        <button
+                                          type="button"
+                                          className="btn btn-outline-secondary fw-bold"
+                                          onClick={() => updateQty(swProd.productCode, 1)}
+                                        >
+                                          +
+                                        </button>
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  <div className="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
+                                    <span className="badge bg-light text-secondary border">
+                                      {swProd.platform && swProd.platform !== "NONE" ? swProd.platform : "Digital License"}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleProduct(swProd.productCode)}
+                                      className={`btn btn-sm fw-bold rounded-pill px-3 ${
+                                        sel.selected ? "btn-success" : "btn-outline-primary"
+                                      }`}
+                                    >
+                                      {sel.selected ? "✓ Selected" : "+ Add License"}
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
-                  </div>
+                  )}
 
-                  <div className="d-flex justify-content-end">
-                    <button
-                      type="button"
-                      className="btn btn-primary px-4 py-2 fw-semibold"
-                      style={{ minHeight: "46px" }}
-                      onClick={handleNextFromStep1}
-                    >
-                      Continue to Customer Details →
-                    </button>
+                  {/* Selected Items Bottom Action Bar */}
+                  <div className="card border-0 shadow rounded-4 p-3 p-md-4 bg-white">
+                    <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                      <div>
+                        <div className="small fw-bold text-uppercase text-muted">
+                          Selected Items ({getSelectedItemsPayload().length})
+                        </div>
+                        {getSelectedItemsPayload().length === 0 ? (
+                          <div className="text-muted small">
+                            Select at least one hardware product or software license to continue.
+                          </div>
+                        ) : (
+                          <div className="d-flex flex-wrap gap-1 mt-1">
+                            {products
+                              .filter((p) => selections[p.productCode]?.selected)
+                              .map((p) => {
+                                const s = selections[p.productCode];
+                                const variantLabel =
+                                  p.productType === "HARDWARE" && (s.brand || s.model)
+                                    ? ` (${[s.brand, s.model].filter(Boolean).join(" • ")})`
+                                    : "";
+                                return (
+                                  <span
+                                    key={`bar-${p.productCode}`}
+                                    className="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25"
+                                    style={{ fontSize: "0.78rem" }}
+                                  >
+                                    {p.productName}
+                                    {variantLabel} × {s.quantity || 1}
+                                  </span>
+                                );
+                              })}
+                          </div>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-primary px-4 py-2 fw-bold rounded-pill shadow-sm"
+                        style={{ minHeight: "46px" }}
+                        onClick={handleNextFromStep1}
+                      >
+                        Continue to Customer Details →
+                      </button>
+                    </div>
                   </div>
                 </>
               )}
@@ -1334,6 +1770,72 @@ const OnlineOrderPage = () => {
                 Cancel
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Product Photo Gallery Lightbox */}
+      {previewGallery && Array.isArray(previewGallery.images) && previewGallery.images.length > 0 && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1080,
+            backgroundColor: "rgba(15, 23, 42, 0.82)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "1rem",
+          }}
+          onClick={() => setPreviewGallery(null)}
+        >
+          <div
+            className="bg-white rounded-4 p-3 shadow-lg"
+            style={{ maxWidth: "620px", width: "100%" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="d-flex justify-content-between align-items-center mb-2">
+              <h6 className="fw-bold mb-0">
+                {previewGallery.title} ({previewGallery.index + 1} / {previewGallery.images.length})
+              </h6>
+              <button
+                type="button"
+                className="btn btn-sm btn-light"
+                onClick={() => setPreviewGallery(null)}
+              >
+                &times;
+              </button>
+            </div>
+            <div
+              className="text-center bg-light rounded-3 p-2 mb-2"
+              style={{ maxHeight: "60vh", overflow: "hidden" }}
+            >
+              <img
+                src={resolveProductImageUrl(previewGallery.images[previewGallery.index])}
+                alt={`${previewGallery.title} ${previewGallery.index + 1}`}
+                style={{ maxWidth: "100%", maxHeight: "56vh", objectFit: "contain", borderRadius: "8px" }}
+              />
+            </div>
+            {previewGallery.images.length > 1 && (
+              <div className="d-flex justify-content-center gap-2 flex-wrap">
+                {previewGallery.images.map((imgUrl, idx) => (
+                  <img
+                    key={`gallery-thumb-${idx}`}
+                    src={resolveProductImageUrl(imgUrl)}
+                    alt={`Thumb ${idx + 1}`}
+                    onClick={() => setPreviewGallery((g) => ({ ...g, index: idx }))}
+                    style={{
+                      width: "56px",
+                      height: "56px",
+                      objectFit: "cover",
+                      borderRadius: "8px",
+                      cursor: "pointer",
+                      border: idx === previewGallery.index ? "2px solid #2563eb" : "1px solid #cbd5e1",
+                    }}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

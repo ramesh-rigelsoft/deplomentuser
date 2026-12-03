@@ -52,6 +52,10 @@ public class OnlineOrderDetailDto implements Serializable {
     private String gatewayOrderId;
     private String source;
     private String updatedBy;
+    private String courierName;
+    private String trackingNumber;
+    private String trackingUrl;
+    private LocalDateTime shippedAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
