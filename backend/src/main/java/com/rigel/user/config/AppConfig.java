@@ -6,6 +6,7 @@ import java.util.Properties;
 
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -61,21 +62,41 @@ public class AppConfig implements WebMvcConfigurer {
 		registry.addInterceptor(headersInterceptors);
 	}
 	
+	@Value("${mail.host:smtp.gmail.com}")
+	private String mailHost;
+
+	@Value("${mail.port:587}")
+	private int mailPort;
+
+	@Value("${mail.username:rameshjavadeveloper.sb@gmail.com}")
+	private String mailUsername;
+
+	@Value("${mail.password:gazm jyaz quto egpu}")
+	private String mailPassword;
+
+	@Value("${mail.ssl:false}")
+	private boolean mailSsl;
+
 	@Bean
 	public JavaMailSender javaMailService() {
 	    JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
 
-	    mailSender.setHost("smtp.gmail.com");
-	    mailSender.setPort(587);
-	    mailSender.setUsername("rameshjavadeveloper.sb@gmail.com");
-	    mailSender.setPassword("zwhw uamy zuxj bayb");
-//	    mailSender.setUsername("info@rigelautomation.com");
-//	    mailSender.setPassword("Rigel@111@@");
+	    mailSender.setHost(mailHost);
+	    mailSender.setPort(mailPort);
+	    mailSender.setUsername(mailUsername);
+	    mailSender.setPassword(mailPassword);
 
 	    Properties props = mailSender.getJavaMailProperties();
 	    props.put("mail.transport.protocol", "smtp");
 	    props.put("mail.smtp.auth", "true");
-	    props.put("mail.smtp.starttls.enable", "true");
+	    if (mailSsl) {
+	        props.put("mail.smtp.ssl.enable", "true");
+	        props.put("mail.smtp.ssl.trust", mailHost);
+	    } else {
+	        props.put("mail.smtp.starttls.enable", "true");
+	    }
+	    props.put("mail.smtp.connectiontimeout", "8000");
+	    props.put("mail.smtp.timeout", "8000");
 	    props.put("mail.debug", "false");
 
 	    return mailSender;

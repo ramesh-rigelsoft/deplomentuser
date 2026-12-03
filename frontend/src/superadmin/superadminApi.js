@@ -25,32 +25,43 @@ const superadminApi = axios.create({
   },
 });
 
-// Request interceptor to attach SuperAdmin Bearer token
-superadminApi.interceptors.request.use(
-  (config) => {
-    const token = Cookies.get("superadmin_token") || localStorage.getItem("superadmin_token");
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
+const superadminRootApi = axios.create({
+  baseURL: getApiBaseUrl(),
+  headers: {
+    "Content-Type": "application/json",
   },
-  (error) => Promise.reject(error)
-);
+});
 
-// Response interceptor to handle 401 Unauthorized
-superadminApi.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response && (error.response.status === 401 || error.response.status === 403)) {
-      Cookies.remove("superadmin_token");
-      localStorage.removeItem("superadmin_token");
-      localStorage.removeItem("superadmin_user");
-      if (window.location.pathname.startsWith("/superadmin") && window.location.pathname !== "/superadmin/login") {
-        window.location.href = "/superadmin/login";
+const attachInterceptors = (instance) => {
+  instance.interceptors.request.use(
+    (config) => {
+      const token = Cookies.get("superadmin_token") || localStorage.getItem("superadmin_token");
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
       }
-    }
-    return Promise.reject(error);
-  }
-);
+      return config;
+    },
+    (error) => Promise.reject(error)
+  );
 
+  instance.interceptors.response.use(
+    (response) => response,
+    (error) => {
+      if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+        Cookies.remove("superadmin_token");
+        localStorage.removeItem("superadmin_token");
+        localStorage.removeItem("superadmin_user");
+        if (window.location.pathname.startsWith("/superadmin") && window.location.pathname !== "/superadmin/login") {
+          window.location.href = "/superadmin/login";
+        }
+      }
+      return Promise.reject(error);
+    }
+  );
+};
+
+attachInterceptors(superadminApi);
+attachInterceptors(superadminRootApi);
+
+export { superadminRootApi };
 export default superadminApi;

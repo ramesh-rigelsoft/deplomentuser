@@ -275,13 +275,14 @@ public class UserController {
 //			String fileName = userDtoReq.getLogo() == null ? null
 //					: UploadFileUtlity.uploadFiles(userDtoReq.getLogo(), "logo", null);
 			User user = modelMapper.map(userDtoReq, User.class);
+            int existingUserId = userDtoReq.getId() != null ? userDtoReq.getId() : 0;
             String adminEmail=user.getEmail_id()+"|admin";
             String adminMobileNo=user.getMobile_no()+"|admin";
-			User user2 = userService.findUserByEmailId(adminMobileNo,userDtoReq.getId());
+			User user2 = userService.findUserByEmailId(adminMobileNo, existingUserId);
 			if(user2!=null){
 				throw new TaskTitleException("Mobile Number already registered with us.");
 			}
-			User user1 = userService.findUserByEmailId(adminEmail,userDtoReq.getId());
+			User user1 = userService.findUserByEmailId(adminEmail, existingUserId);
 			if (user1 == null) {
 				if(user.getId()<1){
 					user.setStatus(1);

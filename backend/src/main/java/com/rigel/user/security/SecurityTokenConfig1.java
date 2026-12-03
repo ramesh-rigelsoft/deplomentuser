@@ -59,6 +59,8 @@ public class SecurityTokenConfig1 {
                     "/authenticate",
                     "/api/superadmin/auth/**",
                     "/api/superadmin/**",
+                    "/api/online/**",
+                    "/api/demo-requests/**",
                     "/api/payment/razorpay/webhook"
                 ).permitAll()
 

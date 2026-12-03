@@ -56,5 +56,14 @@ export const ENDPOINT = {
    BRANCH_CATEGORY_SAVE: `${BASE_URL}/user/branch-category/save`,
    BRANCH_CATEGORY_LIST: `${BASE_URL}/user/branch-category/list`,
    BRANCH_CATEGORY_DELETE: `${BASE_URL}/user/branch-category/delete`,
-   BRANCH_CATEGORY_CLEAR_BRANCH: `${BASE_URL}/user/branch-category/delete-branch`
+   BRANCH_CATEGORY_CLEAR_BRANCH: `${BASE_URL}/user/branch-category/delete-branch`,
+
+   // Online Orders & Demo Booking
+   ONLINE_PRODUCTS: `${BASE_URL}/online/products`,
+   ONLINE_ORDERS_CALCULATE: `${BASE_URL}/online/orders/calculate`,
+   ONLINE_ORDERS_CREATE: `${BASE_URL}/online/orders`,
+   ONLINE_ORDER_PAYMENT: `${BASE_URL}/online/orders`,
+   ONLINE_PAYMENT_VERIFY: `${BASE_URL}/online/payment/verify`,
+   ONLINE_PAYMENT_FAIL: `${BASE_URL}/online/payment/fail`,
+   DEMO_REQUESTS: `${BASE_URL}/demo-requests`
 };

@@ -23,9 +23,28 @@ const OwnersManagement = () => {
   const [languagesList, setLanguagesList] = useState([]);
   const [langModalLoading, setLangModalLoading] = useState(false);
 
+  // Branch Cash Subscribe / Renewal states
+  const [activePlans, setActivePlans] = useState([]);
+  const [cashSubBranch, setCashSubBranch] = useState(null);
+  const [cashPlanCode, setCashPlanCode] = useState("");
+  const [cashReceiptNo, setCashReceiptNo] = useState("");
+  const [cashRemarks, setCashRemarks] = useState("");
+  const [cashSubmitting, setCashSubmitting] = useState(false);
+
   useEffect(() => {
     fetchOwners();
+    fetchActivePlans();
   }, []);
+
+  const fetchActivePlans = async () => {
+    try {
+      const res = await superadminApi.get("/plans?status=true");
+      const list = res?.data?.data || [];
+      setActivePlans(Array.isArray(list) ? list : []);
+    } catch (err) {
+      console.error("Failed to fetch active plans:", err);
+    }
+  };
 
   const fetchOwners = async () => {
     setLoading(true);
@@ -137,6 +156,48 @@ const OwnersManagement = () => {
       setLangUpdating(false);
     }
   };
+
+  const openCashSubscriptionModal = (branch) => {
+    if (activePlans.length === 0) {
+      fetchActivePlans();
+    }
+    const defaultPlanCode =
+      branch?.activeSubscription?.planCode ||
+      branch?.latestSubscription?.planCode ||
+      (activePlans[0] ? activePlans[0].subscriptionCode : "");
+    setCashSubBranch(branch);
+    setCashPlanCode(defaultPlanCode);
+    setCashReceiptNo("");
+    setCashRemarks("");
+  };
+
+  const handleSubmitCashSubscription = async (e) => {
+    e.preventDefault();
+    if (!selectedOwnerId || !cashSubBranch || !cashPlanCode) {
+      toast.error("Please select a subscription plan.");
+      return;
+    }
+    setCashSubmitting(true);
+    try {
+      const res = await superadminApi.post(
+        `/owners/${selectedOwnerId}/branches/${encodeURIComponent(cashSubBranch.branchCode)}/cash-subscription`,
+        {
+          subscriptionCode: cashPlanCode,
+          cashReceiptNo: cashReceiptNo.trim() || null,
+          remarks: cashRemarks.trim() || null,
+        }
+      );
+      toast.success(res?.data?.message || "Branch cash subscription completed!");
+      setCashSubBranch(null);
+      await Promise.all([handleViewOwner(selectedOwnerId), fetchOwners()]);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to process cash subscription.");
+    } finally {
+      setCashSubmitting(false);
+    }
+  };
+
+  const selectedCashPlan = activePlans.find((p) => p.subscriptionCode === cashPlanCode) || null;
 
   const fetchLanguages = async () => {
     setLangModalLoading(true);
@@ -546,6 +607,7 @@ const OwnersManagement = () => {
                 onClick={() => {
                   setSelectedOwnerId(null);
                   setOwnerDetail(null);
+                  setCashSubBranch(null);
                 }}
                 style={{ background: "none", border: "none", fontSize: "1.25rem", color: "#64748b", cursor: "pointer" }}
               >
@@ -684,12 +746,12 @@ const OwnersManagement = () => {
                     )}
                   </div>
 
-                  {/* Section 2.5: Branches & Language Configuration */}
+                  {/* Section 2.5: Branches, Subscription (Cash) & Language Configuration */}
                   <div style={{ marginBottom: "1.5rem" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem", flexWrap: "wrap", gap: "0.5rem" }}>
                       <h4 style={{ margin: 0, fontSize: "1rem", color: "#1e293b", fontWeight: 700 }}>
                         <i className="fa fa-building text-primary" style={{ marginRight: "0.4rem" }} />
-                        Owner Branches & Language Configuration ({(ownerDetail.branches || []).length})
+                        Owner Branches, Subscriptions (Cash) & Language ({(ownerDetail.branches || []).length})
                       </h4>
                     </div>
 
@@ -699,28 +761,60 @@ const OwnersManagement = () => {
                       </div>
                     ) : (
                       <div className="table-responsive" style={{ overflowX: "auto", border: "1px solid #e2e8f0", borderRadius: "8px" }}>
-                        <table style={{ width: "100%", minWidth: "700px", borderCollapse: "collapse", fontSize: "0.825rem" }}>
+                        <table style={{ width: "100%", minWidth: "820px", borderCollapse: "collapse", fontSize: "0.825rem" }}>
                           <thead>
                             <tr style={{ backgroundColor: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}>
                               <th style={{ padding: "0.6rem 0.75rem" }}>Branch Name</th>
                               <th style={{ padding: "0.6rem 0.75rem" }}>Code</th>
-                              <th style={{ padding: "0.6rem 0.75rem" }}>City</th>
                               <th style={{ padding: "0.6rem 0.75rem" }}>Status</th>
+                              <th style={{ padding: "0.6rem 0.75rem" }}>Branch Subscription</th>
                               <th style={{ padding: "0.6rem 0.75rem" }}>Current Language</th>
                               <th style={{ padding: "0.6rem 0.75rem" }}>Change Branch Language</th>
-                              <th style={{ padding: "0.6rem 0.75rem", textAlign: "right" }}>Action</th>
+                              <th style={{ padding: "0.6rem 0.75rem", textAlign: "right" }}>Actions</th>
                             </tr>
                           </thead>
                           <tbody>
-                            {ownerDetail.branches.map((b) => (
+                            {ownerDetail.branches.map((b) => {
+                              const activeSub = b.activeSubscription;
+                              const queuedSub = b.queuedSubscription;
+                              const isRenewal = Boolean(activeSub);
+                              return (
                               <tr key={b.branchCode} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                                <td style={{ padding: "0.6rem 0.75rem", fontWeight: 600 }}>{b.branchName}</td>
+                                <td style={{ padding: "0.6rem 0.75rem" }}>
+                                  <div style={{ fontWeight: 600 }}>{b.branchName}</div>
+                                  <small style={{ color: "#64748b" }}>{b.city || "-"}</small>
+                                </td>
                                 <td style={{ padding: "0.6rem 0.75rem", color: "#64748b", fontFamily: "monospace" }}>{b.branchCode}</td>
-                                <td style={{ padding: "0.6rem 0.75rem" }}>{b.city || "-"}</td>
                                 <td style={{ padding: "0.6rem 0.75rem" }}>
                                   <span className={`badge ${b.status ? "bg-success" : "bg-danger"}`}>
                                     {b.status ? "ACTIVE" : "INACTIVE"}
                                   </span>
+                                </td>
+                                <td style={{ padding: "0.6rem 0.75rem" }}>
+                                  {activeSub ? (
+                                    <div>
+                                      <span className="badge bg-primary me-1">{activeSub.planName}</span>
+                                      <div style={{ fontSize: "0.72rem", color: "#475569", marginTop: "2px" }}>
+                                        Exp: {formatDate(activeSub.expiryDate)}
+                                      </div>
+                                      {queuedSub && (
+                                        <span className="badge bg-info text-dark mt-1" style={{ fontSize: "0.68rem" }}>
+                                          Queued: {queuedSub.planName} ({formatDate(queuedSub.startDate)})
+                                        </span>
+                                      )}
+                                    </div>
+                                  ) : queuedSub ? (
+                                    <div>
+                                      <span className="badge bg-info text-dark">{queuedSub.planName} (QUEUED)</span>
+                                      <div style={{ fontSize: "0.72rem", color: "#475569", marginTop: "2px" }}>
+                                        Starts: {formatDate(queuedSub.startDate)}
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <span className="badge bg-secondary">
+                                      {b.subscriptionStatus === "EXPIRED" ? "EXPIRED" : "NO PLAN"}
+                                    </span>
+                                  )}
                                 </td>
                                 <td style={{ padding: "0.6rem 0.75rem" }}>
                                   <span
@@ -759,7 +853,7 @@ const OwnersManagement = () => {
                                     ))}
                                   </select>
                                 </td>
-                                <td style={{ padding: "0.6rem 0.75rem", textAlign: "right" }}>
+                                <td style={{ padding: "0.6rem 0.75rem", textAlign: "right", whiteSpace: "nowrap" }}>
                                   <button
                                     type="button"
                                     onClick={() => handleUpdateBranchLang(b.branchCode)}
@@ -772,17 +866,50 @@ const OwnersManagement = () => {
                                       color: "#ffffff",
                                       border: "none",
                                       borderRadius: "5px",
-                                      padding: "0.25rem 0.65rem",
+                                      padding: "0.28rem 0.65rem",
                                       fontSize: "0.75rem",
                                       fontWeight: 600,
                                       cursor: "pointer",
+                                      marginRight: "0.4rem",
                                     }}
                                   >
-                                    Save
+                                    Save Lang
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    disabled={Boolean(queuedSub)}
+                                    onClick={() => openCashSubscriptionModal(b)}
+                                    title={
+                                      queuedSub
+                                        ? "A renewal is already queued for this branch"
+                                        : isRenewal
+                                        ? "Pay cash to queue next renewal cycle"
+                                        : "Pay cash to activate branch subscription"
+                                    }
+                                    style={{
+                                      backgroundColor: queuedSub ? "#94a3b8" : isRenewal ? "#d97706" : "#059669",
+                                      color: "#ffffff",
+                                      border: "none",
+                                      borderRadius: "5px",
+                                      padding: "0.28rem 0.7rem",
+                                      fontSize: "0.75rem",
+                                      fontWeight: 600,
+                                      cursor: queuedSub ? "not-allowed" : "pointer",
+                                      display: "inline-flex",
+                                      alignItems: "center",
+                                      gap: "0.3rem",
+                                    }}
+                                  >
+                                    <i className="fa fa-money" />
+                                    <span>
+                                      {queuedSub ? "Renewal Queued" : isRenewal ? "Renew (Cash)" : "Subscribe (Cash)"}
+                                    </span>
                                   </button>
                                 </td>
                               </tr>
-                            ))}
+                            );
+                            })}
                           </tbody>
                         </table>
                       </div>
@@ -900,6 +1027,178 @@ const OwnersManagement = () => {
                 </>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Branch Cash Subscription / Renewal Modal */}
+      {cashSubBranch && selectedOwnerId && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(15, 23, 42, 0.72)",
+            backdropFilter: "blur(3px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1150,
+            padding: "1rem",
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: "#ffffff",
+              borderRadius: "14px",
+              width: "100%",
+              maxWidth: "500px",
+              boxShadow: "0 25px 50px -12px rgba(0,0,0,0.3)",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
+                color: "#ffffff",
+                padding: "1rem 1.25rem",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <div>
+                <h5 style={{ margin: 0, fontWeight: 700, fontSize: "1.05rem" }}>
+                  {cashSubBranch.activeSubscription
+                    ? "Branch Cash Renewal"
+                    : "Branch Cash Subscription"}
+                </h5>
+                <small style={{ opacity: 0.9 }}>
+                  {cashSubBranch.branchName} ({cashSubBranch.branchCode})
+                </small>
+              </div>
+              <button
+                type="button"
+                disabled={cashSubmitting}
+                onClick={() => setCashSubBranch(null)}
+                style={{ background: "none", border: "none", color: "#ffffff", fontSize: "1.35rem", cursor: "pointer" }}
+              >
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitCashSubscription} style={{ padding: "1.25rem" }}>
+              {cashSubBranch.activeSubscription && (
+                <div
+                  style={{
+                    backgroundColor: "#fffbeb",
+                    border: "1px solid #fde68a",
+                    color: "#92400e",
+                    borderRadius: "8px",
+                    padding: "0.65rem 0.85rem",
+                    fontSize: "0.8rem",
+                    marginBottom: "1rem",
+                  }}
+                >
+                  <strong>Active Plan:</strong> {cashSubBranch.activeSubscription.planName} (valid until{" "}
+                  {formatDate(cashSubBranch.activeSubscription.expiryDate)}). This cash payment will{" "}
+                  <strong>queue the renewal</strong> to start automatically after the current expiry.
+                </div>
+              )}
+
+              <div className="mb-3">
+                <label className="form-label small fw-bold mb-1">
+                  Select Subscription Plan <span className="text-danger">*</span>
+                </label>
+                <select
+                  className="form-select form-select-sm"
+                  value={cashPlanCode}
+                  onChange={(e) => setCashPlanCode(e.target.value)}
+                  required
+                >
+                  <option value="">-- Choose Active Plan --</option>
+                  {activePlans.map((p) => (
+                    <option key={p.id || p.subscriptionCode} value={p.subscriptionCode}>
+                      {p.subscriptionName || p.subscriptionCode} ({p.month} Mo) — ₹{Number(p.totalAmount || 0).toFixed(2)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {selectedCashPlan && (
+                <div
+                  style={{
+                    backgroundColor: "#f0fdf4",
+                    border: "1px solid #bbf7d0",
+                    borderRadius: "8px",
+                    padding: "0.75rem 0.9rem",
+                    marginBottom: "0.9rem",
+                    fontSize: "0.82rem",
+                  }}
+                >
+                  <div className="d-flex justify-content-between">
+                    <span className="text-muted">Plan Duration:</span>
+                    <strong>{selectedCashPlan.month || 1} Month(s) ({selectedCashPlan.subscriptionType || "STANDARD"})</strong>
+                  </div>
+                  <div className="d-flex justify-content-between mt-1">
+                    <span className="text-muted">Base + GST:</span>
+                    <span>
+                      ₹{Number((selectedCashPlan.amountPerMonth || 0) * (selectedCashPlan.month || 1)).toFixed(2)} + ₹
+                      {Number(selectedCashPlan.gst || 0).toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="d-flex justify-content-between mt-1 pt-1 border-top">
+                    <strong className="text-success">Cash Amount to Collect:</strong>
+                    <strong className="text-success fs-6">₹{Number(selectedCashPlan.totalAmount || 0).toFixed(2)}</strong>
+                  </div>
+                </div>
+              )}
+
+              <div className="mb-3">
+                <label className="form-label small fw-bold mb-1">Cash Receipt / Reference No. (Optional)</label>
+                <input
+                  type="text"
+                  className="form-control form-control-sm"
+                  maxLength={80}
+                  value={cashReceiptNo}
+                  onChange={(e) => setCashReceiptNo(e.target.value)}
+                  placeholder="Auto-generated if left blank (e.g. CASH-RCPT-101)"
+                />
+              </div>
+
+              <div className="mb-3">
+                <label className="form-label small fw-bold mb-1">Remarks / Collection Notes (Optional)</label>
+                <textarea
+                  className="form-control form-control-sm"
+                  rows={2}
+                  maxLength={400}
+                  value={cashRemarks}
+                  onChange={(e) => setCashRemarks(e.target.value)}
+                  placeholder="Collected in cash by SuperAdmin..."
+                />
+              </div>
+
+              <div className="d-flex justify-content-end gap-2">
+                <button
+                  type="button"
+                  className="btn btn-light border btn-sm px-3"
+                  disabled={cashSubmitting}
+                  onClick={() => setCashSubBranch(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-success btn-sm px-3 fw-semibold"
+                  disabled={cashSubmitting || !cashPlanCode}
+                >
+                  {cashSubmitting
+                    ? "Processing..."
+                    : cashSubBranch.activeSubscription
+                    ? "Confirm Cash Renewal"
+                    : "Confirm Cash Subscription"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

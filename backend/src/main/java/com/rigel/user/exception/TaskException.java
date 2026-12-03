@@ -16,6 +16,17 @@ public class TaskException {
    
 	
 //          @ExceptionHandler(value = { IllegalArgumentException.class, IllegalStateException.class })
+            @ExceptionHandler(UnauthorizedException.class)
+		    public ResponseEntity<Map<String,Object>> unauthorizedException(UnauthorizedException unauthorizedException) {
+		        HashMap<String, Object> response=new  HashMap<>();
+		        HashMap<String, Object> data=new  HashMap<>();
+                response.put("data", data);
+        		response.put("status", "UNAUTHORIZED");
+				response.put("code", "401");
+				response.put("message",unauthorizedException.getMessage());
+		        return new ResponseEntity<>(response,HttpStatus.UNAUTHORIZED);
+		    }
+
             @ExceptionHandler(BadGatewayRequest.class)
 		    public ResponseEntity<Map<String,Object>> addTaskException(BadGatewayRequest badGatewayRequest) {
 		        HashMap<String, Object> response=new  HashMap<>();		        

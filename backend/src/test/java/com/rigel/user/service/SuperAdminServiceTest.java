@@ -24,8 +24,12 @@ import com.rigel.user.dao.ISuperAdminDao;
 import com.rigel.user.exception.BadGatewayRequest;
 import com.rigel.user.exception.TaskTitleException;
 import com.rigel.user.exception.TaskTitleNotFound;
+import com.rigel.user.model.OfficeBranch;
+import com.rigel.user.model.PaymentTransaction;
 import com.rigel.user.model.SubscriptionPlan;
 import com.rigel.user.model.SuperAdmin;
+import com.rigel.user.model.User;
+import com.rigel.user.model.UserSubscription;
 import com.rigel.user.security.JwtTokenUtil;
 import com.rigel.user.serviceimpl.SuperAdminServiceImpl;
 
@@ -139,5 +143,51 @@ public class SuperAdminServiceTest {
         boolean toggled = superAdminService.togglePlanStatus(5, false, "superadmin");
         assertTrue(toggled);
         assertFalse(plan.isStatus());
+    }
+
+    @Test
+    public void testBranchCashSubscribeAndRenewal() {
+        User owner = new User();
+        owner.setId(2);
+        owner.setName("Ravi Store");
+        owner.setEmail_id("ravi@example.com");
+        owner.setStatus(1);
+        OfficeBranch branch = OfficeBranch.builder().id("b-1").ownerId(2).branchCode("BR001").branchName("Main Branch").status(true).build();
+        SubscriptionPlan plan = SubscriptionPlan.builder()
+                .id(1).subscriptionName("BASIC").subscriptionCode("RASUB01").subscriptionType("YEARLY")
+                .amountPerMonth(899.0).month(12).gst(1941.84).totalAmount(12729.84).status(true).build();
+
+        when(superAdminDao.getOwnerById(2)).thenReturn(owner);
+        when(superAdminDao.getBranchesByOwnerId(2)).thenReturn(Collections.singletonList(branch));
+        when(superAdminDao.getPlanByCode("RASUB01")).thenReturn(plan);
+        when(superAdminDao.saveUserSubscription(any(UserSubscription.class))).thenAnswer(inv -> {
+            UserSubscription us = inv.getArgument(0);
+            if (us.getId() == 0) us.setId(101);
+            return us;
+        });
+
+        // 1. Fresh branch subscription via Cash -> ACTIVE immediately
+        when(superAdminDao.getSubscriptionsByOwnerId(2)).thenReturn(Collections.emptyList());
+        Map<String, Object> activeRes = superAdminService.processBranchCashSubscription(
+                2, "BR001", "RASUB01", "RCPT-001", "Cash at counter", "superadmin", null);
+        assertEquals("ACTIVE", activeRes.get("status"));
+        assertEquals(false, activeRes.get("isQueued"));
+        assertEquals("CASH", activeRes.get("gateway"));
+        assertEquals(12729.84, activeRes.get("amount"));
+        verify(superAdminDao).savePaymentTransaction(any(PaymentTransaction.class));
+
+        // 2. Renewal on active branch via Cash -> QUEUED starting at current expiry
+        LocalDateTime exp = LocalDateTime.now().plusDays(15);
+        UserSubscription existingActive = UserSubscription.builder()
+                .id(101).ownerId(2).branchCode("BR001").subscriptionName("BASIC")
+                .status(true).active(true).isQueued(false)
+                .subscriptionStartAt(LocalDateTime.now().minusMonths(11)).subscriptionEndAt(exp).month(12)
+                .build();
+        when(superAdminDao.getSubscriptionsByOwnerId(2)).thenReturn(Collections.singletonList(existingActive));
+        Map<String, Object> queuedRes = superAdminService.processBranchCashSubscription(
+                2, "BR001", "RASUB01", "RCPT-002", "Early renewal cash", "superadmin", null);
+        assertEquals("QUEUED", queuedRes.get("status"));
+        assertEquals(true, queuedRes.get("isQueued"));
+        assertEquals(exp, queuedRes.get("startDate"));
     }
 }

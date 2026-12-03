@@ -295,6 +295,35 @@ public class SuperAdminController {
         return ResponseEntity.ok(response);
     }
 
+    @PostMapping("/owners/{id}/branches/{branchCode}/cash-subscription")
+    public ResponseEntity<Map<String, Object>> processBranchCashSubscription(
+            @PathVariable int id,
+            @PathVariable String branchCode,
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request) {
+
+        String adminUser = authenticateSuperAdmin(request);
+        String subscriptionCode = body != null && body.get("subscriptionCode") != null
+                ? String.valueOf(body.get("subscriptionCode"))
+                : null;
+        String cashReceiptNo = body != null && body.get("cashReceiptNo") != null
+                ? String.valueOf(body.get("cashReceiptNo"))
+                : null;
+        String remarks = body != null && body.get("remarks") != null
+                ? String.valueOf(body.get("remarks"))
+                : null;
+
+        Map<String, Object> result = superAdminService.processBranchCashSubscription(
+                id, branchCode, subscriptionCode, cashReceiptNo, remarks, adminUser, request);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "CREATED");
+        response.put("code", 201);
+        response.put("message", result.get("message"));
+        response.put("data", result);
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
+
     // ========================================================
     // 6. SUBSCRIPTIONS
     // ========================================================

@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import org.json.JSONObject;
 import org.slf4j.Logger;
@@ -36,13 +37,16 @@ import com.rigel.user.model.SuperAdmin;
 import com.rigel.user.model.SuperAdminAuditLog;
 import com.rigel.user.model.User;
 import com.rigel.user.model.UserSubscription;
+import com.rigel.user.model.UserSubscriptionLog;
 import com.rigel.user.security.JwtTokenUtil;
 import com.rigel.user.security.JwtUser;
 import com.rigel.user.service.ILanguageService;
 import com.rigel.user.service.IRazorpayService;
+import com.rigel.user.service.ISubscriptionPlanService;
 import com.rigel.user.service.ISuperAdminService;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.transaction.Transactional;
 
 @Service
 public class SuperAdminServiceImpl implements ISuperAdminService {
@@ -60,6 +64,12 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
 
     @Autowired
     private IRazorpayService razorpayService;
+
+    @Autowired(required = false)
+    private ISubscriptionPlanService subscriptionPlanService;
+
+    @Autowired(required = false)
+    private EmailService emailService;
 
     @EventListener(ApplicationReadyEvent.class)
     public void initDefaultSuperAdmin() {
@@ -636,9 +646,10 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         }
         details.put("subscriptionHistory", subHistory);
 
-        // 4. Branches & Language Configuration
+        // 4. Branches & Language / Subscription Configuration
         List<OfficeBranch> branches = superAdminDao.getBranchesByOwnerId(ownerId);
         List<Map<String, Object>> branchList = new ArrayList<>();
+        LocalDateTime now = LocalDateTime.now();
         for (OfficeBranch b : branches) {
             Map<String, Object> bm = new HashMap<>();
             bm.put("id", b.getId());
@@ -655,12 +666,336 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             bm.put("isRtl", languageService.isRtl(bLang));
             bm.put("shopType", b.getShopType());
             bm.put("createdAt", b.getCreatedAt());
+
+            Map<String, Object> branchActiveSub = null;
+            Map<String, Object> branchQueuedSub = null;
+            Map<String, Object> branchLatestSub = null;
+
+            for (Map<String, Object> subMap : subHistory) {
+                Object subBranchObj = subMap.get("branchCode");
+                String subBranch = subBranchObj != null ? String.valueOf(subBranchObj) : "";
+                if (!subBranch.equalsIgnoreCase(b.getBranchCode())) {
+                    continue;
+                }
+                if (branchLatestSub == null) {
+                    branchLatestSub = subMap;
+                }
+                String subStatus = String.valueOf(subMap.get("status"));
+                if ("ACTIVE".equalsIgnoreCase(subStatus) && branchActiveSub == null) {
+                    Object expObj = subMap.get("expiryDate");
+                    boolean stillValid = true;
+                    if (expObj instanceof LocalDateTime && now.isAfter((LocalDateTime) expObj)) {
+                        stillValid = false;
+                    }
+                    if (stillValid) {
+                        branchActiveSub = subMap;
+                    }
+                } else if ("QUEUED".equalsIgnoreCase(subStatus) && branchQueuedSub == null) {
+                    branchQueuedSub = subMap;
+                }
+            }
+
+            bm.put("activeSubscription", branchActiveSub);
+            bm.put("queuedSubscription", branchQueuedSub);
+            bm.put("latestSubscription", branchLatestSub);
+            if (branchQueuedSub != null && branchActiveSub != null) {
+                bm.put("subscriptionStatus", "ACTIVE_WITH_QUEUED_RENEWAL");
+            } else if (branchQueuedSub != null) {
+                bm.put("subscriptionStatus", "QUEUED");
+            } else if (branchActiveSub != null) {
+                bm.put("subscriptionStatus", "ACTIVE");
+            } else if (branchLatestSub != null) {
+                bm.put("subscriptionStatus", "EXPIRED");
+            } else {
+                bm.put("subscriptionStatus", "NO_SUBSCRIPTION");
+            }
+
             branchList.add(bm);
         }
         details.put("branches", branchList);
         details.put("branchesCount", branchList.size());
 
         return details;
+    }
+
+    @Override
+    @Transactional
+    public Map<String, Object> processBranchCashSubscription(int ownerId, String branchCode, String subscriptionCode,
+            String cashReceiptNo, String remarks, String adminUsername, HttpServletRequest request) {
+
+        User owner = superAdminDao.getOwnerById(ownerId);
+        if (owner == null) {
+            throw new TaskTitleNotFound("Owner not found with ID: " + ownerId);
+        }
+
+        if (branchCode == null || branchCode.trim().isEmpty()) {
+            throw new BadGatewayRequest("Branch code is required.");
+        }
+        if (subscriptionCode == null || subscriptionCode.trim().isEmpty()) {
+            throw new BadGatewayRequest("Subscription plan selection is required.");
+        }
+
+        List<OfficeBranch> ownerBranches = superAdminDao.getBranchesByOwnerId(ownerId);
+        OfficeBranch targetBranch = null;
+        if (ownerBranches != null) {
+            for (OfficeBranch b : ownerBranches) {
+                if (b.getBranchCode() != null && b.getBranchCode().equalsIgnoreCase(branchCode.trim())) {
+                    targetBranch = b;
+                    break;
+                }
+            }
+        }
+        if (targetBranch == null) {
+            throw new TaskTitleNotFound("Branch '" + branchCode + "' not found for owner ID: " + ownerId);
+        }
+
+        SubscriptionPlan plan = superAdminDao.getPlanByCode(subscriptionCode.trim());
+        if (plan == null) {
+            throw new TaskTitleNotFound("Invalid subscription plan code: " + subscriptionCode);
+        }
+        if (!plan.isStatus()) {
+            throw new BadGatewayRequest("Selected subscription plan is inactive.");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        String canonicalBranchCode = targetBranch.getBranchCode();
+        List<UserSubscription> existingSubs = superAdminDao.getSubscriptionsByOwnerId(ownerId);
+
+        UserSubscription alreadyQueued = null;
+        UserSubscription currentActive = null;
+
+        if (existingSubs != null) {
+            for (UserSubscription s : existingSubs) {
+                if (s.getBranchCode() == null || !s.getBranchCode().equalsIgnoreCase(canonicalBranchCode)) {
+                    continue;
+                }
+                if (s.isStatus() && (s.isQueued() || "QUEUED".equalsIgnoreCase(s.getQueueStatus()))) {
+                    if (alreadyQueued == null) {
+                        alreadyQueued = s;
+                    }
+                } else if (s.isActive() && s.isStatus() && !s.isQueued()) {
+                    if (currentActive == null) {
+                        currentActive = s;
+                    }
+                }
+            }
+        }
+
+        if (alreadyQueued != null) {
+            String startStr = alreadyQueued.getSubscriptionStartAt() != null
+                    ? alreadyQueued.getSubscriptionStartAt().toLocalDate().toString()
+                    : "next cycle";
+            throw new BadGatewayRequest("Branch '" + canonicalBranchCode + "' already has a queued renewal ("
+                    + alreadyQueued.getSubscriptionName() + ") starting on " + startStr + ".");
+        }
+
+        boolean queueNext = false;
+        LocalDateTime activeEndAt = null;
+        if (currentActive != null) {
+            activeEndAt = currentActive.getSubscriptionEndAt();
+            if (activeEndAt == null && currentActive.getSubscriptionStartAt() != null) {
+                int existingMonths = currentActive.getMonth() > 0 ? currentActive.getMonth()
+                        : (currentActive.getSubscriptionDuration() > 0 ? currentActive.getSubscriptionDuration() : 1);
+                activeEndAt = currentActive.getSubscriptionStartAt().plusMonths(existingMonths);
+            }
+            if (activeEndAt != null && now.isAfter(activeEndAt)) {
+                currentActive.setActive(false);
+                currentActive.setStatus(false);
+                currentActive.setQueueStatus("EXPIRED");
+                superAdminDao.saveUserSubscription(currentActive);
+                queueNext = false;
+            } else {
+                queueNext = true;
+            }
+        }
+
+        int planMonths = plan.getMonth() > 0 ? plan.getMonth() : 1;
+        LocalDateTime startAt = (queueNext && activeEndAt != null) ? activeEndAt : now;
+        LocalDateTime endAt = startAt.plusMonths(planMonths);
+
+        String shortUuid = UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
+        String cashOrderId = "CASH-ORD-" + shortUuid;
+        String cleanReceipt = cashReceiptNo != null && !cashReceiptNo.trim().isEmpty()
+                ? cashReceiptNo.trim()
+                : ("CASH-PAY-" + shortUuid);
+        String cleanRemarks = remarks != null ? remarks.trim() : "";
+
+        UserSubscription newSub = UserSubscription.builder()
+                .ownerId(ownerId)
+                .branchCode(canonicalBranchCode)
+                .status(true)
+                .active(!queueNext)
+                .subscriptionName(plan.getSubscriptionName())
+                .subscriptionCode(plan.getSubscriptionCode())
+                .subscriptionType(plan.getSubscriptionType())
+                .amountPerMonth(plan.getAmountPerMonth())
+                .month(planMonths)
+                .gst(plan.getGst())
+                .totalAmount(plan.getTotalAmount())
+                .proof(cleanRemarks.isEmpty() ? ("CASH (" + cleanReceipt + ")") : ("CASH (" + cleanReceipt + ") - " + cleanRemarks))
+                .isMultipleBranch(plan.isMultipleBranch())
+                .perBranchUser(plan.getPerBranchUser())
+                .branchCount(plan.getBranchCount())
+                .isMultipleUser(plan.isMultipleUser())
+                .userCount(plan.getUserCount())
+                .createdAt(now)
+                .subscriptionStartAt(startAt)
+                .subscriptionEndAt(endAt)
+                .subscriptionDuration(planMonths)
+                .permissions(plan.getPermissions())
+                .isRepaireAllow(plan.isRepaireAllow())
+                .isSalesAllow(plan.isSalesAllow())
+                .isEmployeeAllow(plan.isEmployeeAllow())
+                .perDayRepaireCount(plan.getPerDayRepaireCount())
+                .perDayMobileSmartDevicesSalesCount(plan.getPerDayMobileSmartDevicesSalesCount())
+                .perDayComputerLaptopSalesCount(plan.getPerDayComputerLaptopSalesCount())
+                .perDayNormalTypeSalesCount(plan.getPerDayNormalTypeSalesCount())
+                .isReplaceItem(plan.isReplaceItem())
+                .isReturnItem(plan.isReturnItem())
+                .isDownloadInvoice(plan.isDownloadInvoice())
+                .isfilterInventory(plan.isIsfilterInventory())
+                .isfilterSales(plan.isIsfilterSales())
+                .isDownloadExcelSales(plan.isDownloadExcelSales())
+                .isDownloadExcelEntryItem(plan.isDownloadExcelEntryItem())
+                .SUKCount(plan.getSUKCount())
+                .razorpayOrderId(cashOrderId)
+                .razorpayPaymentId(cleanReceipt)
+                .razorpaySignature("CASH_PAYMENT")
+                .paymentStatus("SUCCESS")
+                .isQueued(queueNext)
+                .queueStatus(queueNext ? "QUEUED" : "ACTIVE")
+                .build();
+
+        newSub = superAdminDao.saveUserSubscription(newSub);
+
+        if (subscriptionPlanService != null) {
+            try {
+                UserSubscriptionLog log = UserSubscriptionLog.builder()
+                        .ownerId(ownerId)
+                        .branchCode(canonicalBranchCode)
+                        .status(true)
+                        .active(!queueNext)
+                        .subscriptionName(plan.getSubscriptionName())
+                        .subscriptionCode(plan.getSubscriptionCode())
+                        .subscriptionType(plan.getSubscriptionType())
+                        .amountPerMonth(plan.getAmountPerMonth())
+                        .month(planMonths)
+                        .gst(plan.getGst())
+                        .totalAmount(plan.getTotalAmount())
+                        .proof(newSub.getProof())
+                        .isMultipleBranch(plan.isMultipleBranch())
+                        .perBranchUser(plan.getPerBranchUser())
+                        .branchCount(plan.getBranchCount())
+                        .isMultipleUser(plan.isMultipleUser())
+                        .userCount(plan.getUserCount())
+                        .createdAt(now)
+                        .subscriptionStartAt(startAt)
+                        .subscriptionDuration(planMonths)
+                        .permissions(plan.getPermissions())
+                        .isRepaireAllow(plan.isRepaireAllow())
+                        .isSalesAllow(plan.isSalesAllow())
+                        .isEmployeeAllow(plan.isEmployeeAllow())
+                        .isReplaceItem(plan.isReplaceItem())
+                        .isReturnItem(plan.isReturnItem())
+                        .isDownloadInvoice(plan.isDownloadInvoice())
+                        .isfilterInventory(plan.isIsfilterInventory())
+                        .isfilterSales(plan.isIsfilterSales())
+                        .isDownloadExcelSales(plan.isDownloadExcelSales())
+                        .isDownloadExcelEntryItem(plan.isDownloadExcelEntryItem())
+                        .SUKCount(plan.getSUKCount())
+                        .build();
+                subscriptionPlanService.saveUserSubscriptionLogPlan(log);
+            } catch (Exception e) {
+                logger.warn("Could not save UserSubscriptionLog for cash subscription: {}", e.getMessage());
+            }
+        }
+
+        try {
+            superAdminDao.savePaymentTransaction(PaymentTransaction.builder()
+                    .ownerId(ownerId)
+                    .branchCode(canonicalBranchCode)
+                    .subscriptionId(newSub.getId())
+                    .subscriptionCode(plan.getSubscriptionCode())
+                    .subscriptionName(plan.getSubscriptionName())
+                    .orderId(cashOrderId)
+                    .paymentId(cleanReceipt)
+                    .transactionId(cleanReceipt)
+                    .paymentTimestamp(now)
+                    .amount(plan.getTotalAmount())
+                    .currency("INR")
+                    .status("SUCCESS")
+                    .gateway("CASH")
+                    .gatewayResponse(cleanRemarks.isEmpty() ? "Cash collected by SuperAdmin: " + adminUsername : cleanRemarks)
+                    .createdAt(now)
+                    .updatedAt(now)
+                    .build());
+        } catch (Exception e) {
+            logger.warn("Could not save PaymentTransaction for cash subscription: {}", e.getMessage());
+        }
+
+        try {
+            superAdminDao.saveAuditLog(SuperAdminAuditLog.builder()
+                    .adminUsername(adminUsername)
+                    .action(queueNext ? "CASH_BRANCH_RENEWAL" : "CASH_BRANCH_SUBSCRIPTION")
+                    .entityType("USER_SUBSCRIPTION")
+                    .entityId(String.valueOf(newSub.getId()))
+                    .details("Owner #" + ownerId + " | Branch: " + canonicalBranchCode + " | Plan: "
+                            + plan.getSubscriptionName() + " (" + plan.getSubscriptionCode() + ") | Cash: Rs."
+                            + plan.getTotalAmount() + " | Ref: " + cleanReceipt
+                            + (cleanRemarks.isEmpty() ? "" : " | Notes: " + cleanRemarks))
+                    .ipAddress(request != null ? request.getRemoteAddr() : "UNKNOWN")
+                    .createdAt(now)
+                    .build());
+        } catch (Exception ignored) {}
+
+        String ownerEmail = cleanEmail(owner.getEmail_id());
+        if (emailService != null && ownerEmail != null && !ownerEmail.isEmpty() && !"-".equals(ownerEmail)) {
+            try {
+                String actionLabel = queueNext ? "Queued Renewal" : "Activated";
+                String bodyHtml = "<p>Hello <b>" + owner.getName() + "</b>,</p>"
+                        + "<p>Your branch subscription has been <b>" + actionLabel + "</b> via <b>Cash Payment</b>.</p>"
+                        + "<p style='background:#f0fdf4;padding:12px 16px;border-radius:8px;border-left:4px solid #16a34a;'>"
+                        + "<b>Branch:</b> " + targetBranch.getBranchName() + " (" + canonicalBranchCode + ")<br/>"
+                        + "<b>Plan:</b> " + plan.getSubscriptionName() + " (" + plan.getSubscriptionCode() + ")<br/>"
+                        + "<b>Duration:</b> " + planMonths + " Month(s)<br/>"
+                        + "<b>Cash Paid:</b> Rs. " + String.format("%.2f", plan.getTotalAmount()) + "<br/>"
+                        + "<b>Receipt / Payment Ref:</b> " + cleanReceipt + "<br/>"
+                        + "<b>Start Date:</b> " + startAt.toLocalDate() + "<br/>"
+                        + "<b>Expiry Date:</b> " + endAt.toLocalDate() + "</p>";
+                emailService.sendGenericHtmlEmailAsync(
+                        ownerEmail,
+                        "Branch Subscription " + actionLabel + " (" + canonicalBranchCode + ") | QunicApp",
+                        emailService.wrapBrandedEmail("Branch Cash Subscription " + actionLabel,
+                                "Branch Code: " + canonicalBranchCode, bodyHtml)
+                );
+            } catch (Exception e) {
+                logger.warn("Could not queue cash subscription email for ownerId={}: {}", ownerId, e.getMessage());
+            }
+        }
+
+        String msg = queueNext
+                ? "Branch '" + canonicalBranchCode + "' renewal (" + plan.getSubscriptionName()
+                    + ") paid via Cash and queued to start on " + startAt.toLocalDate() + "."
+                : "Branch '" + canonicalBranchCode + "' subscribed to " + plan.getSubscriptionName()
+                    + " via Cash until " + endAt.toLocalDate() + ".";
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("subscriptionId", newSub.getId());
+        result.put("ownerId", ownerId);
+        result.put("branchCode", canonicalBranchCode);
+        result.put("branchName", targetBranch.getBranchName());
+        result.put("planName", plan.getSubscriptionName());
+        result.put("planCode", plan.getSubscriptionCode());
+        result.put("amount", plan.getTotalAmount());
+        result.put("orderId", cashOrderId);
+        result.put("paymentId", cleanReceipt);
+        result.put("gateway", "CASH");
+        result.put("isQueued", queueNext);
+        result.put("status", queueNext ? "QUEUED" : "ACTIVE");
+        result.put("startDate", startAt);
+        result.put("expiryDate", endAt);
+        result.put("message", msg);
+        return result;
     }
 
     @Override

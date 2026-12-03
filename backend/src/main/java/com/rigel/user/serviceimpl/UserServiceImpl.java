@@ -73,7 +73,7 @@ public class UserServiceImpl implements IUserService {
 	
 	@Override
 	public User saveUserDto(UserDto userDto) {
-		int userId = userDto.getId();
+		int userId = userDto != null && userDto.getId() != null ? userDto.getId() : 0;
 		if (userId > 0) {
 			User dbUser = userDao.findUserById(userId);	
 			if (userDto.getOwnerId() < 1) {

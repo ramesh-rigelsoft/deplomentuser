@@ -49,6 +49,8 @@ public interface ISuperAdminDao {
 
     List<UserSubscription> getSubscriptionsByOwnerId(int ownerId);
 
+    UserSubscription saveUserSubscription(UserSubscription sub);
+
     List<UserSubscription> getAllSubscriptions(String search, String status, LocalDateTime start, LocalDateTime end);
 
     Map<String, Object> getSalesMetrics(LocalDateTime start, LocalDateTime end);

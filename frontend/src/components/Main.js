@@ -26,6 +26,8 @@ import BranchCategoryManager from '../pages/BranchCategoryManager';
 import AppLayout from '../layout/AppLayout';
 import SubscriptionPlanList from './SubscriptionList';
 import Home from './Home';
+import OnlineOrderPage from '../pages/OnlineOrderPage';
+import DemoBookingModal from './DemoBookingModal';
 
 // Super Admin Module
 import SuperAdminLogin from '../superadmin/SuperAdminLogin';
@@ -37,6 +39,7 @@ import OwnersManagement from '../superadmin/OwnersManagement';
 import SuperAdminSubscriptions from '../superadmin/SuperAdminSubscriptions';
 import SuperAdminPayments from '../superadmin/SuperAdminPayments';
 import SuperAdminLanguages from '../superadmin/SuperAdminLanguages';
+import SuperAdminOnline from '../superadmin/SuperAdminOnline';
 
 export default function Main() {
   const navigate = useNavigate();
@@ -51,6 +54,8 @@ export default function Main() {
         {/* <Route exact path="/" element={<Navigate to="" />} /> */}
         
         <Route path="/" element={<Home/>} />
+        <Route path="/book-order" element={<OnlineOrderPage/>} />
+        <Route path="/book-demo" element={<DemoBookingModal asPage={true} open={true} />} />
         <Route path="/login" element={<LoginForm/>} />
         <Route path="/signup" element={<SignupForm/>} />
         <Route path="/dashboard" element={<ProtectedRoute><Dashboards/></ProtectedRoute>} />
@@ -88,6 +93,7 @@ export default function Main() {
         <Route path="/superadmin/languages" element={<SuperAdminProtectedRoute><SuperAdminLanguages /></SuperAdminProtectedRoute>} />
         <Route path="/superadmin/subscriptions" element={<SuperAdminProtectedRoute><SuperAdminSubscriptions /></SuperAdminProtectedRoute>} />
         <Route path="/superadmin/payments" element={<SuperAdminProtectedRoute><SuperAdminPayments /></SuperAdminProtectedRoute>} />
+        <Route path="/superadmin/online" element={<SuperAdminProtectedRoute><SuperAdminOnline /></SuperAdminProtectedRoute>} />
         {/* </Route> */}
       </Routes>
   );

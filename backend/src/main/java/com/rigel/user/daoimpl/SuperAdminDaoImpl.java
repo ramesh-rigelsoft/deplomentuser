@@ -466,4 +466,13 @@ public class SuperAdminDaoImpl implements ISuperAdminDao {
         }
         return null;
     }
+
+    @Override
+    public UserSubscription saveUserSubscription(UserSubscription sub) {
+        if (sub.getId() > 0) {
+            return entityManager.merge(sub);
+        }
+        entityManager.persist(sub);
+        return sub;
+    }
 }

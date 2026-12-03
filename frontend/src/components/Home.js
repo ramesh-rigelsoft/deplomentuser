@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import QunicLogo from "./QunicLogo";
+import DemoBookingModal from "./DemoBookingModal";
 
 /* =========================================================
    QUNIC APP — PROFESSIONAL HOME PAGE
@@ -106,6 +107,8 @@ const StatCard = ({ icon, value, title, text, type }) => (
 );
 
 const Home = () => {
+  const [demoModalOpen, setDemoModalOpen] = useState(false);
+
   return (
     <>
       <div className="inventory-pro page-scroll">
@@ -1049,7 +1052,37 @@ const Home = () => {
 
           </div>
 
+          {/* Solutions CTA Block: Book Online Free Demo & Book Your Order */}
+          <div className="container mt-5">
+            <div className="ip-solution-cta-box">
+              <div className="ip-solution-cta-text">
+                <span>GET STARTED WITH QUNICAPP</span>
+                <h3>Find the right solution for your business</h3>
+                <p>Explore our solutions and get started today.</p>
+              </div>
+              <div className="ip-solution-cta-actions">
+                <button
+                  type="button"
+                  onClick={() => setDemoModalOpen(true)}
+                  className="ip-cta-demo-btn"
+                >
+                  <span className="ip-cta-icon">📅</span>
+                  <span>BOOK ONLINE FREE DEMO</span>
+                </button>
+                <Link to="/book-order" className="ip-cta-order-btn">
+                  <span className="ip-cta-icon">🛒</span>
+                  <span>BOOK YOUR ORDER</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+
         </section>
+
+        <DemoBookingModal
+          open={demoModalOpen}
+          onClose={() => setDemoModalOpen(false)}
+        />
 
 
         {/* =====================================================
@@ -3086,6 +3119,104 @@ const Home = () => {
           padding: 100px 0 80px;
 
           background: white;
+        }
+
+        .ip-solution-cta-box {
+          background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+          border: 1px solid #dbeafe;
+          border-radius: 20px;
+          padding: 32px 36px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 24px;
+          flex-wrap: wrap;
+          box-shadow: 0 12px 30px rgba(37, 99, 235, 0.08);
+        }
+
+        .ip-solution-cta-text span {
+          display: inline-block;
+          font-size: 11px;
+          font-weight: 800;
+          letter-spacing: 1.5px;
+          color: #2563eb;
+          margin-bottom: 6px;
+        }
+
+        .ip-solution-cta-text h3 {
+          font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+          font-weight: 800;
+          color: #0f172a;
+          margin: 0 0 6px;
+        }
+
+        .ip-solution-cta-text p {
+          margin: 0;
+          color: #475569;
+          font-size: 14px;
+        }
+
+        .ip-solution-cta-actions {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          flex-wrap: wrap;
+        }
+
+        .ip-cta-demo-btn,
+        .ip-cta-order-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+          padding: 14px 24px;
+          border-radius: 12px;
+          font-weight: 700;
+          font-size: 13px;
+          letter-spacing: 0.5px;
+          cursor: pointer;
+          transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+          min-height: 48px;
+          text-decoration: none;
+        }
+
+        .ip-cta-demo-btn {
+          background: linear-gradient(135deg, #2563eb, #1d4ed8);
+          color: #ffffff;
+          border: none;
+          box-shadow: 0 10px 22px rgba(37, 99, 235, 0.28);
+        }
+
+        .ip-cta-demo-btn:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 14px 28px rgba(37, 99, 235, 0.36);
+        }
+
+        .ip-cta-order-btn {
+          background: #0f172a;
+          color: #ffffff;
+          border: 1px solid #0f172a;
+          box-shadow: 0 10px 22px rgba(15, 23, 42, 0.2);
+        }
+
+        .ip-cta-order-btn:hover {
+          transform: translateY(-2px);
+          background: #1e293b;
+          color: #ffffff;
+          box-shadow: 0 14px 28px rgba(15, 23, 42, 0.28);
+        }
+
+        @media (max-width: 768px) {
+          .ip-solution-cta-box {
+            padding: 22px 18px;
+          }
+          .ip-solution-cta-actions {
+            width: 100%;
+          }
+          .ip-cta-demo-btn,
+          .ip-cta-order-btn {
+            width: 100%;
+          }
         }
 
         .ip-marquee {

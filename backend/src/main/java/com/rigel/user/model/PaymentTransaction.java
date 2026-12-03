@@ -8,6 +8,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -21,7 +22,12 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "payment_transaction")
+@Table(name = "payment_transaction", indexes = {
+    @Index(name = "idx_pt_order_id", columnList = "orderId"),
+    @Index(name = "idx_pt_payment_id", columnList = "paymentId"),
+    @Index(name = "idx_pt_online_order_id", columnList = "onlineOrderId"),
+    @Index(name = "idx_pt_status", columnList = "status")
+})
 public class PaymentTransaction implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -45,6 +51,16 @@ public class PaymentTransaction implements Serializable {
 
     @Column(length = 100)
     private String paymentId;
+
+    private Long onlineOrderId;
+
+    @Column(length = 60)
+    private String onlineOrderNumber;
+
+    @Column(length = 120)
+    private String transactionId;
+
+    private LocalDateTime paymentTimestamp;
 
     private Double amount;
 

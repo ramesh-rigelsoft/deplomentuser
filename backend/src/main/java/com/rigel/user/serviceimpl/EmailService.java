@@ -1,14 +1,24 @@
 package com.rigel.user.serviceimpl;
 
+import java.util.concurrent.CompletableFuture;
+
 import jakarta.mail.internet.MimeMessage;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
 @Service
 public class EmailService {
+
+    private static final Logger logger = LoggerFactory.getLogger(EmailService.class);
+
+    @Value("${mail.from:}")
+    private String configuredFrom;
 
 //	@Autowired
     private final JavaMailSender mailSender;
@@ -133,5 +143,47 @@ public class EmailService {
         helper.setText(htmlContent, true);
 
         mailSender.send(message);
+    }
+
+    public void sendGenericHtmlEmailAsync(String toEmail, String subject, String htmlBody) {
+        if (toEmail == null || toEmail.trim().isEmpty()) {
+            return;
+        }
+        CompletableFuture.runAsync(() -> {
+            try {
+                MimeMessage message = mailSender.createMimeMessage();
+                MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+                String fromAddress = configuredFrom;
+                if ((fromAddress == null || fromAddress.trim().isEmpty()) && mailSender instanceof JavaMailSenderImpl) {
+                    fromAddress = ((JavaMailSenderImpl) mailSender).getUsername();
+                }
+                if (fromAddress != null && !fromAddress.trim().isEmpty()) {
+                    helper.setFrom(fromAddress.trim(), "QunicApp");
+                }
+                helper.setTo(toEmail.trim());
+                helper.setSubject(subject);
+                helper.setText(htmlBody, true);
+                mailSender.send(message);
+                logger.info("Sent email '{}' to {}", subject, toEmail);
+            } catch (Exception e) {
+                logger.warn("Email delivery skipped/failed for {}: {}", toEmail, e.getMessage());
+            }
+        });
+    }
+
+    public String wrapBrandedEmail(String title, String subtitle, String contentHtml) {
+        return "<html><body style='margin:0;padding:0;background-color:#f4f6f9;font-family:Arial,sans-serif;'>"
+                + "<div style='max-width:620px;margin:24px auto;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 4px 16px rgba(15,23,42,0.08);'>"
+                + "<div style='background:linear-gradient(135deg,#2563eb,#0b2545);padding:22px 28px;color:#ffffff;'>"
+                + "<h2 style='margin:0;font-size:22px;'>QunicApp</h2>"
+                + "<p style='margin:6px 0 0;font-size:13px;color:#cbd5e1;'>" + subtitle + "</p>"
+                + "</div>"
+                + "<div style='padding:26px 28px;color:#1e293b;font-size:14px;line-height:1.6;'>"
+                + "<h3 style='margin-top:0;color:#0f172a;'>" + title + "</h3>"
+                + contentHtml
+                + "</div>"
+                + "<div style='background:#f8fafc;padding:14px 28px;text-align:center;font-size:12px;color:#64748b;border-top:1px solid #e2e8f0;'>"
+                + "Thanks & Regards,<br/><b>QunicApp Team</b>"
+                + "</div></div></body></html>";
     }
 }
