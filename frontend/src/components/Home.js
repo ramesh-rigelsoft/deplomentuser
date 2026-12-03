@@ -4,1079 +4,701 @@ import QunicLogo from "./QunicLogo";
 import DemoBookingModal from "./DemoBookingModal";
 
 /* =========================================================
-   QUNIC APP — PROFESSIONAL HOME PAGE
-   Single File: Home.jsx
+   QUNIC APP — UNIQUE MODERN BENTO SAAS HOME PAGE
 ========================================================= */
 
-const inventoryData = {
-  companyName: "Qunic App",
-  tagline: "Smart Inventory Management System",
-  totalProducts: "2,845",
-  totalStock: "18,420",
-  lowStock: "126",
-  outOfStock: "24",
-  totalSuppliers: "184",
-  totalWarehouses: "08",
-  todaySales: "₹1,84,520",
-  todayPurchase: "₹2,42,850",
+const CONTACT_EMAIL = "support@qunicapp.com";
+const CONTACT_MOBILE = "9872904782";
+const CONTACT_MOBILE_DISPLAY = "+91 98729 04782";
+
+const SOCIAL_LINKS = [
+  {
+    key: "facebook",
+    label: "Facebook",
+    href: "https://www.facebook.com/profile.php?id=61597051536039",
+  },
+  {
+    key: "instagram",
+    label: "Instagram",
+    href: "https://www.instagram.com/qunicapp/",
+  },
+  {
+    key: "youtube",
+    label: "YouTube",
+    href: "https://youtube.com/@qunicapp?si=M9PNOpes9gc2gFKD",
+  },
+  {
+    key: "twitter",
+    label: "Twitter / X",
+    href: "https://x.com/home",
+  },
+];
+
+const INDUSTRIES = [
+  {
+    id: "mobile",
+    name: "Mobile & Telecom Stores",
+    badge: "IMEI & Serial Tracking",
+    summary:
+      "Track individual IMEI numbers, warranty expirations, accessories, and fast GST billing across multiple counters.",
+    metrics: ["IMEI Search", "Accessory Bundles", "Repair Tickets"],
+    color: "#2563eb",
+    icon: "fa-mobile",
+  },
+  {
+    id: "laptop",
+    name: "Laptop & IT Hardware",
+    badge: "Config & Warranty Control",
+    summary:
+      "Manage RAM/SSD upgrades, serial-wise purchase history, AMC renewals, and instant PDF estimates for corporate buyers.",
+    metrics: ["Serial History", "B2B Quotations", "GST Input Credit"],
+    color: "#059669",
+    icon: "fa-laptop",
+  },
+  {
+    id: "electronics",
+    name: "Electronics & Appliances",
+    badge: "Multi-Warehouse Sync",
+    summary:
+      "Control showroom floor stock alongside backroom godowns with real-time branch transfers and vendor purchase logs.",
+    metrics: ["Branch Transfers", "Brand & Model Filter", "Auto Reorder"],
+    color: "#7c3aed",
+    icon: "fa-bolt",
+  },
+  {
+    id: "repair",
+    name: "Service & Repair Centers",
+    badge: "Job Sheets & Parts",
+    summary:
+      "Log customer devices, assign technicians, deduct spare parts automatically from stock, and send status updates cleanly.",
+    metrics: ["Spare Consumption", "Technician Logs", "Staff Attendance"],
+    color: "#d97706",
+    icon: "fa-wrench",
+  },
+];
+
+const WORKFLOW_STEPS = [
+  {
+    num: "01",
+    title: "Connect Branches & Catalog",
+    text: "Add your store locations, import inventory items with barcode labels, and configure tax slabs in minutes.",
+    icon: "fa-sitemap",
+  },
+  {
+    num: "02",
+    title: "Bill Fast via POS, Desktop or App",
+    text: "Scan barcodes, select brand/model variants, accept payments, and print thermal receipts seamlessly.",
+    icon: "fa-barcode",
+  },
+  {
+    num: "03",
+    title: "Monitor Profit, Stock & Team Live",
+    text: "Track low-stock alerts, daily sales/purchases, supplier dues, and staff attendance from anywhere.",
+    icon: "fa-line-chart",
+  },
+];
+
+const SocialSvgIcon = ({ type, size = 15 }) => {
+  if (type === "facebook") {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M22 12.07C22 6.49 17.52 2 12 2S2 6.49 2 12.07c0 5.02 3.66 9.18 8.44 9.93v-7.03H7.9v-2.9h2.54V9.85c0-2.52 1.49-3.92 3.78-3.92 1.1 0 2.24.2 2.24.2v2.47h-1.26c-1.24 0-1.63.78-1.63 1.57v1.9h2.78l-.44 2.9h-2.34V22c4.78-.75 8.44-4.91 8.44-9.93z" />
+      </svg>
+    );
+  }
+  if (type === "instagram") {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2zm0 2A3.75 3.75 0 0 0 4 7.75v8.5A3.75 3.75 0 0 0 7.75 20h8.5A3.75 3.75 0 0 0 20 16.25v-8.5A3.75 3.75 0 0 0 16.25 4h-8.5zm9.5 1.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" />
+      </svg>
+    );
+  }
+  if (type === "youtube") {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M23.5 6.2a3.01 3.01 0 0 0-2.12-2.13C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.52A3.01 3.01 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3.01 3.01 0 0 0 2.12 2.13c1.88.52 9.38.52 9.38.52s7.5 0 9.38-.52a3.01 3.01 0 0 0 2.12-2.13A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8zM9.6 15.57V8.43L15.82 12 9.6 15.57z" />
+      </svg>
+    );
+  }
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.66l-5.21-6.82-5.97 6.82H1.67l7.73-8.84L1.25 2.25h6.83l4.71 6.23 5.45-6.23zm-1.16 17.52h1.83L7.08 4.13H5.11l11.97 15.64z" />
+    </svg>
+  );
 };
-
-const menuItems = [
-  { label: "Home", id: "home" },
-  { label: "About", id: "about" },
-  { label: "Inventory", id: "inventory" },
-  { label: "Products", id: "products" },
-  { label: "Reports", id: "reports" },
-];
-
-const partnerLogos = [
-  {
-    label: "Mobile Shop",
-    subtitle: "Mobile Inventory",
-    icon: "📱",
-    color: "#3b82f6",
-  },
-  {
-    label: "Laptop & Computer",
-    subtitle: "Computer Inventory",
-    icon: "💻",
-    color: "#10b981",
-  },
-  {
-    label: "Electronic Device",
-    subtitle: "Electronic Inventory",
-    icon: "⚡",
-    color: "#8b5cf6",
-  },
-  {
-    label: "Repair Management",
-    subtitle: "Service & Repair",
-    icon: "🔧",
-    color: "#f59e0b",
-  },
-  {
-    label: "Attendance Management",
-    subtitle: "Employee Attendance",
-    icon: "👥",
-    color: "#ef4444",
-  },
-];
-
-const features = [
-  {
-    icon: "📦",
-    title: "Smart Inventory",
-    text: "Track products, quantities and stock movement in real time.",
-  },
-  {
-    icon: "🏢",
-    title: "Warehouse Control",
-    text: "Manage multiple warehouses and stock locations effortlessly.",
-  },
-  {
-    icon: "🛒",
-    title: "Purchase Management",
-    text: "Manage suppliers, purchases and incoming stock efficiently.",
-  },
-  {
-    icon: "📈",
-    title: "Sales Management",
-    text: "Monitor sales, revenue and product performance from one place.",
-  },
-];
-
-const StatCard = ({ icon, value, title, text, type }) => (
-  <div className="col-12 col-sm-6 col-xl-3">
-    <div className="ip-stat-card h-100">
-      <div className="ip-stat-top">
-        <div className={`ip-stat-icon ${type}`}>{icon}</div>
-
-        <span className="ip-live">
-          <i />
-          Live
-        </span>
-      </div>
-
-      <div className="ip-stat-value">{value}</div>
-
-      <div className="ip-stat-title">{title}</div>
-
-      <div className="ip-stat-text">{text}</div>
-    </div>
-  </div>
-);
 
 const Home = () => {
   const [demoModalOpen, setDemoModalOpen] = useState(false);
+  const [heroTab, setHeroTab] = useState("pos"); // "pos" | "stock" | "reports"
+  const [activeIndustry, setActiveIndustry] = useState(INDUSTRIES[0].id);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  const selectedIndustry =
+    INDUSTRIES.find((item) => item.id === activeIndustry) || INDUSTRIES[0];
 
   return (
     <>
-      <div className="inventory-pro page-scroll">
+      <div className="qn-shell">
+        {/* ================= UTILITY RIBBON ================= */}
+        <div className="qn-utility-bar">
+          <div className="container qn-utility-inner">
+            <div className="qn-utility-left">
+              <span className="qn-live-pill">
+                <span className="qn-live-dot" />
+                CLOUD BILLING &amp; INVENTORY OS
+              </span>
+              <span className="qn-utility-note d-none d-lg-inline">
+                Multi-Branch • GST Ready • Hardware + Software
+              </span>
+            </div>
 
-        {/* =====================================================
-            TOP BAR
-        ===================================================== */}
-
-        <div className="ip-topbar">
-          <div className="container">
-            <div className="ip-topbar-inner">
-
-              <div className="ip-top-left">
-                <span className="ip-top-logo">✦</span>
-
-                <span className="desktop-only">
-                  SMART INVENTORY MANAGEMENT • BUSINESS SOLUTIONS
-                </span>
-
-                <span className="mobile-only">
-                  QUNIC APP
-                </span>
+            <div className="qn-utility-right">
+              <a href={`tel:+91${CONTACT_MOBILE}`} className="qn-utility-link">
+                <i className="fa fa-phone" aria-hidden="true" />
+                <span>{CONTACT_MOBILE_DISPLAY}</span>
+              </a>
+              <span className="qn-utility-sep d-none d-md-inline" />
+              <a href={`mailto:${CONTACT_EMAIL}`} className="qn-utility-link d-none d-md-inline-flex">
+                <i className="fa fa-envelope-o" aria-hidden="true" />
+                <span>{CONTACT_EMAIL}</span>
+              </a>
+              <span className="qn-utility-sep d-none d-sm-inline" />
+              <div className="qn-utility-socials">
+                {SOCIAL_LINKS.map((soc) => (
+                  <a
+                    key={soc.key}
+                    href={soc.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={soc.label}
+                    title={soc.label}
+                    className={`qn-soc-mini qn-soc-${soc.key}`}
+                  >
+                    <SocialSvgIcon type={soc.key} size={13} />
+                  </a>
+                ))}
               </div>
-
-              <div className="ip-top-right">
-                <span>Support</span>
-                <span className="ip-top-divider" />
-                <span>Help Center</span>
-
-                <button className="ip-language active">
-                  EN
-                </button>
-
-                <button className="ip-language">
-                  हिं
-                </button>
-              </div>
-
             </div>
           </div>
         </div>
 
-
-        {/* =====================================================
-            HEADER
-        ===================================================== */}
-
-        <header className="ip-header">
-
-          <div className="container">
-
-            <div className="ip-header-main">
-
-              <div className="ip-brand">
-
-                <div className="ip-brand-icon">
-                  <QunicLogo size="100%" />
-                </div>
-
-                <div>
-                  <div className="ip-brand-name">
-                    Qunic<span>App</span>
-                  </div>
-
-                  <div className="ip-brand-tagline">
-                    Smart Inventory Management System
-                  </div>
-                </div>
-
+        {/* ================= STICKY GLASS NAVBAR ================= */}
+        <header className="qn-navbar-wrap">
+          <div className="container qn-navbar">
+            <a href="#top" className="qn-brand">
+              <div className="qn-brand-logo">
+                <QunicLogo size="100%" />
               </div>
-
-
-              {/* <div className="ip-admin">
-
-                <div className="ip-admin-avatar">
-                  AD
+              <div>
+                <div className="qn-brand-title">
+                  Qunic<span>App</span>
                 </div>
+                <div className="qn-brand-sub">Smart Retail &amp; Warehouse OS</div>
+              </div>
+            </a>
 
-                <div>
-                  <strong>Admin User</strong>
-                  <small>Administrator</small>
-                </div>
+            <nav className="qn-nav-links d-none d-lg-flex">
+              <a href="#top" className="active">Overview</a>
+              <a href="#capabilities">Capabilities</a>
+              <a href="#workflow">How It Works</a>
+              <a href="#industries">Industries</a>
+              <a href="#contact">Contact</a>
+            </nav>
 
-                <span className="ip-online-dot" />
-
-              </div> */}
-
-            </div>
-
-
-            {/* NAV */}
-
-            <div className="ip-navbar">
-
-              <nav className="ip-nav">
-
-                {menuItems.map((item, index) => (
-                  <a
-                    key={item.id}
-                    href={`#${item.id}`}
-                    className={index === 0 ? "active" : ""}
-                  >
-                    {item.label}
-                  </a>
-                ))}
-
-              </nav>
-
-              <Link to="/login" className="ip-login">
-                Login
-                <span>→</span>
+            <div className="qn-nav-cta">
+              <Link to="/book-order" className="qn-btn-ghost d-none d-sm-inline-flex">
+                <i className="fa fa-shopping-bag" /> Store
               </Link>
-
+              <Link to="/login" className="qn-btn-primary">
+                <span>Login</span>
+                <i className="fa fa-arrow-right" />
+              </Link>
+              <button
+                type="button"
+                className="qn-hamburger d-lg-none"
+                aria-label="Toggle Menu"
+                onClick={() => setMobileNavOpen((prev) => !prev)}
+              >
+                <i className={`fa ${mobileNavOpen ? "fa-times" : "fa-bars"}`} />
+              </button>
             </div>
-
           </div>
 
+          {mobileNavOpen && (
+            <div className="qn-mobile-drawer d-lg-none">
+              <div className="container py-3 d-flex flex-column gap-2">
+                <a href="#top" onClick={() => setMobileNavOpen(false)}>Overview</a>
+                <a href="#capabilities" onClick={() => setMobileNavOpen(false)}>Capabilities</a>
+                <a href="#workflow" onClick={() => setMobileNavOpen(false)}>How It Works</a>
+                <a href="#industries" onClick={() => setMobileNavOpen(false)}>Industries</a>
+                <a href="#contact" onClick={() => setMobileNavOpen(false)}>Contact</a>
+                <div className="d-flex gap-2 pt-2 border-top">
+                  <Link
+                    to="/book-order"
+                    className="btn btn-outline-primary btn-sm flex-fill fw-bold"
+                    onClick={() => setMobileNavOpen(false)}
+                  >
+                    Book Order
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm flex-fill fw-bold"
+                    onClick={() => {
+                      setMobileNavOpen(false);
+                      setDemoModalOpen(true);
+                    }}
+                  >
+                    Free Demo
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </header>
 
-
-        {/* =====================================================
-            HERO
-        ===================================================== */}
-
-        <section id="home" className="ip-hero">
-
-          <div className="ip-hero-grid" />
-          <div className="ip-hero-glow glow-one" />
-          <div className="ip-hero-glow glow-two" />
-
+        {/* ================= TOP SOLUTIONS BANNER ================= */}
+        <section id="top" className="qn-top-solutions">
           <div className="container">
-
-            <div className="row align-items-center g-5">
-
-              <div className="col-lg-7">
-
-                <div className="ip-badge">
-                  <span className="ip-badge-dot" />
-                  Smart Business Management Platform
-                </div>
-
-                <h1 className="ip-hero-title">
-                  Take Control of
-                  <br />
-
-                  <span>Your Inventory.</span>
-                </h1>
-
-                <p className="ip-hero-description">
-                  A powerful inventory management platform built to
-                  simplify products, stock, warehouses, purchases and
-                  sales — all from one intelligent system.
-                </p>
-
-                <div className="ip-hero-buttons">
-
-                  <Link
-                    to="/login"
-                    className="ip-primary-btn"
-                  >
-                    Get Started
-                    <span>→</span>
-                  </Link>
-
-                  <a
-                    href="#about"
-                    className="ip-secondary-btn"
-                  >
-                    Explore Platform
-                  </a>
-
-                </div>
-
-
-                <div className="ip-trust">
-
-                  <div className="ip-trust-avatars">
-                    <span>AD</span>
-                    <span>RK</span>
-                    <span>MS</span>
-                    <span>+</span>
-                  </div>
-
-                  <div>
-                    <strong>Business ready</strong>
-                    <small>
-                      Designed for growing businesses
-                    </small>
-                  </div>
-
-                </div>
-
+            <div className="qn-solution-strip">
+              <div className="qn-solution-copy">
+                <span className="qn-eyebrow">GET STARTED WITH QUNICAPP</span>
+                <h2>Find the right solution for your business</h2>
+                <p>Explore our software &amp; POS hardware solutions and get started today.</p>
               </div>
-
-
-              {/* DASHBOARD PREVIEW */}
-
-              <div className="col-lg-5">
-
-                <div className="ip-dashboard-wrap">
-
-                  <div className="ip-dashboard-card">
-
-                    <div className="ip-dashboard-header">
-
-                      <div>
-                        <small>BUSINESS OVERVIEW</small>
-                        <strong>Inventory Dashboard</strong>
-                      </div>
-
-                      <div className="ip-dashboard-menu">
-                        •••
-                      </div>
-
-                    </div>
-
-
-                    <div className="ip-mini-stats">
-
-                      <div>
-                        <span>Total Stock</span>
-                        <strong>18,420</strong>
-                        <small className="green">
-                          ↑ 12.8%
-                        </small>
-                      </div>
-
-                      <div>
-                        <span>Products</span>
-                        <strong>2,845</strong>
-                        <small className="blue">
-                          Active
-                        </small>
-                      </div>
-
-                    </div>
-
-
-                    <div className="ip-chart">
-
-                      <div className="ip-chart-label">
-                        <span>Stock Movement</span>
-                        <small>Last 7 days</small>
-                      </div>
-
-                      <div className="ip-bars">
-
-                        <i style={{ height: "40%" }} />
-                        <i style={{ height: "58%" }} />
-                        <i style={{ height: "47%" }} />
-                        <i style={{ height: "73%" }} />
-                        <i style={{ height: "61%" }} />
-                        <i style={{ height: "88%" }} />
-                        <i className="active" style={{ height: "96%" }} />
-
-                      </div>
-
-                      <div className="ip-chart-days">
-                        <span>Mon</span>
-                        <span>Tue</span>
-                        <span>Wed</span>
-                        <span>Thu</span>
-                        <span>Fri</span>
-                        <span>Sat</span>
-                        <span>Sun</span>
-                      </div>
-
-                    </div>
-
-
-                    <div className="ip-dashboard-bottom">
-
-                      <div>
-                        <span className="orange-dot" />
-                        Low Stock
-                        <strong>126</strong>
-                      </div>
-
-                      <div>
-                        <span className="red-dot" />
-                        Out of Stock
-                        <strong>24</strong>
-                      </div>
-
-                    </div>
-
-                  </div>
-
-
-                  <div className="ip-floating-card sales">
-
-                    <div className="ip-floating-icon">
-                      ₹
-                    </div>
-
-                    <div>
-                      <small>Today's Sales</small>
-                      <strong>₹1,84,520</strong>
-                    </div>
-
-                    <span className="up">
-                      +18%
-                    </span>
-
-                  </div>
-
-
-                  <div className="ip-floating-card warehouse">
-
-                    <div className="ip-floating-icon warehouse-icon">
-                      ◈
-                    </div>
-
-                    <div>
-                      <small>Warehouses</small>
-                      <strong>08 Active</strong>
-                    </div>
-
-                  </div>
-
-                </div>
-
-              </div>
-
-            </div>
-
-          </div>
-
-        </section>
-
-
-        {/* =====================================================
-            STATS
-        ===================================================== */}
-
-        <section className="ip-stats">
-
-          <div className="container">
-
-            <div className="ip-section-heading center">
-
-              <span>REAL-TIME OVERVIEW</span>
-
-              <h2>
-                Your business at a glance
-              </h2>
-
-              <p>
-                Monitor your most important inventory metrics
-                in one simple dashboard.
-              </p>
-
-            </div>
-
-            <div className="row g-4">
-
-              <StatCard
-                icon="▦"
-                value={inventoryData.totalProducts}
-                title="Total Products"
-                text="Products registered"
-                type="blue"
-              />
-
-              <StatCard
-                icon="▤"
-                value={inventoryData.totalStock}
-                title="Total Stock"
-                text="Across all warehouses"
-                type="green"
-              />
-
-              <StatCard
-                icon="!"
-                value={inventoryData.lowStock}
-                title="Low Stock Items"
-                text="Requires restocking"
-                type="orange"
-              />
-
-              <StatCard
-                icon="×"
-                value={inventoryData.outOfStock}
-                title="Out of Stock"
-                text="Immediate attention"
-                type="red"
-              />
-
-            </div>
-
-          </div>
-
-        </section>
-
-
-        {/* =====================================================
-            ABOUT
-        ===================================================== */}
-
-        <section id="about" className="ip-about">
-
-          <div className="container">
-
-            <div className="row align-items-center g-5">
-
-              <div className="col-lg-6">
-
-                <div className="ip-section-heading">
-
-                  <span>ABOUT QUNIC APP</span>
-
-                  <h2>
-                    Everything you need
-                    <br />
-                    to manage inventory.
-                  </h2>
-
-                  <p>
-                    Qunic App brings your complete inventory
-                    operation together into one easy-to-use
-                    business platform.
-                  </p>
-
-                </div>
-
-
-                <div className="ip-about-list">
-
-                  <div>
-                    <span>✓</span>
-                    <div>
-                      <strong>Real-time stock tracking</strong>
-                      <p>
-                        Always know what is available,
-                        where it is and when to reorder.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div>
-                    <span>✓</span>
-                    <div>
-                      <strong>Complete warehouse control</strong>
-                      <p>
-                        Manage multiple warehouses and
-                        inventory locations with confidence.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div>
-                    <span>✓</span>
-                    <div>
-                      <strong>Powerful business reporting</strong>
-                      <p>
-                        Make better decisions using clear
-                        and useful business insights.
-                      </p>
-                    </div>
-                  </div>
-
-                </div>
-
-
-                <Link
-                  to="/login"
-                  className="ip-outline-btn"
-                >
-                  Explore System
-                  <span>→</span>
-                </Link>
-
-              </div>
-
-
-              <div className="col-lg-6">
-
-                <div className="ip-about-visual">
-
-                  <div className="ip-visual-main">
-
-                    <img
-                      src="https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=1000&q=85"
-                      alt="Inventory warehouse"
-                    />
-
-                    <div className="ip-visual-overlay" />
-
-                    <div className="ip-visual-content">
-
-                      <span>QUNIC APP</span>
-
-                      <strong>
-                        Smarter inventory.
-                        <br />
-                        Better business.
-                      </strong>
-
-                    </div>
-
-                  </div>
-
-
-                  <div className="ip-visual-card">
-
-                    <div className="ip-check">
-                      ✓
-                    </div>
-
-                    <div>
-                      <strong>Inventory Health</strong>
-                      <small>Excellent</small>
-                    </div>
-
-                    <div className="ip-health">
-                      92%
-                    </div>
-
-                  </div>
-
-                </div>
-
-              </div>
-
-            </div>
-
-          </div>
-
-        </section>
-
-
-        {/* =====================================================
-            FEATURES
-        ===================================================== */}
-
-        <section id="inventory" className="ip-features">
-
-          <div className="container">
-
-            <div className="ip-section-heading center">
-
-              <span>POWERFUL FEATURES</span>
-
-              <h2>
-                Built for modern businesses
-              </h2>
-
-              <p>
-                Simple tools. Powerful control. Better inventory
-                management.
-              </p>
-
-            </div>
-
-
-            <div className="row g-4">
-
-              {features.map((feature, index) => (
-
-                <div
-                  className="col-md-6 col-lg-3"
-                  key={feature.title}
-                >
-
-                  <div className="ip-feature-card">
-
-                    <div className={`ip-feature-number`}>
-                      0{index + 1}
-                    </div>
-
-                    <div className="ip-feature-icon">
-                      {feature.icon}
-                    </div>
-
-                    <h3>
-                      {feature.title}
-                    </h3>
-
-                    <p>
-                      {feature.text}
-                    </p>
-
-                    <a href="#about">
-                      Learn more →
-                    </a>
-
-                  </div>
-
-                </div>
-
-              ))}
-
-            </div>
-
-          </div>
-
-        </section>
-
-
-        {/* =====================================================
-            PRODUCTS / REPORTS CTA
-        ===================================================== */}
-
-        <section id="products" className="ip-business">
-
-          <div className="container">
-
-            <div className="ip-business-card">
-
-              <div className="ip-business-glow" />
-
-              <div className="row align-items-center g-4">
-
-                <div className="col-lg-7">
-
-                  <span className="ip-business-label">
-                    READY FOR YOUR BUSINESS
-                  </span>
-
-                  <h2>
-                    One platform.
-                    <br />
-                    Complete control.
-                  </h2>
-
-                  <p>
-                    From product management to sales reports,
-                    Qunic App helps you run your inventory
-                    operation with clarity and confidence.
-                  </p>
-
-                  <Link
-                    to="/login"
-                    className="ip-white-btn"
-                  >
-                    Access Dashboard
-                    <span>→</span>
-                  </Link>
-
-                </div>
-
-
-                <div className="col-lg-5">
-
-                  <div className="ip-business-metrics">
-
-                    <div>
-                      <small>Today's Sales</small>
-                      <strong>
-                        {inventoryData.todaySales}
-                      </strong>
-                      <span>↑ 18.4%</span>
-                    </div>
-
-                    <div>
-                      <small>Today's Purchase</small>
-                      <strong>
-                        {inventoryData.todayPurchase}
-                      </strong>
-                      <span className="purple">
-                        ↑ 11.2%
-                      </span>
-                    </div>
-
-                    <div>
-                      <small>Total Suppliers</small>
-                      <strong>
-                        {inventoryData.totalSuppliers}
-                      </strong>
-                      <span className="blue">
-                        Active
-                      </span>
-                    </div>
-
-                    <div>
-                      <small>Warehouses</small>
-                      <strong>
-                        {inventoryData.totalWarehouses}
-                      </strong>
-                      <span className="green">
-                        Online
-                      </span>
-                    </div>
-
-                  </div>
-
-                </div>
-
-              </div>
-
-            </div>
-
-          </div>
-
-        </section>
-
-
-        {/* =====================================================
-            REPORTS
-        ===================================================== */}
-
-        <section id="reports" className="ip-report-section">
-
-          <div className="container">
-
-            <div className="ip-section-heading center">
-
-              <span>BUSINESS INSIGHTS</span>
-
-              <h2>
-                Make decisions with confidence
-              </h2>
-
-              <p>
-                Get a clear picture of your business performance
-                with meaningful inventory insights.
-              </p>
-
-            </div>
-
-
-            <div className="ip-report-grid">
-
-              <div className="ip-report-card large">
-
-                <div className="ip-report-head">
-                  <div>
-                    <small>MONTHLY PERFORMANCE</small>
-                    <h3>Sales Overview</h3>
-                  </div>
-
-                  <span className="ip-report-pill">
-                    +24.8%
-                  </span>
-                </div>
-
-                <div className="ip-line-chart">
-
-                  <div className="chart-grid">
-                    <span />
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-
-                  <svg
-                    viewBox="0 0 600 190"
-                    preserveAspectRatio="none"
-                  >
-                    <defs>
-                      <linearGradient
-                        id="chartGradient"
-                        x1="0"
-                        x2="0"
-                        y1="0"
-                        y2="1"
-                      >
-                        <stop
-                          offset="0%"
-                          stopColor="#3b82f6"
-                          stopOpacity=".35"
-                        />
-
-                        <stop
-                          offset="100%"
-                          stopColor="#3b82f6"
-                          stopOpacity="0"
-                        />
-                      </linearGradient>
-                    </defs>
-
-                    <path
-                      d="
-                        M0 155
-                        C60 145 70 105 130 120
-                        C180 132 205 80 255 96
-                        C310 115 320 65 370 78
-                        C425 92 440 35 490 55
-                        C535 72 555 25 600 38
-                        L600 190
-                        L0 190 Z
-                      "
-                      fill="url(#chartGradient)"
-                    />
-
-                    <path
-                      d="
-                        M0 155
-                        C60 145 70 105 130 120
-                        C180 132 205 80 255 96
-                        C310 115 320 65 370 78
-                        C425 92 440 35 490 55
-                        C535 72 555 25 600 38
-                      "
-                      fill="none"
-                      stroke="#3b82f6"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                    />
-
-                  </svg>
-
-                </div>
-
-                <div className="ip-months">
-                  <span>Jan</span>
-                  <span>Feb</span>
-                  <span>Mar</span>
-                  <span>Apr</span>
-                  <span>May</span>
-                  <span>Jun</span>
-                  <span>Jul</span>
-                </div>
-
-              </div>
-
-
-              <div className="ip-report-card">
-
-                <div className="ip-report-head">
-                  <div>
-                    <small>STOCK STATUS</small>
-                    <h3>Inventory Health</h3>
-                  </div>
-                </div>
-
-                <div className="ip-donut-wrap">
-
-                  <div className="ip-donut">
-                    <div>
-                      <strong>92%</strong>
-                      <span>Healthy</span>
-                    </div>
-                  </div>
-
-                </div>
-
-                <div className="ip-status-list">
-
-                  <div>
-                    <span className="green-dot" />
-                    Healthy
-                    <strong>1,982</strong>
-                  </div>
-
-                  <div>
-                    <span className="orange-dot" />
-                    Low Stock
-                    <strong>126</strong>
-                  </div>
-
-                  <div>
-                    <span className="red-dot" />
-                    Out of Stock
-                    <strong>24</strong>
-                  </div>
-
-                </div>
-
-              </div>
-
-            </div>
-
-          </div>
-
-        </section>
-
-
-        {/* =====================================================
-            PARTNERS
-        ===================================================== */}
-
-        <section className="ip-partners">
-
-          <div className="container">
-
-            <div className="ip-section-heading center">
-
-              <span>BUSINESS SOLUTIONS</span>
-
-              <h2>
-                One system for every business
-              </h2>
-
-              <p>
-                Flexible management solutions designed for
-                different types of businesses.
-              </p>
-
-            </div>
-
-          </div>
-
-
-          <div className="ip-marquee">
-
-            <div className="ip-marquee-track">
-
-              {[...partnerLogos, ...partnerLogos].map(
-                (item, index) => (
-
-                  <div
-                    className="ip-partner-card"
-                    key={index}
-                  >
-
-                    <div
-                      className="ip-partner-icon"
-                      style={{
-                        background: `${item.color}12`,
-                        color: item.color,
-                        borderColor: `${item.color}25`,
-                      }}
-                    >
-                      {item.icon}
-                    </div>
-
-                    <div>
-                      <strong>
-                        {item.label}
-                      </strong>
-
-                      <small>
-                        {item.subtitle}
-                      </small>
-                    </div>
-
-                    <i
-                      style={{
-                        background: item.color,
-                        boxShadow: `0 0 12px ${item.color}`,
-                      }}
-                    />
-
-                  </div>
-
-                )
-              )}
-
-            </div>
-
-          </div>
-
-          {/* Solutions CTA Block: Book Online Free Demo & Book Your Order */}
-          <div className="container mt-5">
-            <div className="ip-solution-cta-box">
-              <div className="ip-solution-cta-text">
-                <span>GET STARTED WITH QUNICAPP</span>
-                <h3>Find the right solution for your business</h3>
-                <p>Explore our solutions and get started today.</p>
-              </div>
-              <div className="ip-solution-cta-actions">
+              <div className="qn-solution-buttons">
                 <button
                   type="button"
                   onClick={() => setDemoModalOpen(true)}
-                  className="ip-cta-demo-btn"
+                  className="qn-action-demo"
                 >
-                  <span className="ip-cta-icon">📅</span>
+                  <i className="fa fa-calendar-check-o" />
                   <span>BOOK ONLINE FREE DEMO</span>
                 </button>
-                <Link to="/book-order" className="ip-cta-order-btn">
-                  <span className="ip-cta-icon">🛒</span>
+                <Link to="/book-order" className="qn-action-order">
+                  <i className="fa fa-shopping-cart" />
                   <span>BOOK YOUR ORDER</span>
                 </Link>
               </div>
             </div>
           </div>
+        </section>
 
+        {/* ================= ARCHITECTURAL SPLIT HERO ================= */}
+        <section className="qn-hero">
+          <div className="qn-hero-dots" />
+          <div className="container position-relative">
+            <div className="row align-items-center g-4 g-lg-5">
+              <div className="col-lg-6">
+                <div className="qn-hero-pill">
+                  <span className="qn-pill-badge">NEW 2.0</span>
+                  <span>Unified Cloud POS, Inventory &amp; Branch Suite</span>
+                </div>
+
+                <h1 className="qn-hero-h1">
+                  Control every SKU,
+                  <span> counter &amp; branch</span> in real time.
+                </h1>
+
+                <p className="qn-hero-lead">
+                  Built for electronics stores, multi-branch wholesalers, and service hubs.
+                  Bill faster with barcode printers, eliminate dead stock, and track staff
+                  performance without messy spreadsheets.
+                </p>
+
+                <div className="qn-hero-cta-row">
+                  <Link to="/login" className="qn-hero-btn-dark">
+                    Launch Workspace <i className="fa fa-arrow-right ms-1" />
+                  </Link>
+                  <button
+                    type="button"
+                    className="qn-hero-btn-light"
+                    onClick={() => setDemoModalOpen(true)}
+                  >
+                    <i className="fa fa-play-circle text-primary me-2" />
+                    Schedule Live Walkthrough
+                  </button>
+                </div>
+
+                <div className="qn-hero-proof-grid">
+                  <div>
+                    <strong>18,420+</strong>
+                    <span>Units Synced Live</span>
+                  </div>
+                  <div>
+                    <strong>99.9%</strong>
+                    <span>Cloud Uptime</span>
+                  </div>
+                  <div>
+                    <strong>GST Ready</strong>
+                    <span>Instant Tax Invoices</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* INTERACTIVE WORKSPACE CONSOLE PREVIEW */}
+              <div className="col-lg-6">
+                <div className="qn-console">
+                  <div className="qn-console-chrome">
+                    <div className="qn-chrome-dots">
+                      <span />
+                      <span />
+                      <span />
+                    </div>
+                    <div className="qn-chrome-tabs" role="tablist">
+                      {[
+                        { id: "pos", label: "POS Billing", icon: "fa-barcode" },
+                        { id: "stock", label: "Live Stock", icon: "fa-cubes" },
+                        { id: "reports", label: "Analytics", icon: "fa-bar-chart" },
+                      ].map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setHeroTab(tab.id)}
+                          className={`qn-chrome-tab ${heroTab === tab.id ? "active" : ""}`}
+                        >
+                          <i className={`fa ${tab.icon}`} />
+                          <span>{tab.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="qn-console-body">
+                    {heroTab === "pos" && (
+                      <div className="qn-tab-pane">
+                        <div className="qn-pane-top">
+                          <div>
+                            <small>ACTIVE COUNTER • BRANCH #01</small>
+                            <h4>Invoice #INV-2026-0842</h4>
+                          </div>
+                          <span className="qn-status-chip green">Barcode Ready</span>
+                        </div>
+
+                        <div className="qn-pos-lines">
+                          <div className="qn-pos-row">
+                            <div>
+                              <strong>TSC TE244 Barcode Printer</strong>
+                              <small>HSN 8443 • Serial #TSC88421</small>
+                            </div>
+                            <span className="fw-bold">₹8,500</span>
+                          </div>
+                          <div className="qn-pos-row">
+                            <div>
+                              <strong>Epson TM-T82III Thermal Printer</strong>
+                              <small>HSN 8443 • Warranty 12 Months</small>
+                            </div>
+                            <span className="fw-bold">₹5,500</span>
+                          </div>
+                          <div className="qn-pos-row">
+                            <div>
+                              <strong>QunicApp Desktop License (1 Yr)</strong>
+                              <small>Multi-User Cloud Sync</small>
+                            </div>
+                            <span className="fw-bold">₹6,000</span>
+                          </div>
+                        </div>
+
+                        <div className="qn-pos-footer">
+                          <div>
+                            <small>GST Included (18%)</small>
+                            <strong>₹23,600.00</strong>
+                          </div>
+                          <Link to="/book-order" className="qn-mini-action">
+                            Order Hardware &amp; Software →
+                          </Link>
+                        </div>
+                      </div>
+                    )}
+
+                    {heroTab === "stock" && (
+                      <div className="qn-tab-pane">
+                        <div className="qn-pane-top">
+                          <div>
+                            <small>REAL-TIME INVENTORY HEALTH</small>
+                            <h4>08 Connected Warehouses</h4>
+                          </div>
+                          <span className="qn-status-chip blue">Live Sync</span>
+                        </div>
+
+                        <div className="qn-stock-cards">
+                          <div className="qn-stock-kpi">
+                            <span>Total SKUs</span>
+                            <strong>2,845</strong>
+                            <small className="text-success">+142 this month</small>
+                          </div>
+                          <div className="qn-stock-kpi">
+                            <span>Total Units</span>
+                            <strong>18,420</strong>
+                            <small className="text-primary">Across 8 hubs</small>
+                          </div>
+                          <div className="qn-stock-kpi warn">
+                            <span>Low Stock Alerts</span>
+                            <strong>126</strong>
+                            <small className="text-warning">Auto-PO suggested</small>
+                          </div>
+                          <div className="qn-stock-kpi danger">
+                            <span>Out of Stock</span>
+                            <strong>24</strong>
+                            <small className="text-danger">Urgent restock</small>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {heroTab === "reports" && (
+                      <div className="qn-tab-pane">
+                        <div className="qn-pane-top">
+                          <div>
+                            <small>EXECUTIVE REVENUE SNAPSHOT</small>
+                            <h4>Today’s Sales: ₹1,84,520</h4>
+                          </div>
+                          <span className="qn-status-chip green">↑ 18.4%</span>
+                        </div>
+
+                        <div className="qn-bars-visual">
+                          {[48, 66, 58, 79, 72, 92, 85].map((h, idx) => (
+                            <div key={idx} className="qn-bar-col">
+                              <div className="qn-bar-track">
+                                <div
+                                  className={`qn-bar-fill ${idx === 5 ? "peak" : ""}`}
+                                  style={{ height: `${h}%` }}
+                                />
+                              </div>
+                              <span>{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][idx]}</span>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="qn-report-summary">
+                          <div>
+                            <small>Today&apos;s Purchase</small>
+                            <strong>₹2,42,850</strong>
+                          </div>
+                          <div>
+                            <small>Active Suppliers</small>
+                            <strong>184 Vendors</strong>
+                          </div>
+                          <div>
+                            <small>Inventory Score</small>
+                            <strong className="text-success">92% Healthy</strong>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ================= BENTO CAPABILITIES GRID ================= */}
+        <section id="capabilities" className="qn-section">
+          <div className="container">
+            <div className="qn-section-head">
+              <span className="qn-eyebrow">CORE CAPABILITIES</span>
+              <h2>Engineered as a Bento OS — zero clutter, pure speed</h2>
+              <p>
+                Every module communicates with the same cloud database so sales, stock,
+                hardware printing, and accounting stay aligned automatically.
+              </p>
+            </div>
+
+            <div className="qn-bento-grid">
+              <div className="qn-bento-card qn-bento-wide">
+                <div className="qn-bento-badge">MULTI-BRANCH</div>
+                <div className="qn-bento-icon blue">
+                  <i className="fa fa-building-o" />
+                </div>
+                <h3>Unified Multi-Branch &amp; Warehouse Control</h3>
+                <p>
+                  Monitor stock levels across showrooms and godowns from a single owner login.
+                  Transfer inventory between branches with full audit trails.
+                </p>
+                <div className="qn-bento-tags">
+                  <span><i className="fa fa-check-circle text-success" /> Main Hub</span>
+                  <span><i className="fa fa-check-circle text-success" /> City Showroom</span>
+                  <span><i className="fa fa-check-circle text-success" /> Central Godown</span>
+                </div>
+              </div>
+
+              <div className="qn-bento-card qn-bento-dark">
+                <div className="qn-bento-badge dark">HARDWARE READY</div>
+                <div className="qn-bento-icon dark">
+                  <i className="fa fa-print" />
+                </div>
+                <h3>Thermal &amp; Barcode Printing</h3>
+                <p>
+                  Plug-and-play support for TSC, Zebra, Honeywell, Epson &amp; TVS printers directly
+                  from your billing screen.
+                </p>
+                <Link to="/book-order" className="qn-bento-link light">
+                  Browse Hardware Store →
+                </Link>
+              </div>
+
+              <div className="qn-bento-card">
+                <div className="qn-bento-icon amber">
+                  <i className="fa fa-bell-o" />
+                </div>
+                <h3>Automated Low-Stock Alerts</h3>
+                <p>
+                  Receive instant dashboard alerts on login before fast-moving items hit zero stock.
+                </p>
+              </div>
+
+              <div className="qn-bento-card">
+                <div className="qn-bento-icon emerald">
+                  <i className="fa fa-file-text-o" />
+                </div>
+                <h3>GST Invoices &amp; Profit Ledger</h3>
+                <p>
+                  Generate clean GST invoices, HSN summaries, daybooks, and vendor payment reports in 1 click.
+                </p>
+              </div>
+
+              <div className="qn-bento-card qn-bento-accent">
+                <div className="qn-bento-badge blue">ALL PLATFORMS</div>
+                <div className="qn-bento-icon blue">
+                  <i className="fa fa-desktop" />
+                </div>
+                <h3>Windows Desktop, Android &amp; iOS Apps</h3>
+                <p>
+                  Bill fast from your store counter PC while owners approve discounts, review sales,
+                  and track staff attendance from mobile.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ================= 3-STEP WORKFLOW ================= */}
+        <section id="workflow" className="qn-workflow-section">
+          <div className="container">
+            <div className="qn-section-head text-center mx-auto">
+              <span className="qn-eyebrow">WORKFLOW</span>
+              <h2>Go live in 3 straightforward steps</h2>
+              <p className="mx-auto">
+                No steep learning curve. Your billing staff and store managers start operating on Day 1.
+              </p>
+            </div>
+
+            <div className="row g-4 mt-1">
+              {WORKFLOW_STEPS.map((st) => (
+                <div key={st.num} className="col-md-4">
+                  <div className="qn-step-card h-100">
+                    <div className="qn-step-top">
+                      <span className="qn-step-num">{st.num}</span>
+                      <div className="qn-step-ico">
+                        <i className={`fa ${st.icon}`} />
+                      </div>
+                    </div>
+                    <h3>{st.title}</h3>
+                    <p>{st.text}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ================= INTERACTIVE INDUSTRIES SHOWCASE ================= */}
+        <section id="industries" className="qn-section">
+          <div className="container">
+            <div className="row align-items-center g-4 g-lg-5">
+              <div className="col-lg-5">
+                <span className="qn-eyebrow">BUILT FOR YOUR NICHE</span>
+                <h2 className="qn-ind-title">Tailored for electronics, retail &amp; service teams</h2>
+                <p className="qn-ind-sub">
+                  Select your business vertical to see how QunicApp adapts to your daily counter operations.
+                </p>
+
+                <div className="qn-ind-tabs">
+                  {INDUSTRIES.map((ind) => (
+                    <button
+                      key={ind.id}
+                      type="button"
+                      onClick={() => setActiveIndustry(ind.id)}
+                      className={`qn-ind-tab ${activeIndustry === ind.id ? "active" : ""}`}
+                    >
+                      <span
+                        className="qn-ind-tab-ico"
+                        style={{
+                          backgroundColor: `${ind.color}16`,
+                          color: ind.color,
+                        }}
+                      >
+                        <i className={`fa ${ind.icon}`} />
+                      </span>
+                      <span className="fw-bold">{ind.name}</span>
+                      <i className="fa fa-angle-right ms-auto" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="col-lg-7">
+                <div className="qn-ind-detail-card">
+                  <div className="qn-ind-badge" style={{ backgroundColor: `${selectedIndustry.color}18`, color: selectedIndustry.color }}>
+                    {selectedIndustry.badge}
+                  </div>
+                  <h3>{selectedIndustry.name}</h3>
+                  <p>{selectedIndustry.summary}</p>
+
+                  <div className="qn-ind-chips">
+                    {selectedIndustry.metrics.map((m) => (
+                      <div key={m} className="qn-ind-chip">
+                        <i className="fa fa-check-circle" style={{ color: selectedIndustry.color }} />
+                        <span>{m}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="qn-ind-actions">
+                    <button
+                      type="button"
+                      onClick={() => setDemoModalOpen(true)}
+                      className="qn-btn-primary"
+                    >
+                      Book Free Demo for {selectedIndustry.name.split(" ")[0]}
+                    </button>
+                    <Link to="/book-order" className="qn-btn-outline">
+                      Order Compatible Hardware
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ================= BOTTOM CONVERSION BAND ================= */}
+        <section className="qn-cta-band">
+          <div className="container">
+            <div className="qn-cta-surface">
+              <div className="row align-items-center g-4">
+                <div className="col-lg-7">
+                  <span className="qn-cta-kicker">READY TO UPGRADE YOUR STORE?</span>
+                  <h2>Start managing stock &amp; billing smarter today.</h2>
+                  <p>
+                    Need a guided demo or want to order barcode printers, thermal printers, and software licenses online? We&apos;re one click away.
+                  </p>
+                </div>
+                <div className="col-lg-5 d-flex flex-wrap gap-3 justify-content-lg-end">
+                  <button
+                    type="button"
+                    onClick={() => setDemoModalOpen(true)}
+                    className="qn-cta-white"
+                  >
+                    Book Free Demo
+                  </button>
+                  <Link to="/book-order" className="qn-cta-outline-white">
+                    Book Your Order →
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
         </section>
 
         <DemoBookingModal
@@ -1084,2728 +706,1293 @@ const Home = () => {
           onClose={() => setDemoModalOpen(false)}
         />
 
-
-        {/* =====================================================
-            FOOTER
-        ===================================================== */}
-
-        <footer className="ip-footer">
-
-          <div className="ip-footer-glow one" />
-          <div className="ip-footer-glow two" />
-
+        {/* ================= MODERN ARCHITECTURAL FOOTER ================= */}
+        <footer id="contact" className="qn-footer">
           <div className="container">
-
-            <div className="ip-footer-main">
-
-              <div className="row g-5">
-
-                <div className="col-lg-4">
-
-                  <div className="ip-footer-brand">
-
-                    <div className="ip-footer-logo">
-                      <QunicLogo size="100%" />
-                    </div>
-
-                    <div>
-                      <strong>
-                        QUNIC<span> APP</span>
-                      </strong>
-
-                      <small>
-                        Smart Inventory Management
-                      </small>
-                    </div>
-
+            <div className="row g-4 g-lg-5 pb-5">
+              <div className="col-lg-4">
+                <div className="qn-footer-brand">
+                  <div className="qn-footer-logo">
+                    <QunicLogo size="100%" />
                   </div>
-
-                  <p>
-                    Powerful inventory management software
-                    designed to help businesses control stock,
-                    products, warehouses and operations.
-                  </p>
-
-                  <div className="ip-footer-social">
-
-                    <a href="#" aria-label="Facebook">
-                      f
-                    </a>
-
-                    <a href="#" aria-label="Twitter">
-                      𝕏
-                    </a>
-
-                    <a href="#" aria-label="Instagram">
-                      ◎
-                    </a>
-
-                    <a href="#" aria-label="YouTube">
-                      ▶
-                    </a>
-
+                  <div>
+                    <strong>Qunic<span>App</span></strong>
+                    <small>Smart Inventory &amp; Billing Platform</small>
                   </div>
-
                 </div>
+                <p className="qn-footer-desc">
+                  Complete cloud billing, barcode &amp; thermal hardware ecosystem, and multi-branch stock management built for modern businesses.
+                </p>
 
-
-                <div className="col-6 col-lg-2">
-
-                  <h4>Platform</h4>
-
-                  <a href="#home">Home</a>
-                  <a href="#about">About</a>
-                  <a href="#inventory">Inventory</a>
-                  <a href="#products">Products</a>
-                  <a href="#reports">Reports</a>
-
+                <div className="qn-footer-socials">
+                  {SOCIAL_LINKS.map((soc) => (
+                    <a
+                      key={soc.key}
+                      href={soc.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={soc.label}
+                      title={soc.label}
+                      className={`qn-f-soc social-${soc.key}`}
+                    >
+                      <SocialSvgIcon type={soc.key} size={17} />
+                    </a>
+                  ))}
                 </div>
-
-
-                <div className="col-6 col-lg-3">
-
-                  <h4>Business</h4>
-
-                  <a href="#inventory">
-                    Stock Management
-                  </a>
-
-                  <a href="#inventory">
-                    Warehouse Management
-                  </a>
-
-                  <a href="#products">
-                    Purchase Management
-                  </a>
-
-                  <a href="#products">
-                    Sales Management
-                  </a>
-
-                  <a href="#reports">
-                    Business Reports
-                  </a>
-
-                </div>
-
-
-                <div className="col-lg-3">
-
-                  <h4>Contact</h4>
-
-                  <div className="ip-contact">
-
-                    <div>
-                      <span>📍</span>
-                      <p>
-                        Business Park, Sector 19,
-                        Central Business District, India
-                      </p>
-                    </div>
-
-                    <div>
-                      <span>☎</span>
-                      <p>
-                        +91 98765 43210
-                      </p>
-                    </div>
-
-                    <div>
-                      <span>✉</span>
-                      <p>
-                        support@qunicapp.com
-                      </p>
-                    </div>
-
-                  </div>
-
-                </div>
-
               </div>
 
+              <div className="col-6 col-md-4 col-lg-2">
+                <h4>Explore</h4>
+                <ul className="qn-footer-list">
+                  <li><a href="#top">Overview</a></li>
+                  <li><a href="#capabilities">Capabilities</a></li>
+                  <li><a href="#workflow">Workflow</a></li>
+                  <li><a href="#industries">Industries</a></li>
+                  <li><Link to="/book-order">Hardware &amp; Store</Link></li>
+                  <li><Link to="/login">User Login</Link></li>
+                </ul>
+              </div>
+
+              <div className="col-6 col-md-4 col-lg-3">
+                <h4>Solutions</h4>
+                <ul className="qn-footer-list">
+                  <li><a href="#capabilities">Multi-Branch Stock</a></li>
+                  <li><a href="#capabilities">Barcode &amp; POS Billing</a></li>
+                  <li><a href="#capabilities">Low-Stock Alerts</a></li>
+                  <li><a href="#capabilities">GST Invoicing &amp; Reports</a></li>
+                  <li>
+                    <button
+                      type="button"
+                      className="qn-footer-link-btn"
+                      onClick={() => setDemoModalOpen(true)}
+                    >
+                      Book Free Online Demo
+                    </button>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="col-md-4 col-lg-3">
+                <h4>Contact Us</h4>
+                <div className="qn-footer-contacts">
+                  <a href={`tel:+91${CONTACT_MOBILE}`} className="qn-contact-card">
+                    <span className="qn-cc-ico"><i className="fa fa-phone" /></span>
+                    <div>
+                      <small>Phone / WhatsApp</small>
+                      <strong>{CONTACT_MOBILE_DISPLAY}</strong>
+                    </div>
+                  </a>
+                  <a href={`mailto:${CONTACT_EMAIL}`} className="qn-contact-card">
+                    <span className="qn-cc-ico"><i className="fa fa-envelope-o" /></span>
+                    <div>
+                      <small>Support Email</small>
+                      <strong>{CONTACT_EMAIL}</strong>
+                    </div>
+                  </a>
+                  <div className="qn-contact-card static">
+                    <span className="qn-cc-ico"><i className="fa fa-map-marker" /></span>
+                    <div>
+                      <small>Head Office</small>
+                      <strong>Business Park, Sector 19, India</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
-
-            <div className="ip-footer-bottom">
-
-              <span>
-                © {new Date().getFullYear()} Qunic App.
-                All rights reserved.
-              </span>
-
-              <span>
-                Built for smarter businesses.
-              </span>
-
+            <div className="qn-footer-bottom">
+              <span>© {new Date().getFullYear()} QunicApp. All rights reserved.</span>
+              <span>Support: {CONTACT_EMAIL} • {CONTACT_MOBILE_DISPLAY}</span>
             </div>
-
           </div>
-
         </footer>
-
       </div>
 
-
-      {/* =====================================================
-          ALL CSS — SAME FILE
-      ===================================================== */}
-
       <style>{`
-
-        /* =====================================================
-           GLOBAL
-        ===================================================== */
-
-        * {
-          box-sizing: border-box;
-        }
-
-        html {
-          scroll-behavior: smooth;
-        }
-
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
         body {
           margin: 0;
-          font-family:
-            Inter,
-            "Segoe UI",
-            Roboto,
-            Arial,
-            sans-serif;
-          background: #f5f9ff;
+          font-family: "Plus Jakarta Sans", Inter, "Segoe UI", Roboto, sans-serif;
+          background: #f7f9fc;
           color: #0f172a;
         }
+        a { text-decoration: none; }
 
-        a {
-          text-decoration: none;
+        .qn-shell {
+          overflow-x: clip;
+          background: #f7f9fc;
         }
 
-        button {
-          font-family: inherit;
+        /* UTILITY BAR */
+        .qn-utility-bar {
+          background: #0b1120;
+          color: #cbd5e1;
+          border-bottom: 1px solid rgba(255,255,255,0.08);
+          font-size: 12px;
         }
-
-        .inventory-pro {
-          overflow-x: hidden;
-          background: #f5f9ff;
-        }
-
-        .container {
-          position: relative;
-          z-index: 2;
-        }
-
-        .mobile-only {
-          display: none;
-        }
-
-
-        /* =====================================================
-           TOP BAR
-        ===================================================== */
-
-        .ip-topbar {
-          background: #06162d;
-          color: #b9d5f7;
-          font-size: 10px;
-          letter-spacing: .5px;
-          border-bottom: 1px solid rgba(255,255,255,.07);
-        }
-
-        .ip-topbar-inner {
-          height: 38px;
+        .qn-utility-inner {
+          min-height: 40px;
           display: flex;
           align-items: center;
           justify-content: space-between;
+          gap: 12px;
+          padding-top: 4px;
+          padding-bottom: 4px;
         }
-
-        .ip-top-left,
-        .ip-top-right {
+        .qn-utility-left {
           display: flex;
           align-items: center;
           gap: 12px;
         }
-
-        .ip-top-logo {
-          width: 22px;
-          height: 22px;
-          display: flex;
+        .qn-live-pill {
+          display: inline-flex;
           align-items: center;
-          justify-content: center;
-          border-radius: 6px;
-          color: white;
-          background: #2563eb;
+          gap: 7px;
           font-size: 11px;
-          box-shadow: 0 4px 12px rgba(37,99,235,.3);
+          font-weight: 700;
+          letter-spacing: 0.4px;
+          color: #e2e8f0;
         }
-
-        .ip-top-divider {
-          width: 1px;
-          height: 13px;
-          background: rgba(255,255,255,.14);
-        }
-
-        .ip-language {
-          border: 1px solid rgba(255,255,255,.12);
-          background: transparent;
-          color: #94a3b8;
-          border-radius: 5px;
-          padding: 3px 7px;
-          font-size: 9px;
-          cursor: pointer;
-        }
-
-        .ip-language.active {
-          color: white;
-          background: #2563eb;
-          border-color: #2563eb;
-        }
-
-
-        /* =====================================================
-           HEADER
-        ===================================================== */
-
-        .ip-header {
-          background: rgba(255,255,255,.96);
-          backdrop-filter: blur(20px);
-          border-bottom: 1px solid #e6eef8;
-          position: relative;
-          z-index: 20;
-        }
-
-        .ip-header-main {
-          height: 86px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-        }
-
-        .ip-brand {
-          display: flex;
-          align-items: center;
-          gap: 13px;
-        }
-
-        .ip-brand-icon {
-          width: 49px;
-          height: 49px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          border-radius: 14px;
-          background: transparent;
-          box-shadow:
-            0 10px 24px rgba(37,99,235,.22);
-        }
-
-        .ip-brand-name {
-          color: #071a33;
-          font-size: 19px;
-          font-weight: 900;
-          letter-spacing: 1.5px;
-        }
-
-        .ip-brand-name span {
-          color: #2563eb;
-        }
-
-        .ip-brand-tagline {
-          color: #94a3b8;
-          font-size: 9px;
-          margin-top: 2px;
-        }
-
-        .ip-admin {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-        }
-
-        .ip-admin-avatar {
-          width: 39px;
-          height: 39px;
-          border-radius: 50%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-
-          background:
-            linear-gradient(
-              135deg,
-              #dbeafe,
-              #bfdbfe
-            );
-
-          color: #1d4ed8;
-          font-size: 11px;
-          font-weight: 900;
-
-          border: 3px solid #eff6ff;
-        }
-
-        .ip-admin strong {
-          display: block;
-          color: #0f172a;
-          font-size: 11px;
-        }
-
-        .ip-admin small {
-          display: block;
-          color: #94a3b8;
-          font-size: 9px;
-          margin-top: 2px;
-        }
-
-        .ip-online-dot {
+        .qn-live-dot {
           width: 7px;
           height: 7px;
           border-radius: 50%;
           background: #10b981;
           box-shadow: 0 0 8px #10b981;
         }
+        .qn-utility-note {
+          color: #94a3b8;
+          font-size: 11.5px;
+        }
+        .qn-utility-right {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+        .qn-utility-link {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          color: #f8fafc;
+          font-weight: 600;
+          font-size: 12px;
+          transition: color 0.2s ease;
+        }
+        .qn-utility-link:hover { color: #60a5fa; }
+        .qn-utility-sep {
+          width: 1px;
+          height: 14px;
+          background: rgba(255,255,255,0.16);
+        }
+        .qn-utility-socials {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+        }
+        .qn-soc-mini {
+          width: 24px;
+          height: 24px;
+          border-radius: 6px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          color: #cbd5e1;
+          background: rgba(255,255,255,0.08);
+          transition: all 0.2s ease;
+        }
+        .qn-soc-mini.qn-soc-facebook:hover { background: #1877f2; color: #fff; }
+        .qn-soc-mini.qn-soc-instagram:hover { background: linear-gradient(135deg, #f59e0b, #e1306c, #833ab4); color: #fff; }
+        .qn-soc-mini.qn-soc-youtube:hover { background: #dc2626; color: #fff; }
+        .qn-soc-mini.qn-soc-twitter:hover { background: #1e293b; color: #fff; }
 
+        /* STICKY GLASS NAVBAR */
+        .qn-navbar-wrap {
+          position: sticky;
+          top: 0;
+          z-index: 50;
+          background: rgba(255, 255, 255, 0.9);
+          backdrop-filter: blur(18px);
+          border-bottom: 1px solid #e2e8f0;
+          box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+        }
+        .qn-navbar {
+          height: 70px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+        }
+        .qn-brand {
+          display: flex;
+          align-items: center;
+          gap: 11px;
+        }
+        .qn-brand-logo {
+          width: 42px;
+          height: 42px;
+          border-radius: 11px;
+          overflow: hidden;
+          box-shadow: 0 6px 18px rgba(37, 99, 235, 0.18);
+          flex-shrink: 0;
+        }
+        .qn-brand-title {
+          font-size: 20px;
+          font-weight: 900;
+          color: #0b1120;
+          letter-spacing: -0.3px;
+          line-height: 1.1;
+        }
+        .qn-brand-title span { color: #2563eb; }
+        .qn-brand-sub {
+          font-size: 11px;
+          color: #64748b;
+          font-weight: 600;
+        }
+        .qn-nav-links {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          background: #f1f5f9;
+          padding: 4px;
+          border-radius: 999px;
+          border: 1px solid #e2e8f0;
+        }
+        .qn-nav-links a {
+          padding: 7px 14px;
+          border-radius: 999px;
+          font-size: 13px;
+          font-weight: 700;
+          color: #475569;
+          transition: all 0.2s ease;
+        }
+        .qn-nav-links a:hover,
+        .qn-nav-links a.active {
+          background: #ffffff;
+          color: #2563eb;
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07);
+        }
+        .qn-nav-cta {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+        .qn-btn-ghost {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 8px 14px;
+          border-radius: 10px;
+          border: 1px solid #cbd5e1;
+          background: #ffffff;
+          color: #1e293b;
+          font-size: 13px;
+          font-weight: 700;
+          transition: all 0.2s ease;
+        }
+        .qn-btn-ghost:hover {
+          border-color: #2563eb;
+          color: #2563eb;
+          background: #eff6ff;
+        }
+        .qn-btn-primary {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 9px 18px;
+          border-radius: 10px;
+          border: none;
+          background: linear-gradient(135deg, #2563eb, #1d4ed8);
+          color: #ffffff;
+          font-size: 13px;
+          font-weight: 700;
+          box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+          cursor: pointer;
+          transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .qn-btn-primary:hover {
+          color: #ffffff;
+          transform: translateY(-1px);
+          box-shadow: 0 10px 22px rgba(37, 99, 235, 0.34);
+        }
+        .qn-btn-outline {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 18px;
+          border-radius: 10px;
+          border: 1px solid #cbd5e1;
+          background: #ffffff;
+          color: #0f172a;
+          font-size: 13px;
+          font-weight: 700;
+          transition: all 0.2s ease;
+        }
+        .qn-btn-outline:hover {
+          border-color: #2563eb;
+          color: #2563eb;
+        }
+        .qn-hamburger {
+          width: 40px;
+          height: 40px;
+          border-radius: 10px;
+          border: 1px solid #cbd5e1;
+          background: #ffffff;
+          color: #0f172a;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 16px;
+        }
+        .qn-mobile-drawer {
+          background: #ffffff;
+          border-top: 1px solid #e2e8f0;
+        }
+        .qn-mobile-drawer a {
+          padding: 8px 4px;
+          font-size: 14px;
+          font-weight: 700;
+          color: #1e293b;
+        }
 
-        /* =====================================================
-           NAVIGATION
-        ===================================================== */
-
-        .ip-navbar {
-          height: 50px;
-          border-top: 1px solid #edf2f7;
+        /* TOP SOLUTIONS STRIP */
+        .qn-top-solutions {
+          padding: 20px 0 6px;
+          background: #f7f9fc;
+        }
+        .qn-solution-strip {
+          background: #ffffff;
+          border: 1px solid #dbeafe;
+          border-left: 5px solid #2563eb;
+          border-radius: 18px;
+          padding: 20px 26px;
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 20px;
+          flex-wrap: wrap;
+          box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
         }
-
-        .ip-nav {
-          display: flex;
-          align-items: center;
-          gap: 29px;
-          overflow-x: auto;
-          scrollbar-width: none;
-        }
-
-        .ip-nav::-webkit-scrollbar {
-          display: none;
-        }
-
-        .ip-nav a {
-          position: relative;
-          padding: 16px 0 15px;
-          color: #64748b;
+        .qn-eyebrow {
+          display: inline-block;
           font-size: 11px;
           font-weight: 800;
-          white-space: nowrap;
-          transition: .25s ease;
-        }
-
-        .ip-nav a:hover,
-        .ip-nav a.active {
+          letter-spacing: 1.5px;
           color: #2563eb;
+          text-transform: uppercase;
+          margin-bottom: 6px;
         }
-
-        .ip-nav a.active::after {
-          content: "";
-          position: absolute;
-          left: 0;
-          right: 0;
-          bottom: -1px;
-          height: 2px;
-          border-radius: 5px;
-          background: #2563eb;
+        .qn-solution-copy h2 {
+          font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+          font-weight: 800;
+          color: #0b1120;
+          margin: 0 0 4px;
         }
-
-        .ip-login {
+        .qn-solution-copy p {
+          margin: 0;
+          color: #64748b;
+          font-size: 14px;
+        }
+        .qn-solution-buttons {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          flex-wrap: wrap;
+        }
+        .qn-action-demo,
+        .qn-action-order {
           display: inline-flex;
           align-items: center;
-          gap: 8px;
-          flex-shrink: 0;
-
-          color: white;
-          background:
-            linear-gradient(
-              135deg,
-              #3b82f6,
-              #2563eb
-            );
-
-          padding: 8px 16px;
-          border-radius: 8px;
-
-          font-size: 11px;
+          justify-content: center;
+          gap: 9px;
+          padding: 12px 20px;
+          border-radius: 11px;
+          font-size: 13px;
           font-weight: 800;
-
-          box-shadow:
-            0 7px 18px rgba(37,99,235,.2);
-
-          transition: .25s ease;
+          letter-spacing: 0.3px;
+          min-height: 46px;
+          cursor: pointer;
+          transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
-
-        .ip-login:hover {
-          color: white;
+        .qn-action-demo {
+          border: none;
+          background: linear-gradient(135deg, #2563eb, #1d4ed8);
+          color: #ffffff;
+          box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+        }
+        .qn-action-demo:hover {
           transform: translateY(-2px);
-          box-shadow:
-            0 10px 24px rgba(37,99,235,.3);
+          box-shadow: 0 12px 26px rgba(37, 99, 235, 0.34);
+        }
+        .qn-action-order {
+          background: #0b1120;
+          color: #ffffff;
+          border: 1px solid #0b1120;
+          box-shadow: 0 8px 20px rgba(11, 17, 32, 0.18);
+        }
+        .qn-action-order:hover {
+          color: #ffffff;
+          background: #1e293b;
+          transform: translateY(-2px);
         }
 
-
-        /* =====================================================
-           HERO
-        ===================================================== */
-
-        .ip-hero {
+        /* ARCHITECTURAL SPLIT HERO */
+        .qn-hero {
           position: relative;
+          padding: 46px 0 72px;
+          background: #f7f9fc;
           overflow: hidden;
-          min-height: 650px;
-
-          display: flex;
-          align-items: center;
-
-          color: white;
-
-          background:
-            radial-gradient(
-              circle at 80% 20%,
-              rgba(37,99,235,.35),
-              transparent 30%
-            ),
-            linear-gradient(
-              135deg,
-              #06162d 0%,
-              #0b2545 50%,
-              #102f56 100%
-            );
         }
-
-        .ip-hero-grid {
+        .qn-hero-dots {
           position: absolute;
           inset: 0;
-          opacity: .12;
-
-          background-image:
-            linear-gradient(
-              rgba(147,197,253,.25) 1px,
-              transparent 1px
-            ),
-            linear-gradient(
-              90deg,
-              rgba(147,197,253,.25) 1px,
-              transparent 1px
-            );
-
-          background-size: 60px 60px;
-
-          mask-image:
-            linear-gradient(
-              to right,
-              black,
-              transparent
-            );
-        }
-
-        .ip-hero-glow {
-          position: absolute;
-          border-radius: 50%;
-          filter: blur(70px);
-          opacity: .3;
+          background-image: radial-gradient(#cbd5e1 1.2px, transparent 1.2px);
+          background-size: 26px 26px;
+          opacity: 0.45;
           pointer-events: none;
         }
-
-        .glow-one {
-          width: 330px;
-          height: 330px;
-          background: #2563eb;
-          right: 4%;
-          top: 5%;
-        }
-
-        .glow-two {
-          width: 240px;
-          height: 240px;
-          background: #38bdf8;
-          left: -100px;
-          bottom: -80px;
-          opacity: .15;
-        }
-
-        .ip-hero .container {
-          padding-top: 75px;
-          padding-bottom: 75px;
-        }
-
-        .ip-badge {
+        .qn-hero-pill {
           display: inline-flex;
           align-items: center;
-          gap: 8px;
-
-          padding: 8px 13px;
-
-          border-radius: 30px;
-
-          color: #bfdbfe;
-
-          background:
-            rgba(96,165,250,.08);
-
-          border:
-            1px solid rgba(147,197,253,.2);
-
-          font-size: 10px;
-          font-weight: 700;
-          letter-spacing: .4px;
-
-          backdrop-filter: blur(10px);
+          gap: 10px;
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-radius: 999px;
+          padding: 5px 14px 5px 6px;
+          font-size: 12.5px;
+          font-weight: 600;
+          color: #334155;
+          box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
         }
-
-        .ip-badge-dot {
-          width: 6px;
-          height: 6px;
-          border-radius: 50%;
-          background: #60a5fa;
-          box-shadow: 0 0 10px #60a5fa;
+        .qn-pill-badge {
+          background: #2563eb;
+          color: #ffffff;
+          font-size: 10.5px;
+          font-weight: 800;
+          padding: 3px 9px;
+          border-radius: 999px;
         }
-
-        .ip-hero-title {
-          margin: 22px 0 20px;
-
-          color: white;
-
-          font-size: clamp(
-            43px,
-            5.5vw,
-            70px
-          );
-
-          line-height: 1.02;
+        .qn-hero-h1 {
+          margin: 18px 0 16px;
+          font-size: clamp(2.15rem, 4.6vw, 3.65rem);
           font-weight: 900;
-
-          letter-spacing: -3px;
+          line-height: 1.08;
+          letter-spacing: -1.6px;
+          color: #0b1120;
         }
-
-        .ip-hero-title span {
-          background:
-            linear-gradient(
-              90deg,
-              #60a5fa,
-              #93c5fd,
-              #ffffff
-            );
-
+        .qn-hero-h1 span {
+          background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
         }
-
-        .ip-hero-description {
-          max-width: 590px;
-
-          color: #b9cbe0;
-
-          font-size: 14px;
-          line-height: 1.85;
-
-          margin: 0;
+        .qn-hero-lead {
+          font-size: 16px;
+          line-height: 1.7;
+          color: #475569;
+          max-width: 560px;
+          margin-bottom: 24px;
         }
-
-        .ip-hero-buttons {
+        .qn-hero-cta-row {
           display: flex;
           flex-wrap: wrap;
-          gap: 11px;
-          margin-top: 29px;
+          gap: 12px;
         }
-
-        .ip-primary-btn {
+        .qn-hero-btn-dark {
           display: inline-flex;
           align-items: center;
-          gap: 10px;
-
-          padding: 13px 21px;
-
-          border-radius: 9px;
-
-          background: white;
-          color: #0b2545;
-
-          font-size: 12px;
-          font-weight: 900;
-
-          box-shadow:
-            0 12px 30px rgba(0,0,0,.2);
-
-          transition: .3s ease;
+          padding: 13px 24px;
+          border-radius: 12px;
+          background: #0b1120;
+          color: #ffffff;
+          font-size: 14px;
+          font-weight: 800;
+          box-shadow: 0 12px 24px rgba(11, 17, 32, 0.16);
+          transition: transform 0.2s ease;
         }
-
-        .ip-primary-btn:hover {
-          color: #2563eb;
-          transform: translateY(-3px);
+        .qn-hero-btn-dark:hover {
+          color: #ffffff;
+          transform: translateY(-2px);
         }
-
-        .ip-secondary-btn {
+        .qn-hero-btn-light {
           display: inline-flex;
           align-items: center;
-
-          padding: 13px 21px;
-
-          border-radius: 9px;
-
-          color: white;
-
-          border:
-            1px solid rgba(255,255,255,.22);
-
-          background:
-            rgba(255,255,255,.06);
-
-          font-size: 12px;
-          font-weight: 800;
-
-          backdrop-filter: blur(10px);
-
-          transition: .3s ease;
+          padding: 13px 22px;
+          border-radius: 12px;
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          color: #0f172a;
+          font-size: 14px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.2s ease;
         }
-
-        .ip-secondary-btn:hover {
-          color: white;
-          background:
-            rgba(255,255,255,.12);
-          transform: translateY(-3px);
+        .qn-hero-btn-light:hover {
+          border-color: #2563eb;
+          background: #eff6ff;
         }
-
-        .ip-trust {
-          display: flex;
-          align-items: center;
-          gap: 11px;
-          margin-top: 35px;
-        }
-
-        .ip-trust-avatars {
-          display: flex;
-          align-items: center;
-        }
-
-        .ip-trust-avatars span {
-          width: 28px;
-          height: 28px;
-
-          display: flex;
-          align-items: center;
-          justify-content: center;
-
-          margin-left: -6px;
-
-          border-radius: 50%;
-
-          border: 2px solid #0b2545;
-
-          background: #dbeafe;
-
-          color: #1d4ed8;
-
-          font-size: 7px;
-          font-weight: 900;
-        }
-
-        .ip-trust-avatars span:first-child {
-          margin-left: 0;
-        }
-
-        .ip-trust-avatars span:nth-child(2) {
-          background: #dcfce7;
-          color: #15803d;
-        }
-
-        .ip-trust-avatars span:nth-child(3) {
-          background: #fef3c7;
-          color: #b45309;
-        }
-
-        .ip-trust-avatars span:last-child {
-          background: #2563eb;
-          color: white;
-        }
-
-        .ip-trust strong {
-          display: block;
-          font-size: 10px;
-        }
-
-        .ip-trust small {
-          display: block;
-          color: #7891ac;
-          font-size: 8px;
-          margin-top: 3px;
-        }
-
-
-        /* =====================================================
-           DASHBOARD PREVIEW
-        ===================================================== */
-
-        .ip-dashboard-wrap {
-          position: relative;
-          width: 100%;
-          max-width: 480px;
-          margin-left: auto;
-          padding: 30px 25px 30px 10px;
-        }
-
-        .ip-dashboard-card {
-          position: relative;
-          z-index: 2;
-
-          padding: 21px;
-
-          border-radius: 20px;
-
-          background:
-            linear-gradient(
-              145deg,
-              rgba(255,255,255,.98),
-              rgba(241,247,255,.97)
-            );
-
-          border: 1px solid rgba(255,255,255,.35);
-
-          box-shadow:
-            0 30px 70px rgba(0,0,0,.35);
-        }
-
-        .ip-dashboard-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-
-          padding-bottom: 15px;
-
-          border-bottom: 1px solid #e5edf7;
-        }
-
-        .ip-dashboard-header small {
-          display: block;
-
-          color: #94a3b8;
-
-          font-size: 7px;
-          letter-spacing: 1px;
-          font-weight: 800;
-        }
-
-        .ip-dashboard-header strong {
-          display: block;
-
-          margin-top: 4px;
-
-          color: #0b2545;
-
-          font-size: 13px;
-        }
-
-        .ip-dashboard-menu {
-          color: #94a3b8;
-          letter-spacing: 2px;
-        }
-
-        .ip-mini-stats {
+        .qn-hero-proof-grid {
           display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 10px;
-          margin-top: 15px;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 12px;
+          margin-top: 28px;
+          padding-top: 22px;
+          border-top: 1px solid #e2e8f0;
         }
-
-        .ip-mini-stats > div {
-          padding: 13px;
-
-          border-radius: 11px;
-
-          background: #f8fbff;
-
-          border: 1px solid #e7eef8;
-        }
-
-        .ip-mini-stats span {
+        .qn-hero-proof-grid strong {
           display: block;
-
-          color: #94a3b8;
-          font-size: 8px;
-        }
-
-        .ip-mini-stats strong {
-          display: inline-block;
-
-          margin-top: 5px;
-
-          color: #0b2545;
-
           font-size: 20px;
           font-weight: 900;
+          color: #0b1120;
         }
-
-        .ip-mini-stats small {
-          margin-left: 5px;
-          font-size: 7px;
-          font-weight: 800;
-        }
-
-        .ip-mini-stats .green {
-          color: #10b981;
-        }
-
-        .ip-mini-stats .blue {
-          color: #2563eb;
-        }
-
-        .ip-chart {
-          margin-top: 15px;
-
-          padding: 14px;
-
-          border-radius: 13px;
-
-          background: white;
-
-          border: 1px solid #e7eef8;
-        }
-
-        .ip-chart-label {
-          display: flex;
-          justify-content: space-between;
-          margin-bottom: 13px;
-        }
-
-        .ip-chart-label span {
-          color: #334155;
-          font-size: 9px;
-          font-weight: 800;
-        }
-
-        .ip-chart-label small {
-          color: #94a3b8;
-          font-size: 7px;
-        }
-
-        .ip-bars {
-          height: 95px;
-
-          display: flex;
-          align-items: flex-end;
-          justify-content: space-between;
-
-          gap: 8px;
-
-          padding: 0 5px;
-        }
-
-        .ip-bars i {
+        .qn-hero-proof-grid span {
           display: block;
-
-          width: 22px;
-
-          border-radius: 5px 5px 2px 2px;
-
-          background:
-            linear-gradient(
-              180deg,
-              #bfdbfe,
-              #dbeafe
-            );
-
-          transition: .3s ease;
-        }
-
-        .ip-bars i.active {
-          background:
-            linear-gradient(
-              180deg,
-              #60a5fa,
-              #2563eb
-            );
-
-          box-shadow:
-            0 6px 15px rgba(37,99,235,.25);
-        }
-
-        .ip-chart-days {
-          display: flex;
-          justify-content: space-between;
-          margin-top: 7px;
-          padding: 0 2px;
-        }
-
-        .ip-chart-days span {
-          color: #94a3b8;
-          font-size: 7px;
-        }
-
-        .ip-dashboard-bottom {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 8px;
-          margin-top: 10px;
-        }
-
-        .ip-dashboard-bottom div {
-          display: flex;
-          align-items: center;
-          gap: 5px;
-
-          padding: 10px;
-
-          border-radius: 9px;
-
-          background: #f8fafc;
-
-          color: #64748b;
-
-          font-size: 8px;
-        }
-
-        .ip-dashboard-bottom strong {
-          margin-left: auto;
-          color: #0f172a;
-        }
-
-        .orange-dot,
-        .red-dot,
-        .green-dot {
-          width: 6px;
-          height: 6px;
-          border-radius: 50%;
-          display: inline-block;
-        }
-
-        .orange-dot {
-          background: #f59e0b;
-        }
-
-        .red-dot {
-          background: #ef4444;
-        }
-
-        .green-dot {
-          background: #10b981;
-        }
-
-        .ip-floating-card {
-          position: absolute;
-
-          z-index: 5;
-
-          display: flex;
-          align-items: center;
-          gap: 9px;
-
-          padding: 11px 13px;
-
-          border-radius: 12px;
-
-          background:
-            rgba(255,255,255,.97);
-
-          box-shadow:
-            0 18px 40px rgba(0,0,0,.22);
-
-          color: #0f172a;
-        }
-
-        .ip-floating-card.sales {
-          top: 5px;
-          left: -5px;
-        }
-
-        .ip-floating-card.warehouse {
-          right: -5px;
-          bottom: 5px;
-        }
-
-        .ip-floating-icon {
-          width: 32px;
-          height: 32px;
-
-          display: flex;
-          align-items: center;
-          justify-content: center;
-
-          border-radius: 9px;
-
-          background: #eff6ff;
-          color: #2563eb;
-
           font-size: 12px;
-          font-weight: 900;
-        }
-
-        .warehouse-icon {
-          background: #ecfdf5;
-          color: #059669;
-        }
-
-        .ip-floating-card small {
-          display: block;
-
-          color: #94a3b8;
-
-          font-size: 7px;
-        }
-
-        .ip-floating-card strong {
-          display: block;
-
-          margin-top: 2px;
-
-          font-size: 10px;
-        }
-
-        .ip-floating-card .up {
-          color: #10b981;
-
-          font-size: 7px;
-          font-weight: 900;
-        }
-
-
-        /* =====================================================
-           SECTION COMMON
-        ===================================================== */
-
-        .ip-section-heading span {
-          display: inline-block;
-
-          color: #2563eb;
-
-          font-size: 9px;
-          font-weight: 900;
-
-          letter-spacing: 2px;
-
-          padding: 7px 11px;
-
-          border-radius: 30px;
-
-          background: #eff6ff;
-
-          border: 1px solid #dbeafe;
-        }
-
-        .ip-section-heading h2 {
-          margin: 12px 0 12px;
-
-          color: #071a33;
-
-          font-size: clamp(
-            29px,
-            4vw,
-            42px
-          );
-
-          line-height: 1.1;
-
-          font-weight: 900;
-
-          letter-spacing: -1.5px;
-        }
-
-        .ip-section-heading p {
-          max-width: 650px;
-
-          margin: 0;
-
           color: #64748b;
-
-          font-size: 13px;
-
-          line-height: 1.8;
+          font-weight: 600;
         }
 
-        .ip-section-heading.center {
-          text-align: center;
-          margin-bottom: 43px;
-        }
-
-        .ip-section-heading.center p {
-          margin-left: auto;
-          margin-right: auto;
-        }
-
-
-        /* =====================================================
-           STATS
-        ===================================================== */
-
-        .ip-stats {
-          position: relative;
-
-          padding: 90px 0;
-
-          background:
-            linear-gradient(
-              180deg,
-              #edf5ff,
-              #f8fbff
-            );
-        }
-
-        .ip-stat-card {
-          position: relative;
-
+        /* INTERACTIVE CONSOLE MOCKUP */
+        .qn-console {
+          background: #ffffff;
+          border-radius: 22px;
+          border: 1px solid #dbe4f0;
+          box-shadow: 0 25px 60px rgba(15, 23, 42, 0.12);
           overflow: hidden;
-
-          padding: 23px;
-
-          border-radius: 17px;
-
-          background: white;
-
-          border: 1px solid #e2ecf8;
-
-          box-shadow:
-            0 12px 35px rgba(30,64,175,.055);
-
-          transition: .3s ease;
         }
-
-        .ip-stat-card::before {
-          content: "";
-
-          position: absolute;
-
-          left: 0;
-          top: 0;
-
-          width: 100%;
-          height: 3px;
-
-          background:
-            linear-gradient(
-              90deg,
-              #60a5fa,
-              #2563eb
-            );
-        }
-
-        .ip-stat-card:hover {
-          transform: translateY(-6px);
-
-          box-shadow:
-            0 22px 45px rgba(30,64,175,.11);
-        }
-
-        .ip-stat-top {
+        .qn-console-chrome {
+          background: #0f172a;
+          padding: 12px 16px;
           display: flex;
           align-items: center;
           justify-content: space-between;
+          gap: 12px;
+          flex-wrap: wrap;
         }
-
-        .ip-stat-icon {
-          width: 44px;
-          height: 44px;
-
+        .qn-chrome-dots {
           display: flex;
-          align-items: center;
-          justify-content: center;
-
-          border-radius: 12px;
-
-          font-size: 18px;
-          font-weight: 900;
+          gap: 6px;
         }
-
-        .ip-stat-icon.blue {
-          background: #eff6ff;
-          color: #2563eb;
-        }
-
-        .ip-stat-icon.green {
-          background: #ecfdf5;
-          color: #059669;
-        }
-
-        .ip-stat-icon.orange {
-          background: #fff7ed;
-          color: #ea580c;
-        }
-
-        .ip-stat-icon.red {
-          background: #fef2f2;
-          color: #dc2626;
-        }
-
-        .ip-live {
-          display: flex;
-          align-items: center;
-          gap: 5px;
-
-          padding: 5px 8px;
-
-          border-radius: 30px;
-
-          color: #059669;
-          background: #ecfdf5;
-
-          font-size: 8px;
-          font-weight: 900;
-        }
-
-        .ip-live i {
-          width: 5px;
-          height: 5px;
-
+        .qn-chrome-dots span {
+          width: 10px;
+          height: 10px;
           border-radius: 50%;
-
-          background: #10b981;
-
-          box-shadow: 0 0 7px #10b981;
+          background: #334155;
         }
-
-        .ip-stat-value {
-          margin-top: 21px;
-
-          color: #071a33;
-
-          font-size: 29px;
-
-          font-weight: 900;
-
-          letter-spacing: -1px;
-        }
-
-        .ip-stat-title {
-          color: #334155;
-
-          margin-top: 3px;
-
-          font-size: 12px;
-
-          font-weight: 800;
-        }
-
-        .ip-stat-text {
-          color: #94a3b8;
-
-          margin-top: 5px;
-
-          font-size: 9px;
-        }
-
-
-        /* =====================================================
-           ABOUT
-        ===================================================== */
-
-        .ip-about {
-          padding: 110px 0;
-
-          background:
-            radial-gradient(
-              circle at 85% 20%,
-              rgba(96,165,250,.08),
-              transparent 30%
-            ),
-            white;
-        }
-
-        .ip-about-list {
-          margin-top: 30px;
-        }
-
-        .ip-about-list > div {
+        .qn-chrome-dots span:nth-child(1) { background: #ef4444; }
+        .qn-chrome-dots span:nth-child(2) { background: #f59e0b; }
+        .qn-chrome-dots span:nth-child(3) { background: #10b981; }
+        .qn-chrome-tabs {
           display: flex;
-          gap: 13px;
-
-          margin-bottom: 21px;
+          gap: 6px;
+          flex-wrap: wrap;
         }
-
-        .ip-about-list > div > span {
-          width: 28px;
-          height: 28px;
-
-          flex-shrink: 0;
-
-          display: flex;
-          align-items: center;
-          justify-content: center;
-
-          border-radius: 8px;
-
-          background: #eff6ff;
-          color: #2563eb;
-
-          font-size: 11px;
-          font-weight: 900;
-        }
-
-        .ip-about-list strong {
-          color: #0f172a;
-
-          font-size: 12px;
-        }
-
-        .ip-about-list p {
-          margin: 4px 0 0;
-
-          color: #94a3b8;
-
-          font-size: 11px;
-
-          line-height: 1.6;
-        }
-
-        .ip-outline-btn {
+        .qn-chrome-tab {
           display: inline-flex;
           align-items: center;
-          gap: 8px;
-
-          margin-top: 12px;
-
-          color: #2563eb;
-
-          padding: 11px 17px;
-
-          border: 1px solid #bfdbfe;
-
+          gap: 6px;
+          padding: 6px 12px;
           border-radius: 8px;
-
-          font-size: 11px;
-          font-weight: 800;
-
-          transition: .25s ease;
-        }
-
-        .ip-outline-btn:hover {
-          color: white;
-          background: #2563eb;
-          border-color: #2563eb;
-          transform: translateY(-2px);
-        }
-
-        .ip-about-visual {
-          position: relative;
-          padding: 15px 15px 40px 25px;
-        }
-
-        .ip-visual-main {
-          position: relative;
-
-          overflow: hidden;
-
-          height: 440px;
-
-          border-radius: 25px;
-
-          box-shadow:
-            0 30px 60px rgba(15,23,42,.16);
-        }
-
-        .ip-visual-main img {
-          width: 100%;
-          height: 100%;
-
-          object-fit: cover;
-
-          transition: transform .6s ease;
-        }
-
-        .ip-about-visual:hover .ip-visual-main img {
-          transform: scale(1.04);
-        }
-
-        .ip-visual-overlay {
-          position: absolute;
-          inset: 0;
-
-          background:
-            linear-gradient(
-              180deg,
-              transparent 25%,
-              rgba(7,26,51,.85)
-            );
-        }
-
-        .ip-visual-content {
-          position: absolute;
-
-          left: 28px;
-          right: 28px;
-          bottom: 27px;
-
-          color: white;
-        }
-
-        .ip-visual-content span {
-          color: #93c5fd;
-
-          font-size: 8px;
-          letter-spacing: 2px;
-          font-weight: 900;
-        }
-
-        .ip-visual-content strong {
-          display: block;
-
-          margin-top: 7px;
-
-          font-size: 25px;
-          line-height: 1.15;
-          font-weight: 900;
-        }
-
-        .ip-visual-card {
-          position: absolute;
-
-          right: 0;
-          bottom: 0;
-
-          display: flex;
-          align-items: center;
-          gap: 10px;
-
-          min-width: 235px;
-
-          padding: 14px;
-
-          border-radius: 14px;
-
-          background: white;
-
-          border: 1px solid #e5eef9;
-
-          box-shadow:
-            0 15px 40px rgba(15,23,42,.15);
-        }
-
-        .ip-check {
-          width: 35px;
-          height: 35px;
-
-          display: flex;
-          align-items: center;
-          justify-content: center;
-
-          border-radius: 10px;
-
-          background: #ecfdf5;
-
-          color: #10b981;
-
-          font-size: 13px;
-          font-weight: 900;
-        }
-
-        .ip-visual-card strong {
-          display: block;
-
-          color: #0f172a;
-
-          font-size: 10px;
-        }
-
-        .ip-visual-card small {
-          display: block;
-
-          color: #10b981;
-
-          font-size: 8px;
-
-          margin-top: 2px;
-        }
-
-        .ip-health {
-          margin-left: auto;
-
-          color: #2563eb;
-
-          font-size: 17px;
-          font-weight: 900;
-        }
-
-
-        /* =====================================================
-           FEATURES
-        ===================================================== */
-
-        .ip-features {
-          padding: 100px 0;
-
-          background:
-            #f6faff;
-        }
-
-        .ip-feature-card {
-          position: relative;
-
-          height: 100%;
-
-          padding: 26px;
-
-          border-radius: 17px;
-
-          background: white;
-
-          border: 1px solid #e1ebf7;
-
-          box-shadow:
-            0 10px 30px rgba(30,64,175,.045);
-
-          transition: .3s ease;
-
-          overflow: hidden;
-        }
-
-        .ip-feature-card:hover {
-          transform: translateY(-6px);
-
-          border-color: #bfdbfe;
-
-          box-shadow:
-            0 20px 45px rgba(30,64,175,.1);
-        }
-
-        .ip-feature-number {
-          position: absolute;
-
-          top: 15px;
-          right: 18px;
-
-          color: #e5edf7;
-
-          font-size: 26px;
-
-          font-weight: 900;
-        }
-
-        .ip-feature-icon {
-          width: 50px;
-          height: 50px;
-
-          display: flex;
-          align-items: center;
-          justify-content: center;
-
-          border-radius: 14px;
-
-          background:
-            linear-gradient(
-              135deg,
-              #eff6ff,
-              #dbeafe
-            );
-
-          font-size: 22px;
-        }
-
-        .ip-feature-card h3 {
-          margin: 20px 0 9px;
-
-          color: #0b2545;
-
-          font-size: 15px;
-          font-weight: 900;
-        }
-
-        .ip-feature-card p {
-          margin: 0;
-
-          color: #94a3b8;
-
-          font-size: 11px;
-
-          line-height: 1.75;
-        }
-
-        .ip-feature-card a {
-          display: inline-block;
-
-          margin-top: 20px;
-
-          color: #2563eb;
-
-          font-size: 10px;
-          font-weight: 800;
-        }
-
-
-        /* =====================================================
-           BUSINESS CTA
-        ===================================================== */
-
-        .ip-business {
-          padding: 100px 0;
-
-          background: white;
-        }
-
-        .ip-business-card {
-          position: relative;
-
-          overflow: hidden;
-
-          padding: 55px;
-
-          border-radius: 25px;
-
-          background:
-            radial-gradient(
-              circle at 90% 20%,
-              rgba(96,165,250,.3),
-              transparent 30%
-            ),
-            linear-gradient(
-              135deg,
-              #071a33,
-              #0b2545 60%,
-              #16427a
-            );
-
-          color: white;
-
-          box-shadow:
-            0 25px 65px rgba(7,26,51,.18);
-        }
-
-        .ip-business-glow {
-          position: absolute;
-
-          width: 300px;
-          height: 300px;
-
-          right: -100px;
-          bottom: -150px;
-
-          border-radius: 50%;
-
-          background: #2563eb;
-
-          filter: blur(80px);
-
-          opacity: .25;
-        }
-
-        .ip-business-label {
-          color: #60a5fa;
-
-          font-size: 9px;
-          letter-spacing: 2px;
-
-          font-weight: 900;
-        }
-
-        .ip-business-card h2 {
-          margin: 13px 0;
-
-          font-size: 40px;
-          line-height: 1.08;
-
-          font-weight: 900;
-
-          letter-spacing: -1.5px;
-        }
-
-        .ip-business-card p {
-          max-width: 530px;
-
-          color: #a9c0d9;
-
+          border: none;
+          background: rgba(255,255,255,0.08);
+          color: #cbd5e1;
           font-size: 12px;
-
-          line-height: 1.8;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.2s ease;
         }
-
-        .ip-white-btn {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-
-          margin-top: 15px;
-
-          padding: 12px 19px;
-
-          border-radius: 8px;
-
-          color: #0b2545;
-          background: white;
-
-          font-size: 11px;
-          font-weight: 900;
-
-          transition: .3s ease;
+        .qn-chrome-tab.active {
+          background: #2563eb;
+          color: #ffffff;
         }
-
-        .ip-white-btn:hover {
-          color: #2563eb;
-          transform: translateY(-2px);
-        }
-
-        .ip-business-metrics {
-          display: grid;
-
-          grid-template-columns: 1fr 1fr;
-
-          gap: 10px;
-        }
-
-        .ip-business-metrics > div {
-          padding: 17px;
-
-          border-radius: 13px;
-
-          background:
-            rgba(255,255,255,.07);
-
-          border:
-            1px solid rgba(255,255,255,.09);
-
-          backdrop-filter: blur(10px);
-        }
-
-        .ip-business-metrics small {
-          display: block;
-
-          color: #8ca9c6;
-
-          font-size: 8px;
-        }
-
-        .ip-business-metrics strong {
-          display: block;
-
-          margin-top: 5px;
-
-          color: white;
-
-          font-size: 17px;
-        }
-
-        .ip-business-metrics span {
-          display: block;
-
-          margin-top: 5px;
-
-          color: #34d399;
-
-          font-size: 8px;
-
-          font-weight: 800;
-        }
-
-        .ip-business-metrics span.purple {
-          color: #c4b5fd;
-        }
-
-        .ip-business-metrics span.blue {
-          color: #60a5fa;
-        }
-
-        .ip-business-metrics span.green {
-          color: #34d399;
-        }
-
-
-        /* =====================================================
-           REPORT
-        ===================================================== */
-
-        .ip-report-section {
-          padding: 100px 0;
-
-          background:
-            linear-gradient(
-              180deg,
-              #f7fbff,
-              #eef6ff
-            );
-        }
-
-        .ip-report-grid {
-          display: grid;
-
-          grid-template-columns:
-            minmax(0, 1.5fr)
-            minmax(300px, .8fr);
-
-          gap: 20px;
-        }
-
-        .ip-report-card {
-          padding: 25px;
-
-          border-radius: 18px;
-
-          background: white;
-
-          border: 1px solid #dfebf8;
-
-          box-shadow:
-            0 12px 35px rgba(30,64,175,.06);
-        }
-
-        .ip-report-head {
+        .qn-console-body {
+          padding: 22px;
+          min-height: 330px;
           display: flex;
-
+          flex-direction: column;
+          justify-content: space-between;
+        }
+        .qn-pane-top {
+          display: flex;
           justify-content: space-between;
           align-items: flex-start;
+          gap: 10px;
+          padding-bottom: 14px;
+          border-bottom: 1px solid #e2e8f0;
+          margin-bottom: 16px;
         }
-
-        .ip-report-head small {
-          color: #94a3b8;
-
-          font-size: 7px;
-
-          letter-spacing: 1.5px;
-
-          font-weight: 900;
-        }
-
-        .ip-report-head h3 {
-          margin: 5px 0 0;
-
-          color: #0b2545;
-
-          font-size: 15px;
-          font-weight: 900;
-        }
-
-        .ip-report-pill {
-          padding: 5px 8px;
-
-          border-radius: 20px;
-
-          color: #059669;
-
-          background: #ecfdf5;
-
-          font-size: 8px;
-          font-weight: 900;
-        }
-
-        .ip-line-chart {
-          position: relative;
-
-          height: 220px;
-
-          margin-top: 25px;
-        }
-
-        .chart-grid {
-          position: absolute;
-
-          inset: 0;
-
-          display: flex;
-
-          flex-direction: column;
-
-          justify-content: space-between;
-        }
-
-        .chart-grid span {
-          height: 1px;
-
-          background: #edf2f7;
-        }
-
-        .ip-line-chart svg {
-          position: absolute;
-
-          inset: 0;
-
-          width: 100%;
-          height: 100%;
-        }
-
-        .ip-months {
-          display: flex;
-
-          justify-content: space-between;
-
-          color: #94a3b8;
-
-          font-size: 8px;
-
-          margin-top: 5px;
-        }
-
-        .ip-donut-wrap {
-          display: flex;
-
-          align-items: center;
-          justify-content: center;
-
-          padding: 25px 0 20px;
-        }
-
-        .ip-donut {
-          width: 155px;
-          height: 155px;
-
-          display: flex;
-          align-items: center;
-          justify-content: center;
-
-          border-radius: 50%;
-
-          background:
-            conic-gradient(
-              #2563eb 0 92%,
-              #e5edf7 92% 100%
-            );
-
-          position: relative;
-        }
-
-        .ip-donut::before {
-          content: "";
-
-          position: absolute;
-
-          width: 112px;
-          height: 112px;
-
-          border-radius: 50%;
-
-          background: white;
-        }
-
-        .ip-donut > div {
-          position: relative;
-          z-index: 2;
-
-          text-align: center;
-        }
-
-        .ip-donut strong {
+        .qn-pane-top small {
           display: block;
-
-          color: #0b2545;
-
-          font-size: 27px;
-          font-weight: 900;
+          font-size: 10.5px;
+          font-weight: 800;
+          letter-spacing: 1px;
+          color: #64748b;
         }
-
-        .ip-donut span {
-          color: #94a3b8;
-
-          font-size: 8px;
+        .qn-pane-top h4 {
+          margin: 3px 0 0;
+          font-size: 17px;
+          font-weight: 800;
+          color: #0f172a;
         }
-
-        .ip-status-list {
+        .qn-status-chip {
+          padding: 4px 10px;
+          border-radius: 999px;
+          font-size: 11px;
+          font-weight: 800;
+          white-space: nowrap;
+        }
+        .qn-status-chip.green { background: #dcfce7; color: #15803d; }
+        .qn-status-chip.blue { background: #dbeafe; color: #1d4ed8; }
+        .qn-pos-lines {
           display: flex;
           flex-direction: column;
           gap: 10px;
         }
-
-        .ip-status-list div {
+        .qn-pos-row {
           display: flex;
-
+          justify-content: space-between;
           align-items: center;
-
-          gap: 7px;
-
-          color: #64748b;
-
-          font-size: 9px;
+          padding: 10px 12px;
+          border-radius: 10px;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
         }
-
-        .ip-status-list strong {
-          margin-left: auto;
-
+        .qn-pos-row strong {
+          display: block;
+          font-size: 13px;
           color: #0f172a;
         }
+        .qn-pos-row small {
+          display: block;
+          font-size: 11px;
+          color: #64748b;
+        }
+        .qn-pos-footer {
+          margin-top: 16px;
+          padding-top: 14px;
+          border-top: 1px dashed #cbd5e1;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 10px;
+        }
+        .qn-pos-footer small { display: block; font-size: 11px; color: #64748b; }
+        .qn-pos-footer strong { font-size: 19px; font-weight: 900; color: #0b1120; }
+        .qn-mini-action {
+          font-size: 12.5px;
+          font-weight: 800;
+          color: #2563eb;
+        }
+        .qn-stock-cards {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 12px;
+        }
+        .qn-stock-kpi {
+          padding: 14px;
+          border-radius: 12px;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+        }
+        .qn-stock-kpi.warn { background: #fffbeb; border-color: #fde68a; }
+        .qn-stock-kpi.danger { background: #fef2f2; border-color: #fecaca; }
+        .qn-stock-kpi span { display: block; font-size: 11.5px; color: #64748b; font-weight: 700; }
+        .qn-stock-kpi strong { display: block; font-size: 24px; font-weight: 900; color: #0f172a; margin: 4px 0 2px; }
+        .qn-stock-kpi small { font-size: 11px; font-weight: 700; }
 
+        .qn-bars-visual {
+          height: 150px;
+          display: grid;
+          grid-template-columns: repeat(7, 1fr);
+          gap: 10px;
+          align-items: end;
+          padding: 8px 4px 0;
+        }
+        .qn-bar-col {
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 6px;
+        }
+        .qn-bar-track {
+          width: 100%;
+          max-width: 28px;
+          height: 115px;
+          background: #f1f5f9;
+          border-radius: 8px;
+          display: flex;
+          align-items: flex-end;
+          overflow: hidden;
+        }
+        .qn-bar-fill {
+          width: 100%;
+          background: linear-gradient(180deg, #93c5fd, #3b82f6);
+          border-radius: 8px 8px 0 0;
+        }
+        .qn-bar-fill.peak {
+          background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+        }
+        .qn-bar-col span { font-size: 11px; font-weight: 700; color: #64748b; }
+        .qn-report-summary {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 10px;
+          margin-top: 16px;
+          padding-top: 12px;
+          border-top: 1px solid #e2e8f0;
+        }
+        .qn-report-summary small { display: block; font-size: 11px; color: #64748b; }
+        .qn-report-summary strong { font-size: 14px; font-weight: 800; color: #0f172a; }
 
-        /* =====================================================
-           PARTNERS
-        ===================================================== */
-
-        .ip-partners {
-          padding: 100px 0 80px;
-
-          background: white;
+        /* SECTION COMMON */
+        .qn-section {
+          padding: 76px 0;
+          background: #ffffff;
+        }
+        .qn-section-head {
+          max-width: 680px;
+          margin-bottom: 36px;
+        }
+        .qn-section-head h2 {
+          font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+          font-weight: 900;
+          letter-spacing: -1px;
+          color: #0b1120;
+          margin: 4px 0 10px;
+        }
+        .qn-section-head p {
+          color: #475569;
+          font-size: 15.5px;
+          line-height: 1.65;
+          margin: 0;
         }
 
-        .ip-solution-cta-box {
-          background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
-          border: 1px solid #dbeafe;
+        /* BENTO GRID */
+        .qn-bento-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 18px;
+        }
+        .qn-bento-card {
+          position: relative;
+          padding: 28px;
           border-radius: 20px;
-          padding: 32px 36px;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          display: flex;
+          flex-direction: column;
+          transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .qn-bento-card:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+        }
+        .qn-bento-wide {
+          grid-column: span 2;
+          background: linear-gradient(135deg, #f8fbff 0%, #eff6ff 100%);
+          border-color: #dbeafe;
+        }
+        .qn-bento-accent {
+          grid-column: span 2;
+          background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+          border-color: #bae6fd;
+        }
+        .qn-bento-dark {
+          background: linear-gradient(145deg, #0b1120 0%, #172554 100%);
+          color: #ffffff;
+          border-color: #1e293b;
+        }
+        .qn-bento-dark p { color: #cbd5e1 !important; }
+        .qn-bento-dark h3 { color: #ffffff !important; }
+        .qn-bento-badge {
+          position: absolute;
+          top: 22px;
+          right: 22px;
+          font-size: 10px;
+          font-weight: 800;
+          letter-spacing: 1px;
+          padding: 4px 10px;
+          border-radius: 999px;
+          background: #ffffff;
+          color: #2563eb;
+          border: 1px solid #dbeafe;
+        }
+        .qn-bento-badge.dark {
+          background: rgba(255,255,255,0.12);
+          color: #93c5fd;
+          border-color: rgba(255,255,255,0.2);
+        }
+        .qn-bento-badge.blue {
+          background: #2563eb;
+          color: #ffffff;
+          border-color: #2563eb;
+        }
+        .qn-bento-icon {
+          width: 48px;
+          height: 48px;
+          border-radius: 14px;
           display: flex;
           align-items: center;
-          justify-content: space-between;
-          gap: 24px;
+          justify-content: center;
+          font-size: 20px;
+          margin-bottom: 16px;
+        }
+        .qn-bento-icon.blue { background: #dbeafe; color: #2563eb; }
+        .qn-bento-icon.dark { background: rgba(255,255,255,0.14); color: #60a5fa; }
+        .qn-bento-icon.amber { background: #fef3c7; color: #d97706; }
+        .qn-bento-icon.emerald { background: #d1fae5; color: #059669; }
+        .qn-bento-card h3 {
+          font-size: 19px;
+          font-weight: 800;
+          color: #0b1120;
+          margin: 0 0 8px;
+        }
+        .qn-bento-card p {
+          font-size: 14px;
+          line-height: 1.65;
+          color: #475569;
+          margin: 0;
+        }
+        .qn-bento-tags {
+          display: flex;
           flex-wrap: wrap;
-          box-shadow: 0 12px 30px rgba(37, 99, 235, 0.08);
+          gap: 8px;
+          margin-top: 18px;
+        }
+        .qn-bento-tags span {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 6px 12px;
+          border-radius: 999px;
+          background: #ffffff;
+          border: 1px solid #dbeafe;
+          font-size: 12px;
+          font-weight: 700;
+          color: #1e293b;
+        }
+        .qn-bento-link {
+          margin-top: auto;
+          padding-top: 16px;
+          font-size: 13.5px;
+          font-weight: 800;
+        }
+        .qn-bento-link.light { color: #60a5fa; }
+
+        /* WORKFLOW */
+        .qn-workflow-section {
+          padding: 76px 0;
+          background: #f7f9fc;
+          border-top: 1px solid #e2e8f0;
+          border-bottom: 1px solid #e2e8f0;
+        }
+        .qn-step-card {
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-radius: 20px;
+          padding: 26px;
+          box-shadow: 0 10px 26px rgba(15, 23, 42, 0.04);
+        }
+        .qn-step-top {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 16px;
+        }
+        .qn-step-num {
+          font-size: 28px;
+          font-weight: 900;
+          color: #dbeafe;
+        }
+        .qn-step-ico {
+          width: 44px;
+          height: 44px;
+          border-radius: 12px;
+          background: #eff6ff;
+          color: #2563eb;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 18px;
+        }
+        .qn-step-card h3 {
+          font-size: 18px;
+          font-weight: 800;
+          color: #0b1120;
+          margin-bottom: 8px;
+        }
+        .qn-step-card p {
+          font-size: 14px;
+          color: #475569;
+          line-height: 1.65;
+          margin: 0;
         }
 
-        .ip-solution-cta-text span {
+        /* INDUSTRIES SHOWCASE */
+        .qn-ind-title {
+          font-size: clamp(1.7rem, 3vw, 2.3rem);
+          font-weight: 900;
+          letter-spacing: -0.8px;
+          color: #0b1120;
+          margin-bottom: 10px;
+        }
+        .qn-ind-sub {
+          color: #475569;
+          font-size: 15px;
+          line-height: 1.65;
+          margin-bottom: 20px;
+        }
+        .qn-ind-tabs {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+        .qn-ind-tab {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 12px 16px;
+          border-radius: 14px;
+          border: 1px solid #e2e8f0;
+          background: #f8fafc;
+          color: #1e293b;
+          font-size: 14px;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          text-align: left;
+        }
+        .qn-ind-tab.active {
+          background: #ffffff;
+          border-color: #2563eb;
+          box-shadow: 0 8px 20px rgba(37, 99, 235, 0.1);
+          color: #2563eb;
+        }
+        .qn-ind-tab-ico {
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 16px;
+          flex-shrink: 0;
+        }
+        .qn-ind-detail-card {
+          padding: 34px;
+          border-radius: 22px;
+          background: linear-gradient(145deg, #f8fafc 0%, #ffffff 100%);
+          border: 1px solid #dbe4f0;
+          box-shadow: 0 18px 45px rgba(15, 23, 42, 0.06);
+        }
+        .qn-ind-badge {
+          display: inline-block;
+          padding: 5px 12px;
+          border-radius: 999px;
+          font-size: 11.5px;
+          font-weight: 800;
+          margin-bottom: 12px;
+        }
+        .qn-ind-detail-card h3 {
+          font-size: 24px;
+          font-weight: 900;
+          color: #0b1120;
+          margin-bottom: 10px;
+        }
+        .qn-ind-detail-card p {
+          font-size: 15px;
+          line-height: 1.7;
+          color: #475569;
+          margin-bottom: 20px;
+        }
+        .qn-ind-chips {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+          margin-bottom: 24px;
+        }
+        .qn-ind-chip {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 8px 14px;
+          border-radius: 10px;
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          font-size: 13px;
+          font-weight: 700;
+          color: #1e293b;
+        }
+        .qn-ind-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 12px;
+        }
+
+        /* BOTTOM CONVERSION BAND */
+        .qn-cta-band {
+          padding: 20px 0 76px;
+          background: #ffffff;
+        }
+        .qn-cta-surface {
+          border-radius: 24px;
+          padding: 42px;
+          background: linear-gradient(135deg, #0b1120 0%, #1d4ed8 100%);
+          color: #ffffff;
+          box-shadow: 0 22px 50px rgba(29, 78, 216, 0.22);
+        }
+        .qn-cta-kicker {
           display: inline-block;
           font-size: 11px;
           font-weight: 800;
           letter-spacing: 1.5px;
-          color: #2563eb;
-          margin-bottom: 6px;
+          color: #93c5fd;
+          margin-bottom: 8px;
         }
-
-        .ip-solution-cta-text h3 {
-          font-size: clamp(1.25rem, 2.2vw, 1.65rem);
-          font-weight: 800;
-          color: #0f172a;
-          margin: 0 0 6px;
+        .qn-cta-surface h2 {
+          font-size: clamp(1.6rem, 3vw, 2.25rem);
+          font-weight: 900;
+          margin-bottom: 8px;
         }
-
-        .ip-solution-cta-text p {
+        .qn-cta-surface p {
           margin: 0;
-          color: #475569;
+          color: #dbeafe;
+          font-size: 15px;
+          line-height: 1.65;
+        }
+        .qn-cta-white {
+          padding: 13px 24px;
+          border-radius: 12px;
+          border: none;
+          background: #ffffff;
+          color: #0b1120;
           font-size: 14px;
+          font-weight: 800;
+          cursor: pointer;
+        }
+        .qn-cta-outline-white {
+          padding: 13px 24px;
+          border-radius: 12px;
+          border: 1px solid rgba(255,255,255,0.45);
+          background: rgba(255,255,255,0.1);
+          color: #ffffff;
+          font-size: 14px;
+          font-weight: 800;
+        }
+        .qn-cta-outline-white:hover {
+          background: rgba(255,255,255,0.2);
+          color: #ffffff;
         }
 
-        .ip-solution-cta-actions {
+        /* FOOTER */
+        .qn-footer {
+          background: #0b1120;
+          color: #cbd5e1;
+          padding-top: 64px;
+        }
+        .qn-footer-brand {
           display: flex;
           align-items: center;
-          gap: 14px;
-          flex-wrap: wrap;
+          gap: 12px;
+          margin-bottom: 14px;
         }
-
-        .ip-cta-demo-btn,
-        .ip-cta-order-btn {
+        .qn-footer-logo {
+          width: 44px;
+          height: 44px;
+          border-radius: 12px;
+          overflow: hidden;
+        }
+        .qn-footer-brand strong {
+          display: block;
+          font-size: 19px;
+          font-weight: 900;
+          color: #ffffff;
+        }
+        .qn-footer-brand strong span { color: #60a5fa; }
+        .qn-footer-brand small { display: block; font-size: 11px; color: #94a3b8; }
+        .qn-footer-desc {
+          font-size: 13.5px;
+          line-height: 1.75;
+          color: #94a3b8;
+          max-width: 340px;
+          margin-bottom: 20px;
+        }
+        .qn-footer-socials {
+          display: flex;
+          gap: 10px;
+        }
+        .qn-f-soc {
+          width: 38px;
+          height: 38px;
+          border-radius: 10px;
           display: inline-flex;
           align-items: center;
           justify-content: center;
+          background: rgba(255,255,255,0.08);
+          border: 1px solid rgba(255,255,255,0.12);
+          color: #ffffff;
+          transition: all 0.2s ease;
+        }
+        .qn-f-soc:hover {
+          color: #ffffff;
+          transform: translateY(-2px);
+        }
+        .qn-f-soc.social-facebook:hover { background: #1877f2; border-color: #1877f2; }
+        .qn-f-soc.social-instagram:hover { background: linear-gradient(135deg, #f59e0b, #e1306c, #833ab4); border-color: #e1306c; }
+        .qn-f-soc.social-youtube:hover { background: #dc2626; border-color: #dc2626; }
+        .qn-f-soc.social-twitter:hover { background: #1e293b; border-color: #475569; }
+        .qn-footer h4 {
+          font-size: 15px;
+          font-weight: 800;
+          color: #ffffff;
+          margin-bottom: 16px;
+        }
+        .qn-footer-list {
+          list-style: none;
+          padding: 0;
+          margin: 0;
+          display: flex;
+          flex-direction: column;
           gap: 10px;
-          padding: 14px 24px;
-          border-radius: 12px;
-          font-weight: 700;
-          font-size: 13px;
-          letter-spacing: 0.5px;
-          cursor: pointer;
-          transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
-          min-height: 48px;
-          text-decoration: none;
         }
-
-        .ip-cta-demo-btn {
-          background: linear-gradient(135deg, #2563eb, #1d4ed8);
-          color: #ffffff;
-          border: none;
-          box-shadow: 0 10px 22px rgba(37, 99, 235, 0.28);
-        }
-
-        .ip-cta-demo-btn:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 14px 28px rgba(37, 99, 235, 0.36);
-        }
-
-        .ip-cta-order-btn {
-          background: #0f172a;
-          color: #ffffff;
-          border: 1px solid #0f172a;
-          box-shadow: 0 10px 22px rgba(15, 23, 42, 0.2);
-        }
-
-        .ip-cta-order-btn:hover {
-          transform: translateY(-2px);
-          background: #1e293b;
-          color: #ffffff;
-          box-shadow: 0 14px 28px rgba(15, 23, 42, 0.28);
-        }
-
-        @media (max-width: 768px) {
-          .ip-solution-cta-box {
-            padding: 22px 18px;
-          }
-          .ip-solution-cta-actions {
-            width: 100%;
-          }
-          .ip-cta-demo-btn,
-          .ip-cta-order-btn {
-            width: 100%;
-          }
-        }
-
-        .ip-marquee {
-          width: 100%;
-
-          overflow: hidden;
-
-          margin-top: 20px;
-
-          mask-image:
-            linear-gradient(
-              90deg,
-              transparent,
-              black 8%,
-              black 92%,
-              transparent
-            );
-        }
-
-        .ip-marquee-track {
-          width: max-content;
-
-          display: flex;
-
-          gap: 15px;
-
-          animation:
-            ipMarquee 32s linear infinite;
-        }
-
-        .ip-marquee:hover
-        .ip-marquee-track {
-          animation-play-state: paused;
-        }
-
-        .ip-partner-card {
-          width: 245px;
-          min-width: 245px;
-
-          height: 78px;
-
-          display: flex;
-          align-items: center;
-
-          gap: 12px;
-
-          padding: 12px 15px;
-
-          border-radius: 15px;
-
-          background: #f8fbff;
-
-          border: 1px solid #e3edf8;
-
-          transition: .3s ease;
-        }
-
-        .ip-partner-card:hover {
-          background: white;
-
-          border-color: #bfdbfe;
-
-          box-shadow:
-            0 12px 30px rgba(30,64,175,.08);
-        }
-
-        .ip-partner-icon {
-          width: 44px;
-          height: 44px;
-
-          display: flex;
-          align-items: center;
-          justify-content: center;
-
-          border: 1px solid;
-
-          border-radius: 12px;
-
-          font-size: 20px;
-        }
-
-        .ip-partner-card strong {
-          display: block;
-
-          color: #0f172a;
-
-          font-size: 11px;
-          font-weight: 900;
-        }
-
-        .ip-partner-card small {
-          display: block;
-
-          margin-top: 4px;
-
-          color: #94a3b8;
-
-          font-size: 7px;
-
-          text-transform: uppercase;
-
-          letter-spacing: .7px;
-        }
-
-        .ip-partner-card > i {
-          width: 6px;
-          height: 6px;
-
-          margin-left: auto;
-
-          border-radius: 50%;
-        }
-
-        @keyframes ipMarquee {
-
-          from {
-            transform: translateX(0);
-          }
-
-          to {
-            transform: translateX(-50%);
-          }
-
-        }
-
-
-        /* =====================================================
-           FOOTER
-        ===================================================== */
-
-        .ip-footer {
-          position: relative;
-
-          overflow: hidden;
-
-          color: white;
-
-          background:
-            radial-gradient(
-              circle at 10% 20%,
-              rgba(37,99,235,.2),
-              transparent 25%
-            ),
-            radial-gradient(
-              circle at 90% 80%,
-              rgba(56,189,248,.12),
-              transparent 25%
-            ),
-            linear-gradient(
-              135deg,
-              #06162d,
-              #071a33,
-              #0b2545
-            );
-        }
-
-        .ip-footer-glow {
-          position: absolute;
-
-          border-radius: 50%;
-
-          filter: blur(90px);
-
-          pointer-events: none;
-        }
-
-        .ip-footer-glow.one {
-          width: 250px;
-          height: 250px;
-
-          left: -120px;
-          top: 100px;
-
-          background: #2563eb;
-
-          opacity: .15;
-        }
-
-        .ip-footer-glow.two {
-          width: 250px;
-          height: 250px;
-
-          right: -100px;
-          bottom: 0;
-
-          background: #38bdf8;
-
-          opacity: .1;
-        }
-
-        .ip-footer-main {
-          padding: 80px 0 55px;
-        }
-
-        .ip-footer-brand {
-          display: flex;
-
-          align-items: center;
-
-          gap: 11px;
-        }
-
-        .ip-footer-logo {
-          width: 43px;
-          height: 43px;
-
-          display: flex;
-          align-items: center;
-          justify-content: center;
-
-          border-radius: 12px;
+        .qn-footer-list a,
+        .qn-footer-link-btn {
+          color: #cbd5e1;
+          font-size: 13.5px;
+          transition: color 0.2s ease;
           background: transparent;
-
-          box-shadow:
-            0 8px 20px rgba(37,99,235,.25);
+          border: none;
+          padding: 0;
+          text-align: left;
+          cursor: pointer;
         }
-
-        .ip-footer-brand strong {
-          display: block;
-
-          font-size: 16px;
-
-          letter-spacing: 1px;
-        }
-
-        .ip-footer-brand strong span {
-          color: #60a5fa;
-        }
-
-        .ip-footer-brand small {
-          display: block;
-
-          margin-top: 3px;
-
-          color: #7891ac;
-
-          font-size: 8px;
-        }
-
-        .ip-footer-main > .container p,
-        .ip-footer-main p {
-          color: #8199b2;
-
-          font-size: 11px;
-
-          line-height: 1.8;
-        }
-
-        .ip-footer-brand + p {
-          max-width: 350px;
-
-          margin-top: 18px;
-        }
-
-        .ip-footer-main h4 {
-          margin: 0 0 18px;
-
-          color: white;
-
-          font-size: 12px;
-
-          font-weight: 900;
-        }
-
-        .ip-footer-main a {
-          display: block;
-
-          width: max-content;
-
-          margin-bottom: 11px;
-
-          color: #8199b2;
-
-          font-size: 10px;
-
-          transition: .2s ease;
-        }
-
-        .ip-footer-main a:hover {
-          color: #60a5fa;
-
-          transform: translateX(3px);
-        }
-
-        .ip-footer-social {
+        .qn-footer-list a:hover,
+        .qn-footer-link-btn:hover { color: #60a5fa; }
+        .qn-footer-contacts {
           display: flex;
-
-          gap: 7px;
-
-          margin-top: 20px;
+          flex-direction: column;
+          gap: 10px;
         }
-
-        .ip-footer-social a {
-          width: 31px;
-          height: 31px;
-
+        .qn-contact-card {
           display: flex;
           align-items: center;
+          gap: 12px;
+          padding: 10px 12px;
+          border-radius: 12px;
+          background: rgba(255,255,255,0.05);
+          border: 1px solid rgba(255,255,255,0.09);
+          color: #f8fafc;
+          transition: border-color 0.2s ease, background 0.2s ease;
+        }
+        .qn-contact-card:not(.static):hover {
+          background: rgba(37,99,235,0.16);
+          border-color: rgba(96,165,250,0.45);
+          color: #ffffff;
+        }
+        .qn-cc-ico {
+          width: 34px;
+          height: 34px;
+          border-radius: 9px;
+          background: rgba(37, 99, 235, 0.22);
+          color: #60a5fa;
+          display: inline-flex;
+          align-items: center;
           justify-content: center;
-
-          margin: 0;
-
-          border-radius: 8px;
-
-          color: white;
-
-          background:
-            rgba(255,255,255,.06);
-
-          border:
-            1px solid rgba(255,255,255,.08);
-
-          font-size: 10px;
+          flex-shrink: 0;
         }
-
-        .ip-footer-social a:hover {
-          color: white;
-
-          background: #2563eb;
-
-          transform: translateY(-3px);
+        .qn-contact-card small {
+          display: block;
+          font-size: 10.5px;
+          color: #94a3b8;
         }
-
-        .ip-contact > div {
+        .qn-contact-card strong {
+          display: block;
+          font-size: 13px;
+          font-weight: 700;
+          word-break: break-word;
+        }
+        .qn-footer-bottom {
+          border-top: 1px solid rgba(255,255,255,0.09);
+          padding: 18px 0;
           display: flex;
-
-          gap: 9px;
-
-          margin-bottom: 13px;
-        }
-
-        .ip-contact span {
-          width: 20px;
-        }
-
-        .ip-contact p {
-          margin: 0;
-
-          font-size: 10px;
-        }
-
-        .ip-footer-bottom {
-          display: flex;
-
           justify-content: space-between;
-
-          gap: 20px;
-
-          padding: 17px 0;
-
-          border-top:
-            1px solid rgba(255,255,255,.07);
-
-          color: #536d88;
-
-          font-size: 9px;
+          flex-wrap: wrap;
+          gap: 10px;
+          font-size: 12.5px;
+          color: #94a3b8;
         }
 
-
-        /* =====================================================
-           RESPONSIVE
-        ===================================================== */
-
+        /* ALL-DEVICE RESPONSIVE RULES */
         @media (max-width: 991px) {
-
-          .ip-admin {
-            display: none;
+          .qn-bento-grid {
+            grid-template-columns: 1fr 1fr;
           }
-
-          .ip-hero {
-            min-height: auto;
+          .qn-bento-wide,
+          .qn-bento-accent {
+            grid-column: span 2;
           }
-
-          .ip-hero .container {
-            padding-top: 65px;
-            padding-bottom: 80px;
-          }
-
-          .ip-dashboard-wrap {
-            margin: 15px auto 0;
-          }
-
-          .ip-about {
-            padding: 80px 0;
-          }
-
-          .ip-about-visual {
-            max-width: 600px;
-            margin: 0 auto;
-          }
-
-          .ip-business-card {
-            padding: 40px;
-          }
-
-          .ip-report-grid {
-            grid-template-columns: 1fr;
-          }
-
+          .qn-hero { padding: 36px 0 56px; }
+          .qn-section,
+          .qn-workflow-section { padding: 56px 0; }
         }
-
 
         @media (max-width: 767px) {
-
-          .desktop-only {
-            display: none;
+          .qn-navbar { height: 62px; }
+          .qn-brand-sub { display: none; }
+          .qn-solution-strip {
+            padding: 18px;
           }
-
-          .mobile-only {
-            display: inline;
-          }
-
-          .ip-top-right > span:not(.ip-top-divider) {
-            display: none;
-          }
-
-          .ip-topbar-inner {
-            height: 34px;
-          }
-
-          .ip-header-main {
-            height: 72px;
-          }
-
-          .ip-brand-icon {
-            width: 43px;
-            height: 43px;
-            font-size: 20px;
-          }
-
-          .ip-brand-name {
-            font-size: 16px;
-          }
-
-          .ip-brand-tagline {
-            font-size: 7px;
-          }
-
-          .ip-navbar {
-            height: 48px;
-          }
-
-          .ip-nav {
-            gap: 21px;
-          }
-
-          .ip-nav a {
-            font-size: 10px;
-          }
-
-          .ip-login {
-            padding: 7px 12px;
-            font-size: 9px;
-          }
-
-          .ip-hero-title {
-            font-size: 43px;
-            letter-spacing: -2px;
-          }
-
-          .ip-hero-description {
-            font-size: 12px;
-          }
-
-          .ip-dashboard-wrap {
-            padding-left: 0;
-            padding-right: 0;
-          }
-
-          .ip-floating-card.sales {
-            left: -5px;
-          }
-
-          .ip-floating-card.warehouse {
-            right: -5px;
-          }
-
-          .ip-stats,
-          .ip-features,
-          .ip-report-section,
-          .ip-partners {
-            padding: 70px 0;
-          }
-
-          .ip-about {
-            padding: 70px 0;
-          }
-
-          .ip-business {
-            padding: 70px 0;
-          }
-
-          .ip-business-card {
-            padding: 30px 22px;
-          }
-
-          .ip-business-card h2 {
-            font-size: 31px;
-          }
-
-          .ip-business-metrics {
-            margin-top: 15px;
-          }
-
-          .ip-visual-main {
-            height: 360px;
-          }
-
-          .ip-footer-main {
-            padding: 65px 0 45px;
-          }
-
-          .ip-footer-bottom {
-            flex-direction: column;
-          }
-
-        }
-
-
-        @media (max-width: 480px) {
-
-          .ip-topbar {
-            font-size: 8px;
-          }
-
-          .ip-top-right {
-            gap: 6px;
-          }
-
-          .ip-brand-tagline {
-            display: none;
-          }
-
-          .ip-hero .container {
-            padding-top: 50px;
-          }
-
-          .ip-hero-title {
-            font-size: 38px;
-          }
-
-          .ip-hero-buttons {
-            flex-direction: column;
-          }
-
-          .ip-primary-btn,
-          .ip-secondary-btn {
-            justify-content: center;
+          .qn-solution-buttons {
             width: 100%;
           }
-
-          .ip-dashboard-card {
-            padding: 15px;
+          .qn-action-demo,
+          .qn-action-order {
+            width: 100%;
           }
-
-          .ip-dashboard-bottom {
+          .qn-bento-grid {
             grid-template-columns: 1fr;
           }
-
-          .ip-floating-card {
-            transform: scale(.86);
+          .qn-bento-wide,
+          .qn-bento-accent {
+            grid-column: span 1;
           }
-
-          .ip-floating-card.sales {
-            left: -20px;
+          .qn-hero-proof-grid {
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
           }
-
-          .ip-floating-card.warehouse {
-            right: -20px;
+          .qn-hero-proof-grid strong { font-size: 17px; }
+          .qn-ind-detail-card { padding: 22px; }
+          .qn-cta-surface { padding: 26px 20px; }
+          .qn-footer-bottom {
+            flex-direction: column;
+            text-align: center;
           }
-
-          .ip-feature-card {
-            padding: 22px;
-          }
-
-          .ip-business-metrics {
-            grid-template-columns: 1fr;
-          }
-
-          .ip-visual-card {
-            min-width: 205px;
-          }
-
-          .ip-visual-main {
-            height: 320px;
-          }
-
         }
 
+        @media (max-width: 480px) {
+          .qn-utility-link span { font-size: 11px; }
+          .qn-hero-cta-row { flex-direction: column; }
+          .qn-hero-btn-dark,
+          .qn-hero-btn-light {
+            width: 100%;
+            justify-content: center;
+          }
+          .qn-hero-proof-grid {
+            grid-template-columns: 1fr;
+          }
+          .qn-stock-cards,
+          .qn-report-summary {
+            grid-template-columns: 1fr;
+          }
+          .qn-console-chrome {
+            padding: 10px 12px;
+          }
+          .qn-chrome-tab {
+            padding: 5px 9px;
+            font-size: 11px;
+          }
+        }
       `}</style>
     </>
   );
