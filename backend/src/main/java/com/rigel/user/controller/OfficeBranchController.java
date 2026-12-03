@@ -102,12 +102,15 @@ public class OfficeBranchController {
 				officeBranchDto.setLogo(null);
 				data.put("branch", existingBranch);
 			} else {
-				User user=userService.findUserById(officeBranchDto.getOwnerId());
 				List<OfficeBranch> existingBranchList = rolesManagementService.searchOfficeBranch(SearchCriteria.builder().userId(officeBranchDto.getOwnerId()).build());
-				if((existingBranchList.size()+1) > user.getBranchCount()) {
-					throw new TaskTitleException("You have reached the maximum number of branches allowed by your subscription plan.");
-				}
-				int maxNo = existingBranchList == null ? 0 : existingBranchList.stream().mapToInt(b -> Integer.parseInt(b.getBranchCode().substring(6))).max().orElse(0);
+				int maxNo = existingBranchList == null ? 0 : existingBranchList.stream().mapToInt(b -> {
+					try {
+						String code = b.getBranchCode();
+						return (code != null && code.length() > 6) ? Integer.parseInt(code.substring(6)) : 0;
+					} catch (Exception ex) {
+						return 0;
+					}
+				}).max().orElse(0);
 				OfficeBranch officeBranch = objectMapper.convertValue(officeBranchDto,OfficeBranch.class);
 				officeBranch.setId(null);
 				officeBranch.setBranchCode("BRT"+String.format("%03d",officeBranch.getOwnerId())+String.format("%02d", maxNo+1));

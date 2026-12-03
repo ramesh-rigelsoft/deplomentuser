@@ -16,4 +16,7 @@ public interface IDemoRequestService {
 
     DemoRequest updateDemoStatus(Long id, String status, String remarks,
                                  String adminUsername, HttpServletRequest request);
+
+    DemoRequest updateDemoStatus(Long id, String status, String remarks, String preferredDate,
+                                 String preferredTime, String adminUsername, HttpServletRequest request);
 }

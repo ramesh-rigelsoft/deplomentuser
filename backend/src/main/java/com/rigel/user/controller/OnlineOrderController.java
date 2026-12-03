@@ -260,8 +260,11 @@ public class OnlineOrderController {
         String adminUser = authenticateSuperAdmin(request);
         String status = body != null ? body.get("status") : null;
         String remarks = body != null ? body.get("remarks") : null;
+        String preferredDate = body != null ? body.get("preferredDate") : null;
+        String preferredTime = body != null ? body.get("preferredTime") : null;
 
-        DemoRequest updated = demoRequestService.updateDemoStatus(id, status, remarks, adminUser, request);
+        DemoRequest updated = demoRequestService.updateDemoStatus(
+                id, status, remarks, preferredDate, preferredTime, adminUser, request);
         Map<String, Object> response = new HashMap<>();
         response.put("status", "OK");
         response.put("code", 200);

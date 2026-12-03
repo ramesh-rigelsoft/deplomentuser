@@ -166,6 +166,29 @@ public class OnlineOrderFlowTest {
         Map<String, Object> dupRes = demoRequestService.submitDemoRequest(dto);
         assertEquals(true, dupRes.get("duplicate"));
         assertEquals(saved.getRequestNumber(), dupRes.get("requestNumber"));
+
+        // Scheduled status update sends detailed email
+        DemoRequest fullSaved = DemoRequest.builder()
+                .id(10L).requestNumber(res.get("requestNumber").toString())
+                .name("Amit Verma").companyName("Verma Electronics").mobile("9876543210")
+                .email("amit@example.com").address("123 Main Market").city("Patna").state("Bihar")
+                .demoMode("Offline").status("NEW").build();
+        when(demoRequestDao.findById(10L)).thenReturn(fullSaved);
+        DemoRequest scheduled = demoRequestService.updateDemoStatus(
+                10L, "SCHEDULED", "Meet link: https://meet.example.com/demo", "2026-12-10", "11:00 AM - 12:00 PM", "superadmin", null);
+        assertEquals("SCHEDULED", scheduled.getStatus());
+        assertEquals("2026-12-10", scheduled.getPreferredDate());
+        assertEquals("11:00 AM - 12:00 PM", scheduled.getPreferredTime());
+        verify(emailService).wrapBrandedEmail(
+                eq("QunicApp Demo SCHEDULED"),
+                eq("Demo Schedule Confirmed (Offline)"),
+                org.mockito.ArgumentMatchers.contains("Meet link: https://meet.example.com/demo")
+        );
+        verify(emailService).sendGenericHtmlEmailAsync(
+                eq("amit@example.com"),
+                org.mockito.ArgumentMatchers.contains("Demo Scheduled:"),
+                any()
+        );
     }
 
     @Test

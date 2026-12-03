@@ -97,10 +97,10 @@ public class DemoRequestServiceImpl implements IDemoRequestService {
             throw new TaskTitleException("Please enter a valid email address.");
         }
 
-        // Prevent accidental duplicate demo request within last 5 minutes for same mobile & mode
+        // Prevent accidental duplicate demo request within last 5 minutes for same mobile, mode & email
         DemoRequest recentDuplicate = demoRequestDao.findRecentDuplicate(
                 mobile, demoMode, LocalDateTime.now().minusMinutes(5));
-        if (recentDuplicate != null) {
+        if (recentDuplicate != null && safeTrim(recentDuplicate.getEmail()).equalsIgnoreCase(email)) {
             logger.info("Duplicate demo request detected for mobile={}, returning existing requestNumber={}",
                     mobile, recentDuplicate.getRequestNumber());
             return buildResponse(recentDuplicate, true);
@@ -180,6 +180,13 @@ public class DemoRequestServiceImpl implements IDemoRequestService {
     @Transactional
     public DemoRequest updateDemoStatus(Long id, String status, String remarks,
                                         String adminUsername, HttpServletRequest request) {
+        return updateDemoStatus(id, status, remarks, null, null, adminUsername, request);
+    }
+
+    @Override
+    @Transactional
+    public DemoRequest updateDemoStatus(Long id, String status, String remarks, String preferredDate,
+                                        String preferredTime, String adminUsername, HttpServletRequest request) {
         DemoRequest entity = demoRequestDao.findById(id);
         if (entity == null) {
             throw new TaskTitleNotFound("Demo request not found.");
@@ -190,9 +197,16 @@ public class DemoRequestServiceImpl implements IDemoRequestService {
             throw new TaskTitleException("Invalid demo status: " + targetStatus);
         }
 
+        String previousStatus = safeTrim(entity.getStatus()).toUpperCase();
         entity.setStatus(targetStatus);
         if (remarks != null) {
             entity.setRemarks(safeTrim(remarks));
+        }
+        if (preferredDate != null && !safeTrim(preferredDate).isEmpty()) {
+            entity.setPreferredDate(safeTrim(preferredDate));
+        }
+        if (preferredTime != null && !safeTrim(preferredTime).isEmpty()) {
+            entity.setPreferredTime(safeTrim(preferredTime));
         }
         entity.setUpdatedBy(adminUsername);
         entity = demoRequestDao.save(entity);
@@ -203,13 +217,84 @@ public class DemoRequestServiceImpl implements IDemoRequestService {
                     .action("UPDATE_DEMO_REQUEST_STATUS")
                     .entityType("DEMO_REQUEST")
                     .entityId(String.valueOf(entity.getId()))
-                    .details("Demo " + entity.getRequestNumber() + " status changed to " + targetStatus)
+                    .details("Demo " + entity.getRequestNumber() + " status changed from " + previousStatus
+                            + " to " + targetStatus
+                            + (safeTrim(entity.getPreferredDate()).isEmpty() ? "" : " (Schedule: " + entity.getPreferredDate() + " " + safeTrim(entity.getPreferredTime()) + ")"))
                     .ipAddress(request != null ? request.getRemoteAddr() : "UNKNOWN")
                     .createdAt(LocalDateTime.now())
                     .build());
         } catch (Exception ignored) {}
 
+        if ("SCHEDULED".equals(targetStatus) || !targetStatus.equals(previousStatus)) {
+            sendDemoStatusUpdateEmail(entity, targetStatus);
+        }
+
         return entity;
+    }
+
+    private void sendDemoStatusUpdateEmail(DemoRequest entity, String targetStatus) {
+        try {
+            String customerEmail = safeTrim(entity.getEmail());
+            if (customerEmail.isEmpty() || emailService == null) {
+                return;
+            }
+            String modeDisplay = !safeTrim(entity.getDemoMode()).isEmpty() ? entity.getDemoMode() : "Online";
+            String addressDisplay = String.join(", ",
+                    Arrays.asList(safeTrim(entity.getAddress()), safeTrim(entity.getCity()), safeTrim(entity.getState()))
+                            .stream().filter(s -> !s.isEmpty()).toList());
+            String scheduleStr = (safeTrim(entity.getPreferredDate()) + " " + safeTrim(entity.getPreferredTime())).trim();
+
+            String introText;
+            String subject;
+            String subtitle;
+            String boxColor;
+            if ("SCHEDULED".equals(targetStatus)) {
+                subject = "Demo Scheduled: " + entity.getRequestNumber() + " | QunicApp";
+                subtitle = "Demo Schedule Confirmed (" + escapeHtml(modeDisplay) + ")";
+                introText = "Great news! Your QunicApp free demo has been <b>scheduled</b>. Here are your complete demo details:";
+                boxColor = "#2563eb";
+            } else if ("COMPLETED".equals(targetStatus)) {
+                subject = "Demo Completed: " + entity.getRequestNumber() + " | QunicApp";
+                subtitle = "Thank you for attending our demo";
+                introText = "Your QunicApp demo session has been marked as <b>Completed</b>. Summary of your request:";
+                boxColor = "#16a34a";
+            } else if ("CANCELLED".equals(targetStatus)) {
+                subject = "Demo Request Cancelled: " + entity.getRequestNumber() + " | QunicApp";
+                subtitle = "Demo Request Status Update";
+                introText = "Your QunicApp demo request has been marked as <b>Cancelled</b>. Request details:";
+                boxColor = "#dc2626";
+            } else {
+                subject = "Demo Request Update (" + targetStatus + "): " + entity.getRequestNumber() + " | QunicApp";
+                subtitle = "Demo Request Status Update";
+                introText = "Your QunicApp demo request status has been updated to <b>" + escapeHtml(targetStatus) + "</b>. Details:";
+                boxColor = "#0284c7";
+            }
+
+            String html = "<p>Hello <b>" + escapeHtml(entity.getName()) + "</b>,</p>"
+                    + "<p>" + introText + "</p>"
+                    + "<div style='background:#f8fafc;padding:14px 16px;border-radius:8px;border-left:4px solid " + boxColor + ";line-height:1.7;'>"
+                    + "<b>Demo Request ID:</b> " + escapeHtml(entity.getRequestNumber()) + "<br/>"
+                    + "<b>Status:</b> " + escapeHtml(targetStatus) + "<br/>"
+                    + "<b>Demo Mode:</b> " + escapeHtml(modeDisplay) + "<br/>"
+                    + (scheduleStr.isEmpty() ? "" : "<b>Scheduled Date & Time:</b> " + escapeHtml(scheduleStr) + "<br/>")
+                    + (safeTrim(entity.getCompanyName()).isEmpty() ? "" : "<b>Company / Shop:</b> " + escapeHtml(entity.getCompanyName()) + "<br/>")
+                    + "<b>Mobile / WhatsApp:</b> " + escapeHtml(entity.getMobile())
+                    + (safeTrim(entity.getWhatsapp()).isEmpty() || safeTrim(entity.getWhatsapp()).equals(safeTrim(entity.getMobile()))
+                        ? "" : " / " + escapeHtml(entity.getWhatsapp())) + "<br/>"
+                    + (addressDisplay.isEmpty() ? "" : "<b>Address:</b> " + escapeHtml(addressDisplay) + "<br/>")
+                    + (safeTrim(entity.getMessage()).isEmpty() ? "" : "<b>Your Requirement:</b> " + escapeHtml(entity.getMessage()) + "<br/>")
+                    + (safeTrim(entity.getRemarks()).isEmpty() ? "" : "<b>Schedule / Meeting Notes:</b> " + escapeHtml(entity.getRemarks()) + "<br/>")
+                    + "</div>"
+                    + "<p style='margin-top:14px;'>For any assistance or rescheduling, reach out to our team anytime.</p>";
+
+            emailService.sendGenericHtmlEmailAsync(
+                    customerEmail,
+                    subject,
+                    emailService.wrapBrandedEmail("QunicApp Demo " + targetStatus, subtitle, html)
+            );
+        } catch (Exception e) {
+            logger.warn("Failed to queue demo status update email for {}: {}", entity.getRequestNumber(), e.getMessage());
+        }
     }
 
     private void sendDemoNotifications(DemoRequest entity) {

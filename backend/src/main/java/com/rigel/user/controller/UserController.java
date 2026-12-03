@@ -328,6 +328,14 @@ public class UserController {
 		}
 	}
 	
+	private boolean isSuperAdminRole(User user) {
+		if (user == null || user.getRole() == null) {
+			return false;
+		}
+		String r = user.getRole().trim().toUpperCase();
+		return "SUPER_ADMIN".equals(r) || "SUPERADMIN".equals(r);
+	}
+
 	@RequestMapping(value = "adminLogin", method = RequestMethod.POST)
 	public ResponseEntity<Map<String, Object>> adminLogin(@RequestBody(required = true) @Valid LoginRequest login,
 			HttpServletRequest request) {
@@ -342,6 +350,8 @@ public class UserController {
 		}
 		if (user == null) {
 			throw new TaskTitleNotFound("Email id not existing with us.");
+		} else if (isSuperAdminRole(user)) {
+			throw new TaskTitleException("Super Admin account cannot login from this endpoint.");
 		} else if (!(User.PASSWORD_ENCODER.matches(login.getPassword(), user.getPassword()))) {
 			throw new TaskTitleException("Wrong password");
 		} else {
@@ -425,6 +435,8 @@ public class UserController {
 		}
 		if (user == null) {
 			throw new TaskTitleNotFound("Email id not existing with us.");
+		} else if (isSuperAdminRole(user)) {
+			throw new TaskTitleException("Super Admin account cannot login from this endpoint.");
 		} else if (!(User.PASSWORD_ENCODER.matches(login.getPassword(), user.getPassword()))) {
 			throw new TaskTitleException("Wrong password");
 		} else {

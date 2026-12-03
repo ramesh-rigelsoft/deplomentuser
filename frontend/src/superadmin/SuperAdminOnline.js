@@ -87,6 +87,8 @@ const SuperAdminOnline = () => {
   const [selectedDemo, setSelectedDemo] = useState(null);
   const [demoNextStatus, setDemoNextStatus] = useState("");
   const [demoRemarks, setDemoRemarks] = useState("");
+  const [demoScheduleDate, setDemoScheduleDate] = useState("");
+  const [demoScheduleTime, setDemoScheduleTime] = useState("");
   const [updatingDemo, setUpdatingDemo] = useState(false);
 
   useEffect(() => {
@@ -256,11 +258,18 @@ const SuperAdminOnline = () => {
     if (!selectedDemo?.id || !demoNextStatus) return;
     setUpdatingDemo(true);
     try {
-      const res = await superadminRootApi.put(`/demo-requests/${selectedDemo.id}/status`, {
+      const payload = {
         status: demoNextStatus,
         remarks: demoRemarks,
-      });
-      toast.success(res?.data?.message || "Demo status updated.");
+      };
+      if (demoScheduleDate) payload.preferredDate = demoScheduleDate;
+      if (demoScheduleTime) payload.preferredTime = demoScheduleTime;
+      const res = await superadminRootApi.put(`/demo-requests/${selectedDemo.id}/status`, payload);
+      toast.success(
+        demoNextStatus === "SCHEDULED" && selectedDemo.email
+          ? `Demo scheduled & confirmation email queued for ${selectedDemo.email}`
+          : res?.data?.message || "Demo status updated."
+      );
       setSelectedDemo(null);
       fetchDemos();
       fetchDashboardStats();
@@ -820,6 +829,8 @@ const SuperAdminOnline = () => {
                                 setSelectedDemo(d);
                                 setDemoNextStatus(d.status);
                                 setDemoRemarks(d.remarks || "");
+                                setDemoScheduleDate(d.preferredDate || "");
+                                setDemoScheduleTime(d.preferredTime || "");
                               }}
                             >
                               Manage
@@ -1155,13 +1166,46 @@ const SuperAdminOnline = () => {
                 <option key={s} value={s}>{s}</option>
               ))}
             </select>
-            <label className="form-label small fw-bold mb-1">Remarks</label>
+
+            {demoNextStatus === "SCHEDULED" && (
+              <div className="row g-2 mb-2">
+                <div className="col-6">
+                  <label className="form-label small fw-bold mb-1">Scheduled Date</label>
+                  <input
+                    type="date"
+                    className="form-control form-control-sm"
+                    value={demoScheduleDate}
+                    onChange={(e) => setDemoScheduleDate(e.target.value)}
+                  />
+                </div>
+                <div className="col-6">
+                  <label className="form-label small fw-bold mb-1">Scheduled Time Slot</label>
+                  <input
+                    type="text"
+                    className="form-control form-control-sm"
+                    value={demoScheduleTime}
+                    onChange={(e) => setDemoScheduleTime(e.target.value)}
+                    placeholder="e.g. 11:00 AM - 12:00 PM"
+                  />
+                </div>
+                {selectedDemo.email && (
+                  <div className="col-12">
+                    <div className="small text-primary bg-light border rounded-2 px-2 py-1">
+                      <i className="fa fa-envelope me-1" />
+                      Schedule details email will be sent to <strong>{selectedDemo.email}</strong>.
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <label className="form-label small fw-bold mb-1">Remarks / Schedule Notes</label>
             <textarea
               className="form-control form-control-sm mb-3"
               rows={2}
               value={demoRemarks}
               onChange={(e) => setDemoRemarks(e.target.value)}
-              placeholder="Call notes or demo schedule confirmation..."
+              placeholder="Meeting link, specialist name, or demo schedule confirmation..."
             />
             <div className="d-flex justify-content-end gap-2">
               <button className="btn btn-light border btn-sm" onClick={() => setSelectedDemo(null)}>

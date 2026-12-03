@@ -242,11 +242,17 @@ const DemoBookingModal = ({ open, onClose, asPage = false }) => {
                 {submittedResult.requestNumber}
               </strong>
             </div>
-            <p className="text-muted small mt-2 mb-4">
+            <p className="text-muted small mt-2 mb-3">
               Demo Mode: <strong>{submittedResult.demoMode || "Online"}</strong>. Our team will contact you on{" "}
               <strong>{submittedResult.mobile}</strong>
               {submittedResult.preferredDate ? ` for your demo on ${submittedResult.preferredDate}` : ""}.
             </p>
+            {submittedResult.email && (
+              <p className="small text-success mb-4">
+                <i className="fa fa-envelope me-1" />
+                Confirmation email sent to <strong>{submittedResult.email}</strong> (please also check Spam/Promotions if not in Inbox).
+              </p>
+            )}
             <div className="d-flex justify-content-center gap-2 flex-wrap">
               <button type="button" className="btn btn-outline-primary btn-sm px-3" onClick={handleResetNew}>
                 Book Another Demo

@@ -9,7 +9,6 @@ import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "../i18n";
 import axios from "axios";
 import { BASE_URL } from "../redux/config";
-import superadminApi from "../superadmin/superadminApi";
 
 
 const HomePage = () => {
@@ -20,35 +19,14 @@ const HomePage = () => {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const loginAsSuperAdmin = async (trimmedUser, pwd) => {
-    const saRes = await superadminApi.post("/auth/login", {
-      username: trimmedUser,
-      password: pwd,
-    });
-    const saData = saRes?.data?.data;
-    if (saData && saData.token) {
-      Cookies.set("superadmin_token", saData.token, { expires: 1 });
-      localStorage.setItem("superadmin_token", saData.token);
-      localStorage.setItem("superadmin_user", JSON.stringify(saData));
-      success("Welcome, Super Admin!");
-      navigateTo("/superadmin/dashboard");
-      return true;
-    }
-    return false;
-  };
-
   const loginAccount = async () => {
     try {
       setLoading(true);
       const trimmedUser = username.trim();
       const lowerUser = trimmedUser.toLowerCase();
 
-      // Route SuperAdmin credentials directly to SuperAdmin Portal instead of Owner Dashboard
       if (lowerUser === "superadmin" || lowerUser === "superadmin@rigelsoft.com") {
-        const ok = await loginAsSuperAdmin(trimmedUser, password);
-        if (!ok) {
-          fail("Super Admin login failed.");
-        }
+        fail("Super Admin account cannot login from this page.");
         return;
       }
 
@@ -56,8 +34,8 @@ const HomePage = () => {
       const data = res?.payload?.data;
 
       if (data?.user?.role && ["SUPER_ADMIN", "SUPERADMIN"].includes(String(data.user.role).toUpperCase())) {
-        const ok = await loginAsSuperAdmin(trimmedUser, password);
-        if (ok) return;
+        fail("Super Admin account cannot login from this page.");
+        return;
       }
 
       if (!data || !data.access_token) {
@@ -208,15 +186,10 @@ const HomePage = () => {
                   {loading ? "Signing in..." : "Sign In"}
                 </button>
 
-                <p className="text-center mt-3 mb-2">
+                <p className="text-center mt-3 mb-0">
                   New here?{" "}
                   <Link to="/signup" style={{ color: "#fff", textDecoration: "underline" }}>
                     Create Account
-                  </Link>
-                </p>
-                <p className="text-center mb-0 small">
-                  <Link to="/superadmin/login" style={{ color: "#93c5fd", textDecoration: "underline" }}>
-                    Super Admin Portal Login →
                   </Link>
                 </p>
               </form>
