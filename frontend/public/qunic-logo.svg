@@ -1,0 +1,24 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="qunic-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="45%" stop-color="#2563eb" />
+      <stop offset="100%" stop-color="#0b2545" />
+    </linearGradient>
+    <linearGradient id="qunic-ring" x1="16" y1="14" x2="46" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#dbeafe" />
+    </linearGradient>
+    <linearGradient id="qunic-tail" x1="37" y1="37" x2="49" y2="49" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7dd3fc" />
+      <stop offset="100%" stop-color="#38bdf8" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#qunic-bg)" />
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" />
+  <circle cx="30.5" cy="30.5" r="15.5" stroke="url(#qunic-ring)" stroke-width="5.2" />
+  <path d="M39.5 39.5L48.5 48.5" stroke="url(#qunic-tail)" stroke-width="5.4" stroke-linecap="round" />
+  <path d="M30.5 21.5L38 25.7L30.5 29.9L23 25.7L30.5 21.5Z" fill="#ffffff" />
+  <path d="M23 25.7L30.5 29.9V38.3L23 34.1V25.7Z" fill="#bfdbfe" />
+  <path d="M38 25.7L30.5 29.9V38.3L38 34.1V25.7Z" fill="#38bdf8" />
+</svg>

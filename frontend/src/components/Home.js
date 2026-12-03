@@ -1,13 +1,14 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import QunicLogo from "./QunicLogo";
 
 /* =========================================================
-   INVENTORYPRO — PROFESSIONAL HOME PAGE
+   QUNIC APP — PROFESSIONAL HOME PAGE
    Single File: Home.jsx
 ========================================================= */
 
 const inventoryData = {
-  companyName: "InventoryPro",
+  companyName: "Qunic App",
   tagline: "Smart Inventory Management System",
   totalProducts: "2,845",
   totalStock: "18,420",
@@ -125,7 +126,7 @@ const Home = () => {
                 </span>
 
                 <span className="mobile-only">
-                  INVENTORYPRO
+                  QUNIC APP
                 </span>
               </div>
 
@@ -161,12 +162,12 @@ const Home = () => {
               <div className="ip-brand">
 
                 <div className="ip-brand-icon">
-                  📦
+                  <QunicLogo size="100%" />
                 </div>
 
                 <div>
                   <div className="ip-brand-name">
-                    ElecroBiz<span>App</span>
+                    Qunic<span>App</span>
                   </div>
 
                   <div className="ip-brand-tagline">
@@ -514,7 +515,7 @@ const Home = () => {
 
                 <div className="ip-section-heading">
 
-                  <span>ABOUT INVENTORYPRO</span>
+                  <span>ABOUT QUNIC APP</span>
 
                   <h2>
                     Everything you need
@@ -523,7 +524,7 @@ const Home = () => {
                   </h2>
 
                   <p>
-                    InventoryPro brings your complete inventory
+                    Qunic App brings your complete inventory
                     operation together into one easy-to-use
                     business platform.
                   </p>
@@ -595,7 +596,7 @@ const Home = () => {
 
                     <div className="ip-visual-content">
 
-                      <span>INVENTORYPRO</span>
+                      <span>QUNIC APP</span>
 
                       <strong>
                         Smarter inventory.
@@ -732,7 +733,7 @@ const Home = () => {
 
                   <p>
                     From product management to sales reports,
-                    InventoryPro helps you run your inventory
+                    Qunic App helps you run your inventory
                     operation with clarity and confidence.
                   </p>
 
@@ -1071,12 +1072,12 @@ const Home = () => {
                   <div className="ip-footer-brand">
 
                     <div className="ip-footer-logo">
-                      📦
+                      <QunicLogo size="100%" />
                     </div>
 
                     <div>
                       <strong>
-                        INVENTORY<span>PRO</span>
+                        QUNIC<span> APP</span>
                       </strong>
 
                       <small>
@@ -1179,7 +1180,7 @@ const Home = () => {
                     <div>
                       <span>✉</span>
                       <p>
-                        support@inventorypro.com
+                        support@qunicapp.com
                       </p>
                     </div>
 
@@ -1195,7 +1196,7 @@ const Home = () => {
             <div className="ip-footer-bottom">
 
               <span>
-                © {new Date().getFullYear()} InventoryPro.
+                © {new Date().getFullYear()} Qunic App.
                 All rights reserved.
               </span>
 
@@ -1359,19 +1360,9 @@ const Home = () => {
           align-items: center;
           justify-content: center;
           border-radius: 14px;
-
-          background:
-            linear-gradient(
-              135deg,
-              #3b82f6,
-              #1d4ed8,
-              #0b2545
-            );
-
+          background: transparent;
           box-shadow:
             0 10px 24px rgba(37,99,235,.22);
-
-          font-size: 23px;
         }
 
         .ip-brand-name {
@@ -3306,13 +3297,7 @@ const Home = () => {
           justify-content: center;
 
           border-radius: 12px;
-
-          background:
-            linear-gradient(
-              135deg,
-              #3b82f6,
-              #2563eb
-            );
+          background: transparent;
 
           box-shadow:
             0 8px 20px rgba(37,99,235,.25);
