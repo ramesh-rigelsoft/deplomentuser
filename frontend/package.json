@@ -52,6 +52,7 @@
   },
   "scripts": {
     "start": "webpack serve --config webpack.dev.js --mode development",
+    "start:prod": "node server-prod.js",
     "build": "webpack --config webpack.prod.js --mode production",
     "build:prod": "webpack --config webpack.prod.js --mode production",
     "start:qa": "webpack serve --config webpack.qa.js --mode development"

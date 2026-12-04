@@ -1,9 +1,28 @@
 const path = require('path');
+const fs = require('fs');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const webpack = require('webpack');
 
 const dotenv = require("dotenv");
 const env = dotenv.config({ path: "./.env.prod" });
+
+class CopyPublicStaticPlugin {
+  apply(compiler) {
+    compiler.hooks.afterEmit.tap("CopyPublicStaticPlugin", () => {
+      const publicDir = path.resolve(__dirname, "public");
+      const outDir = path.resolve(__dirname, "build");
+      if (!fs.existsSync(publicDir) || !fs.existsSync(outDir)) return;
+      for (const entry of fs.readdirSync(publicDir)) {
+        if (entry === "index.html") continue;
+        const src = path.join(publicDir, entry);
+        const dest = path.join(outDir, entry);
+        if (fs.statSync(src).isFile()) {
+          fs.copyFileSync(src, dest);
+        }
+      }
+    });
+  }
+}
 
 
 module.exports = {
@@ -47,7 +66,8 @@ module.exports = {
     }),
      new webpack.DefinePlugin({
       "process.env.REACT_APP_API_URL": JSON.stringify(env.parsed.REACT_APP_API_URL),
-  })
+    }),
+    new CopyPublicStaticPlugin(),
   ],
 
    optimization: {
