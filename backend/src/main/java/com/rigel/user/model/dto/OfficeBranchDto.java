@@ -67,6 +67,8 @@ public class OfficeBranchDto  {
 	private String languageName;
 	private Boolean isRtl;
 	
+	private String branchLogo;
+	
     @JsonProperty(access = Access.WRITE_ONLY)
 	private MultipartFile logo;
  

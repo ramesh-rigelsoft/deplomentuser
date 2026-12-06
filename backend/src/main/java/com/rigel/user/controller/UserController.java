@@ -469,12 +469,13 @@ public class UserController {
 			}
 
 			OfficeBranchDto officeBranchDto = (branch != null) ? objectMapper.convertValue(branch, OfficeBranchDto.class) : null;
-			Map<String, Object> langInfo = languageService.resolveLanguage(user, branch);
+//			Map<String, Object> langInfo = languageService.resolveLanguage(user, branch);
 			if (officeBranchDto != null && branch != null) {
 				String bLang = (branch.getLanguage() != null && !branch.getLanguage().trim().isEmpty()) ? branch.getLanguage().trim() : "en";
 				officeBranchDto.setLanguage(bLang);
 				officeBranchDto.setLanguageName(languageService.getLanguageName(bLang));
 				officeBranchDto.setIsRtl(languageService.isRtl(bLang));
+				officeBranchDto.setBranchLogo(branch.getBranchLogo());
 			}
 			Long roleId = rolesManagementService.getRoleIdByRole(user.getRole());
 			List<MenuDto> menuDto = rolesManagementService.getMenus(roleId, effectiveOwnerId, branchCode);
