@@ -2,6 +2,15 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import QunicLogo from "./QunicLogo";
 import DemoBookingModal from "./DemoBookingModal";
+import SeoHead from "./SeoHead";
+import {
+  SITE_META,
+  SOLUTION_PAGES,
+  STATIC_SEO_PAGES,
+  getOrganizationSchema,
+  getSoftwareApplicationSchema,
+  getWebsiteSchema,
+} from "../seo/seoHelpers";
 
 /* =========================================================
    QUNIC APP — UNIQUE MODERN BENTO SAAS HOME PAGE
@@ -136,8 +145,27 @@ const Home = () => {
   const selectedIndustry =
     INDUSTRIES.find((item) => item.id === activeIndustry) || INDUSTRIES[0];
 
+  const homeSeo = STATIC_SEO_PAGES["/"];
+  const homeSchemas = [
+    getOrganizationSchema(),
+    getWebsiteSchema(),
+    getSoftwareApplicationSchema(
+      "QunicApp Mobile Shop Software",
+      homeSeo.description,
+      `${SITE_META.baseUrl}/`,
+      SITE_META.defaultOgImage
+    ),
+  ];
+
   return (
     <>
+      <SeoHead
+        title={homeSeo.title}
+        description={homeSeo.description}
+        canonicalPath="/"
+        ogImage={SITE_META.defaultOgImage}
+        schemas={homeSchemas}
+      />
       <div className="qn-shell">
         {/* ================= UTILITY RIBBON ================= */}
         <div className="qn-utility-bar">
@@ -200,9 +228,12 @@ const Home = () => {
             <nav className="qn-nav-links d-none d-lg-flex">
               <a href="#top" className="active">Overview</a>
               <a href="#capabilities">Capabilities</a>
-              <a href="#workflow">How It Works</a>
-              <a href="#industries">Industries</a>
-              <a href="#contact">Contact</a>
+              <Link to="/mobile-inventory-software">Inventory</Link>
+              <Link to="/mobile-shop-billing-software">Billing</Link>
+              <Link to="/mobile-repair-software">Repair</Link>
+              <Link to="/blog">Blog</Link>
+              <Link to="/about">About</Link>
+              <Link to="/contact">Contact</Link>
             </nav>
 
             <div className="qn-nav-cta">
@@ -228,10 +259,13 @@ const Home = () => {
             <div className="qn-mobile-drawer d-lg-none">
               <div className="container py-3 d-flex flex-column gap-2">
                 <a href="#top" onClick={() => setMobileNavOpen(false)}>Overview</a>
-                <a href="#capabilities" onClick={() => setMobileNavOpen(false)}>Capabilities</a>
-                <a href="#workflow" onClick={() => setMobileNavOpen(false)}>How It Works</a>
-                <a href="#industries" onClick={() => setMobileNavOpen(false)}>Industries</a>
-                <a href="#contact" onClick={() => setMobileNavOpen(false)}>Contact</a>
+                <Link to="/mobile-inventory-software" onClick={() => setMobileNavOpen(false)}>Mobile Inventory</Link>
+                <Link to="/mobile-shop-billing-software" onClick={() => setMobileNavOpen(false)}>Mobile Billing &amp; GST</Link>
+                <Link to="/mobile-repair-software" onClick={() => setMobileNavOpen(false)}>Mobile Repair</Link>
+                <Link to="/imei-inventory-management" onClick={() => setMobileNavOpen(false)}>IMEI Management</Link>
+                <Link to="/blog" onClick={() => setMobileNavOpen(false)}>Blog &amp; Guides</Link>
+                <Link to="/about" onClick={() => setMobileNavOpen(false)}>About Us</Link>
+                <Link to="/contact" onClick={() => setMobileNavOpen(false)}>Contact Us</Link>
                 <div className="d-flex gap-2 pt-2 border-top">
                   <Link
                     to="/book-order"
@@ -295,14 +329,14 @@ const Home = () => {
                 </div>
 
                 <h1 className="qn-hero-h1">
-                  Control every SKU,
-                  <span> counter &amp; branch</span> in real time.
+                  Mobile Shop Software for
+                  <span> IMEI, Billing &amp; Repair</span> in real time.
                 </h1>
 
                 <p className="qn-hero-lead">
-                  Built for electronics stores, multi-branch wholesalers, and service hubs.
-                  Bill faster with barcode printers, eliminate dead stock, and track staff
-                  performance without messy spreadsheets.
+                  QunicApp (Qunic App) is all-in-one mobile shop management software built for
+                  smartphone stores, electronics showrooms, and service centers. Manage IMEI stock,
+                  GST POS billing, barcode labels, and repair job cards without spreadsheets.
                 </p>
 
                 <div className="qn-hero-cta-row">
@@ -672,6 +706,40 @@ const Home = () => {
           </div>
         </section>
 
+        {/* ================= SPECIALIZED SEO SOLUTIONS ================= */}
+        <section className="qn-section pt-0">
+          <div className="container">
+            <div className="qn-section-head">
+              <span className="qn-eyebrow">MOBILE STORE SUITE</span>
+              <h2>Dedicated Modules Built for Every Mobile Retail Workflow</h2>
+              <p>
+                Explore specialized QunicApp tools for IMEI tracking, GST billing, repair job cards,
+                barcode labels, second-hand phones, and showroom POS counters.
+              </p>
+            </div>
+            <div className="row g-3">
+              {SOLUTION_PAGES.map((mod) => (
+                <div key={mod.slug} className="col-sm-6 col-lg-3">
+                  <Link
+                    to={mod.slug}
+                    className="d-flex flex-column justify-content-between h-100 p-4 bg-white border rounded-4 shadow-sm"
+                    style={{ borderColor: "#e2e8f0" }}
+                  >
+                    <div>
+                      <span className="badge bg-primary bg-opacity-10 text-primary mb-2">
+                        {mod.badge}
+                      </span>
+                      <h3 className="fs-6 fw-bold text-dark mb-2">{mod.shortName}</h3>
+                      <p className="small text-secondary mb-3">{mod.description}</p>
+                    </div>
+                    <span className="small fw-bold text-primary">Explore {mod.shortName} →</span>
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* ================= BOTTOM CONVERSION BAND ================= */}
         <section className="qn-cta-band">
           <div className="container">
@@ -744,10 +812,9 @@ const Home = () => {
               <div className="col-6 col-md-4 col-lg-2">
                 <h4>Explore</h4>
                 <ul className="qn-footer-list">
-                  <li><a href="#top">Overview</a></li>
-                  <li><a href="#capabilities">Capabilities</a></li>
-                  <li><a href="#workflow">Workflow</a></li>
-                  <li><a href="#industries">Industries</a></li>
+                  <li><Link to="/about">About QunicApp</Link></li>
+                  <li><Link to="/blog">Retail Blog &amp; Guides</Link></li>
+                  <li><Link to="/contact">Contact Support</Link></li>
                   <li><Link to="/book-order">Hardware &amp; Store</Link></li>
                   <li><Link to="/login">User Login</Link></li>
                 </ul>
@@ -756,10 +823,11 @@ const Home = () => {
               <div className="col-6 col-md-4 col-lg-3">
                 <h4>Solutions</h4>
                 <ul className="qn-footer-list">
-                  <li><a href="#capabilities">Multi-Branch Stock</a></li>
-                  <li><a href="#capabilities">Barcode &amp; POS Billing</a></li>
-                  <li><a href="#capabilities">Low-Stock Alerts</a></li>
-                  <li><a href="#capabilities">GST Invoicing &amp; Reports</a></li>
+                  {SOLUTION_PAGES.map((mod) => (
+                    <li key={mod.slug}>
+                      <Link to={mod.slug}>{mod.shortName}</Link>
+                    </li>
+                  ))}
                   <li>
                     <button
                       type="button"

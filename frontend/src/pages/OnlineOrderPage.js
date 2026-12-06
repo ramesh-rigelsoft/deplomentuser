@@ -4,6 +4,13 @@ import axios from "axios";
 import { ENDPOINT, BASE_URL } from "../redux/config";
 import { success, fail } from "../redux/WebTostar";
 import QunicLogo from "../components/QunicLogo";
+import SeoHead from "../components/SeoHead";
+import {
+  SITE_META,
+  STATIC_SEO_PAGES,
+  getBreadcrumbSchema,
+  getOrganizationSchema,
+} from "../seo/seoHelpers";
 import { printOrderSlip, downloadOrderSlipPdf } from "../components/orderSlipHelper";
 
 const resolveProductImageUrl = (url) => {
@@ -535,8 +542,23 @@ const OnlineOrderPage = () => {
   const formatINR = (val) =>
     new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(val || 0);
 
+  const storeSeo = STATIC_SEO_PAGES["/book-order"];
+
   return (
     <div style={{ minHeight: "100vh", background: "linear-gradient(180deg, #eff6ff 0%, #f8fafc 35%, #f1f5f9 100%)", overflowX: "hidden" }}>
+      <SeoHead
+        title={storeSeo.title}
+        description={storeSeo.description}
+        canonicalPath="/book-order"
+        ogImage={SITE_META.defaultOgImage}
+        schemas={[
+          getOrganizationSchema(),
+          getBreadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Order Hardware & Software", path: "/book-order" },
+          ]),
+        ]}
+      />
       {/* Top Navbar */}
       <header className="bg-white border-bottom shadow-sm sticky-top">
         <div className="container py-2 py-md-3 d-flex justify-content-between align-items-center">
@@ -558,6 +580,16 @@ const OnlineOrderPage = () => {
       </header>
 
       <div className="container py-4 px-3">
+        <div className="row justify-content-center mb-3">
+          <div className="col-12 col-lg-11">
+            <h1 className="h4 fw-bold text-dark mb-1">
+              Order Mobile Shop POS Hardware &amp; Software Licenses
+            </h1>
+            <p className="text-muted small mb-0">
+              Select barcode printers, thermal billing printers, and QunicApp subscriptions for your store.
+            </p>
+          </div>
+        </div>
         {/* Stepper */}
         <div className="row justify-content-center mb-4">
           <div className="col-12 col-lg-11">

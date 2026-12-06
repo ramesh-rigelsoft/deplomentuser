@@ -12,14 +12,21 @@ class CopyPublicStaticPlugin {
       const publicDir = path.resolve(__dirname, "public");
       const outDir = path.resolve(__dirname, "build");
       if (!fs.existsSync(publicDir) || !fs.existsSync(outDir)) return;
-      for (const entry of fs.readdirSync(publicDir)) {
-        if (entry === "index.html") continue;
-        const src = path.join(publicDir, entry);
-        const dest = path.join(outDir, entry);
-        if (fs.statSync(src).isFile()) {
-          fs.copyFileSync(src, dest);
+      const copyRecursive = (srcDir, destDir, isRoot) => {
+        fs.mkdirSync(destDir, { recursive: true });
+        for (const entry of fs.readdirSync(srcDir)) {
+          if (isRoot && entry === "index.html") continue;
+          const src = path.join(srcDir, entry);
+          const dest = path.join(destDir, entry);
+          const stat = fs.statSync(src);
+          if (stat.isDirectory()) {
+            copyRecursive(src, dest, false);
+          } else if (stat.isFile()) {
+            fs.copyFileSync(src, dest);
+          }
         }
-      }
+      };
+      copyRecursive(publicDir, outDir, true);
     });
   }
 }

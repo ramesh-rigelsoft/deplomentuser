@@ -1,3 +1,26 @@
-# https://www.robotstxt.org/robotstxt.html
 User-agent: *
-Disallow:
+Allow: /
+
+Disallow: /login
+Disallow: /signup
+Disallow: /resetPassword
+Disallow: /dashboard
+Disallow: /editProfile
+Disallow: /profile
+Disallow: /rolesPermission
+Disallow: /addSubUser
+Disallow: /officeLocation
+Disallow: /branchs
+Disallow: /subscriptionPlanList
+Disallow: /lowStockAlert
+Disallow: /branchCategory
+Disallow: /branchDashboard
+Disallow: /branchInventory
+Disallow: /branchSalesReport
+Disallow: /branchEntryReport
+Disallow: /branchExpense
+Disallow: /branchGarbage
+Disallow: /superadmin
+Disallow: /api/
+
+Sitemap: https://qunicapp.com/sitemap.xml
