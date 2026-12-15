@@ -38,6 +38,7 @@ import SubscriptionSalesReport from '../superadmin/SubscriptionSalesReport';
 import OwnersManagement from '../superadmin/OwnersManagement';
 import SuperAdminSubscriptions from '../superadmin/SuperAdminSubscriptions';
 import SuperAdminPayments from '../superadmin/SuperAdminPayments';
+import SuperAdminInvoices from '../superadmin/SuperAdminInvoices';
 import SuperAdminLanguages from '../superadmin/SuperAdminLanguages';
 import SuperAdminOnline from '../superadmin/SuperAdminOnline';
 
@@ -152,6 +153,7 @@ export default function Main() {
           <Route path="/superadmin/languages" element={<SuperAdminProtectedRoute><SuperAdminLanguages /></SuperAdminProtectedRoute>} />
           <Route path="/superadmin/subscriptions" element={<SuperAdminProtectedRoute><SuperAdminSubscriptions /></SuperAdminProtectedRoute>} />
           <Route path="/superadmin/payments" element={<SuperAdminProtectedRoute><SuperAdminPayments /></SuperAdminProtectedRoute>} />
+          <Route path="/superadmin/invoices" element={<SuperAdminProtectedRoute><SuperAdminInvoices /></SuperAdminProtectedRoute>} />
           <Route path="/superadmin/online" element={<SuperAdminProtectedRoute><SuperAdminOnline /></SuperAdminProtectedRoute>} />
         </Routes>
       </Suspense>

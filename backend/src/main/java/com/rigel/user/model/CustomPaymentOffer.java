@@ -73,6 +73,11 @@ public class CustomPaymentOffer implements Serializable {
     @Column(length = 255)
     private String razorpaySignature;
 
+    @Column(length = 16)
+    private String invoiceNumber;
+
+    private LocalDateTime invoiceDate;
+
     private LocalDateTime validUntil;
 
     private LocalDateTime paidAt;

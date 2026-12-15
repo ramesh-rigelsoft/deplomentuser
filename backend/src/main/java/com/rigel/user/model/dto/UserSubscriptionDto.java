@@ -79,4 +79,9 @@ public class UserSubscriptionDto{
     private String couponCode;
     private Double originalAmount;
     private Double discountAmount;
+
+    private String razorpayOrderId;
+    private String razorpayPaymentId;
+    private String invoiceNumber;
+    private LocalDateTime invoiceDate;
 }

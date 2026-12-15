@@ -60,6 +60,11 @@ public class PaymentTransaction implements Serializable {
     @Column(length = 120)
     private String transactionId;
 
+    @Column(unique = true, length = 16)
+    private String invoiceNumber;
+
+    private LocalDateTime invoiceDate;
+
     private LocalDateTime paymentTimestamp;
 
     private Double amount;

@@ -225,4 +225,139 @@ public class SuperAdminServiceTest {
             superAdminService.updateGstin("superadmin", "   ");
         });
     }
+
+    @Test
+    public void testFinancialYearInvoiceNumberFormat() {
+        assertEquals("26-27", com.rigel.user.daoimpl.SuperAdminDaoImpl.resolveFinancialYear(LocalDateTime.of(2026, 4, 1, 0, 0)));
+        assertEquals("26-27", com.rigel.user.daoimpl.SuperAdminDaoImpl.resolveFinancialYear(LocalDateTime.of(2026, 12, 16, 3, 0)));
+        assertEquals("26-27", com.rigel.user.daoimpl.SuperAdminDaoImpl.resolveFinancialYear(LocalDateTime.of(2027, 3, 31, 23, 59)));
+        assertEquals("27-28", com.rigel.user.daoimpl.SuperAdminDaoImpl.resolveFinancialYear(LocalDateTime.of(2027, 4, 1, 0, 0)));
+        String sample = String.format("RA/%s/%05d", "26-27", 1L);
+        assertEquals("RA/26-27/00001", sample);
+        assertTrue(sample.length() <= 16);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void testGetAllInvoicesSummaryAndGst() {
+        User owner1 = new User();
+        owner1.setId(1);
+        owner1.setName("Ramesh Kumar Das");
+        owner1.setEmail_id("ramesh@gmail.com|admin");
+        owner1.setMobile_no("9872904782|admin");
+
+        OfficeBranch pbBranch = OfficeBranch.builder()
+                .branchCode("BRT00101")
+                .branchName("Lucky Mobile Shop")
+                .state("Punjab")
+                .gstNumber("27AAACR4849R1ZL")
+                .build();
+        OfficeBranch cgBranch = OfficeBranch.builder()
+                .branchCode("BRT00701")
+                .branchName("SHREE SHIVAM MOBILE")
+                .state("Chhattisgarh")
+                .build();
+
+        PaymentTransaction tx1 = PaymentTransaction.builder()
+                .id(101)
+                .ownerId(1)
+                .branchCode("BRT00101")
+                .subscriptionCode("RASUB03")
+                .subscriptionName("PREMIUM")
+                .invoiceNumber("RA/26-27/00001")
+                .invoiceDate(LocalDateTime.now())
+                .orderId("order_1")
+                .paymentId("pay_1")
+                .amount(21225.84)
+                .status("SUCCESS")
+                .build();
+        PaymentTransaction tx2 = PaymentTransaction.builder()
+                .id(102)
+                .ownerId(1)
+                .branchCode("BRT00701")
+                .subscriptionCode("QOFF-ABC123")
+                .subscriptionName("Setup Fee")
+                .invoiceNumber("RA/26-27/00002")
+                .invoiceDate(LocalDateTime.now())
+                .orderId("order_2")
+                .paymentId("pay_2")
+                .amount(1180.0)
+                .status("SUCCESS")
+                .build();
+
+        when(superAdminDao.getAllPaymentTransactions(null, "SUCCESS", null, null))
+                .thenReturn(java.util.Arrays.asList(tx1, tx2));
+        when(superAdminDao.getOwnerById(1)).thenReturn(owner1);
+        when(superAdminDao.getBranchByCode("BRT00101")).thenReturn(pbBranch);
+        when(superAdminDao.getBranchByCode("BRT00701")).thenReturn(cgBranch);
+        when(superAdminDao.getSubscriptionsByOwnerId(1)).thenReturn(Collections.emptyList());
+
+        Map<String, Object> allRes = superAdminService.getAllInvoices(null, "ALL", null, null);
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) allRes.get("invoices");
+        assertEquals(2, rows.size());
+
+        Map<String, Object> pbInv = rows.get(0);
+        assertEquals("Lucky Mobile Shop", pbInv.get("shopName"));
+        assertEquals("Subscription Plan", pbInv.get("categoryType"));
+        assertEquals(true, pbInv.get("isIntraState"));
+        assertTrue(((Number) pbInv.get("cgstAmount")).doubleValue() > 0);
+        assertEquals(0.0, ((Number) pbInv.get("igstAmount")).doubleValue());
+
+        Map<String, Object> cgInv = rows.get(1);
+        assertEquals("SHREE SHIVAM MOBILE", cgInv.get("shopName"));
+        assertEquals("Custom Service Offer", cgInv.get("categoryType"));
+        assertEquals(false, cgInv.get("isIntraState"));
+        assertEquals("Unregistered", cgInv.get("customerGstin"));
+        assertEquals(180.0, ((Number) cgInv.get("igstAmount")).doubleValue());
+        assertEquals(0.0, ((Number) cgInv.get("cgstAmount")).doubleValue());
+
+        Map<String, Object> summary = (Map<String, Object>) allRes.get("summary");
+        assertEquals(2, summary.get("totalInvoices"));
+        assertEquals(22405.84, ((Number) summary.get("totalPayableAmount")).doubleValue());
+
+        Map<String, Object> filtered = superAdminService.getAllInvoices(null, "Custom Service Offer", null, null);
+        assertEquals(1, ((List<?>) filtered.get("invoices")).size());
+    }
+
+    @Test
+    public void testUpdateInvoiceSequenceParsingAndAudit() {
+        String currentFy = com.rigel.user.daoimpl.SuperAdminDaoImpl.resolveFinancialYear(LocalDateTime.now());
+        when(superAdminDao.updateInvoiceSequence(105L)).thenReturn(
+                Map.of(
+                        "financialYear", currentFy,
+                        "lastSeq", 105L,
+                        "lastInvoiceNo", String.format("RA/%s/%05d", currentFy, 105L),
+                        "nextSeq", 106L,
+                        "nextInvoiceNo", String.format("RA/%s/%05d", currentFy, 106L)
+                )
+        );
+        when(superAdminDao.updateInvoiceSequence(250L)).thenReturn(
+                Map.of(
+                        "financialYear", currentFy,
+                        "lastSeq", 250L,
+                        "lastInvoiceNo", String.format("RA/%s/%05d", currentFy, 250L),
+                        "nextSeq", 251L,
+                        "nextInvoiceNo", String.format("RA/%s/%05d", currentFy, 251L)
+                )
+        );
+
+        Map<String, Object> res1 = superAdminService.updateInvoiceSequence("RA/" + currentFy + "/00105", "superadmin");
+        assertEquals(String.format("RA/%s/%05d", currentFy, 106L), res1.get("nextInvoiceNo"));
+
+        Map<String, Object> res2 = superAdminService.updateInvoiceSequence("250", "superadmin");
+        assertEquals(String.format("RA/%s/%05d", currentFy, 251L), res2.get("nextInvoiceNo"));
+
+        verify(superAdminDao).updateInvoiceSequence(105L);
+        verify(superAdminDao).updateInvoiceSequence(250L);
+
+        assertThrows(BadGatewayRequest.class, () -> {
+            superAdminService.updateInvoiceSequence("   ", "superadmin");
+        });
+        assertThrows(BadGatewayRequest.class, () -> {
+            superAdminService.updateInvoiceSequence("RA/20-21/00001", "superadmin");
+        });
+        assertThrows(BadGatewayRequest.class, () -> {
+            superAdminService.updateInvoiceSequence("ABC", "superadmin");
+        });
+    }
 }

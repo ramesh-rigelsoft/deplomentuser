@@ -47,6 +47,12 @@ public interface ISuperAdminService {
 
     List<PaymentTransaction> getAllPayments(String search, String status, String startDate, String endDate);
 
+    Map<String, Object> getAllInvoices(String search, String category, String startDate, String endDate);
+
+    Map<String, Object> getInvoiceSequenceInfo();
+
+    Map<String, Object> updateInvoiceSequence(String lastInvoiceOrNumber, String adminUsername);
+
     List<SuperAdminAuditLog> getAuditLogs(int limit);
 
     void processSubscriptionLifecycle();

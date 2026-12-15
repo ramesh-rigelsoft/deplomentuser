@@ -456,6 +456,7 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
             PaymentTransaction tx = (orderId != null && !orderId.trim().isEmpty())
                     ? superAdminDao.findPaymentTransactionByOrderId(orderId.trim())
                     : null;
+            PaymentTransaction savedTx;
             if (tx != null) {
                 tx.setBranchCode(finalBranch);
                 tx.setPaymentId(paymentId);
@@ -463,9 +464,9 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
                 tx.setPaymentTimestamp(now);
                 tx.setGatewayResponse("Custom Service Offer Paid: " + offer.getServiceName());
                 tx.setUpdatedAt(now);
-                superAdminDao.savePaymentTransaction(tx);
+                savedTx = superAdminDao.savePaymentTransaction(tx);
             } else {
-                superAdminDao.savePaymentTransaction(PaymentTransaction.builder()
+                savedTx = superAdminDao.savePaymentTransaction(PaymentTransaction.builder()
                         .ownerId(ownerId)
                         .branchCode(finalBranch)
                         .subscriptionCode(offer.getOfferCode())
@@ -483,6 +484,12 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
                         .createdAt(now)
                         .updatedAt(now)
                         .build());
+            }
+            if (savedTx != null && savedTx.getInvoiceNumber() != null
+                    && (offer.getInvoiceNumber() == null || offer.getInvoiceNumber().trim().isEmpty())) {
+                offer.setInvoiceNumber(savedTx.getInvoiceNumber());
+                offer.setInvoiceDate(savedTx.getInvoiceDate());
+                offer = offerDao.save(offer);
             }
         } catch (Exception ignored) {}
 
@@ -539,6 +546,8 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
         m.put("branchCode", o.getBranchCode());
         m.put("razorpayOrderId", o.getRazorpayOrderId());
         m.put("razorpayPaymentId", o.getRazorpayPaymentId());
+        m.put("invoiceNumber", o.getInvoiceNumber());
+        m.put("invoiceDate", o.getInvoiceDate());
         m.put("validUntil", o.getValidUntil());
         m.put("paidAt", o.getPaidAt());
         m.put("createdBy", o.getCreatedBy());

@@ -61,6 +61,14 @@ public interface ISuperAdminDao {
 
     PaymentTransaction savePaymentTransaction(PaymentTransaction tx);
 
+    String generateNextInvoiceNumber(LocalDateTime dateTime);
+
+    int backfillMissingInvoiceNumbers();
+
+    Map<String, Object> getInvoiceSequenceInfo();
+
+    Map<String, Object> updateInvoiceSequence(long newLastSeq);
+
     PaymentTransaction findPaymentTransactionByOrderId(String orderId);
 
     PaymentTransaction findPaymentTransactionByPaymentId(String paymentId);

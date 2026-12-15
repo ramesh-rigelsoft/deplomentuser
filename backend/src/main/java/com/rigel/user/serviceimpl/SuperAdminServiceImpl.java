@@ -25,11 +25,13 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Service;
 
+import com.rigel.user.dao.IOnlineOrderDao;
 import com.rigel.user.dao.ISuperAdminDao;
 import com.rigel.user.exception.BadGatewayRequest;
 import com.rigel.user.exception.TaskTitleException;
 import com.rigel.user.exception.TaskTitleNotFound;
 import com.rigel.user.model.OfficeBranch;
+import com.rigel.user.model.OnlineOrder;
 import com.rigel.user.model.PaymentTransaction;
 import com.rigel.user.model.PaymentWebhookEvent;
 import com.rigel.user.model.SubscriptionPlan;
@@ -75,6 +77,9 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
     @Autowired(required = false)
     private IDiscountCouponService discountCouponService;
 
+    @Autowired(required = false)
+    private IOnlineOrderDao onlineOrderDao;
+
     @EventListener(ApplicationReadyEvent.class)
     public void initDefaultSuperAdmin() {
         try {
@@ -96,6 +101,14 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                 existing.setGstin(SuperAdmin.DEFAULT_GSTIN);
                 superAdminDao.saveSuperAdmin(existing);
                 logger.info("Populated default GSTIN {} on existing SuperAdmin record.", SuperAdmin.DEFAULT_GSTIN);
+            }
+            try {
+                int backfilled = superAdminDao.backfillMissingInvoiceNumbers();
+                if (backfilled > 0) {
+                    logger.info("Assigned sequential financial-year invoice numbers to {} existing paid transactions.", backfilled);
+                }
+            } catch (Exception ex) {
+                logger.warn("Could not backfill missing invoice numbers: {}", ex.getMessage());
             }
         } catch (Exception e) {
             logger.warn("Could not check/initialize default SuperAdmin on startup: {}", e.getMessage());
@@ -1048,7 +1061,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         }
 
         try {
-            superAdminDao.savePaymentTransaction(PaymentTransaction.builder()
+            PaymentTransaction savedTx = superAdminDao.savePaymentTransaction(PaymentTransaction.builder()
                     .ownerId(ownerId)
                     .branchCode(canonicalBranchCode)
                     .subscriptionId(newSub.getId())
@@ -1069,6 +1082,11 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                     .createdAt(now)
                     .updatedAt(now)
                     .build());
+            if (savedTx != null && savedTx.getInvoiceNumber() != null) {
+                newSub.setInvoiceNumber(savedTx.getInvoiceNumber());
+                newSub.setInvoiceDate(savedTx.getInvoiceDate());
+                superAdminDao.saveUserSubscription(newSub);
+            }
         } catch (Exception e) {
             logger.warn("Could not save PaymentTransaction for cash subscription: {}", e.getMessage());
         }
@@ -1213,6 +1231,368 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             } catch (Exception e) {}
         }
         return superAdminDao.getAllPaymentTransactions(search, status, start, end);
+    }
+
+    private double round2Money(double v) {
+        return Math.round(v * 100.0) / 100.0;
+    }
+
+    private String resolveStateCodeFromNameOrGstin(String stateName, String gstin) {
+        String s = stateName != null ? stateName.trim().toLowerCase() : "";
+        if (!s.isEmpty()) {
+            if (s.equals("pb") || s.contains("punjab")) return "03";
+            if (s.equals("ch") || s.contains("chandigarh")) return "04";
+            if (s.equals("hr") || s.contains("haryana")) return "06";
+            if (s.equals("dl") || s.contains("delhi")) return "07";
+            if (s.equals("rj") || s.contains("rajasthan")) return "08";
+            if (s.equals("up") || s.contains("uttar pradesh")) return "09";
+            if (s.equals("br") || s.contains("bihar")) return "10";
+            if (s.equals("wb") || s.contains("west bengal")) return "19";
+            if (s.equals("jh") || s.contains("jharkhand")) return "20";
+            if (s.equals("od") || s.equals("or") || s.contains("odisha") || s.contains("orissa")) return "21";
+            if (s.equals("cg") || s.equals("ct") || s.contains("chhattisgarh") || s.contains("chattisgarh")) return "22";
+            if (s.equals("mp") || s.contains("madhya pradesh")) return "23";
+            if (s.equals("gj") || s.contains("gujarat")) return "24";
+            if (s.equals("mh") || s.contains("maharashtra")) return "27";
+            if (s.equals("ka") || s.contains("karnataka")) return "29";
+            if (s.equals("kl") || s.contains("kerala")) return "32";
+            if (s.equals("tn") || s.contains("tamil")) return "33";
+            if (s.equals("ts") || s.equals("tg") || s.contains("telangana")) return "36";
+            if (s.equals("ap") || s.contains("andhra")) return "37";
+            if (s.equals("jk") || s.equals("j&k") || s.contains("jammu")) return "01";
+            if (s.equals("hp") || s.contains("himachal")) return "02";
+            if (s.equals("uk") || s.equals("ut") || s.contains("uttarakhand")) return "05";
+            if (s.equals("as") || s.contains("assam")) return "18";
+            if (s.equals("ga") || s.contains("goa")) return "30";
+        }
+        String g = gstin != null ? gstin.trim().toUpperCase() : "";
+        if (g.length() >= 2 && Character.isDigit(g.charAt(0)) && Character.isDigit(g.charAt(1))) {
+            return g.substring(0, 2);
+        }
+        return "";
+    }
+
+    @Override
+    public Map<String, Object> getAllInvoices(String search, String category, String startDate, String endDate) {
+        LocalDateTime start = null;
+        LocalDateTime end = null;
+        if (startDate != null && endDate != null && !startDate.isEmpty() && !endDate.isEmpty()) {
+            try {
+                start = LocalDate.parse(startDate).atStartOfDay();
+                end = LocalDate.parse(endDate).atTime(LocalTime.MAX);
+            } catch (Exception ignored) {}
+        }
+
+        List<PaymentTransaction> paidTxs = superAdminDao.getAllPaymentTransactions(null, "SUCCESS", start, end);
+        Map<Integer, User> ownerCache = new HashMap<>();
+        Map<String, OfficeBranch> branchCache = new HashMap<>();
+        Map<Long, OnlineOrder> orderCache = new HashMap<>();
+        Map<Integer, Map<Integer, UserSubscription>> subByOwnerCache = new HashMap<>();
+
+        String cleanCategory = (category != null && !category.trim().isEmpty() && !"ALL".equalsIgnoreCase(category.trim()))
+                ? category.trim()
+                : null;
+        String cleanSearch = (search != null && !search.trim().isEmpty()) ? search.trim().toLowerCase() : null;
+
+        List<Map<String, Object>> invoices = new ArrayList<>();
+        double totalTaxable = 0.0;
+        double totalCgst = 0.0;
+        double totalSgst = 0.0;
+        double totalIgst = 0.0;
+        double totalGst = 0.0;
+        double totalDiscount = 0.0;
+        double totalPayable = 0.0;
+
+        for (PaymentTransaction tx : paidTxs) {
+            if (tx.getInvoiceNumber() == null || tx.getInvoiceNumber().trim().isEmpty()) {
+                continue;
+            }
+
+            String categoryType;
+            if (tx.getOnlineOrderId() != null || (tx.getOnlineOrderNumber() != null && !tx.getOnlineOrderNumber().trim().isEmpty())) {
+                categoryType = "Online Order";
+            } else if (tx.getSubscriptionCode() != null && tx.getSubscriptionCode().toUpperCase().startsWith("QOFF-")) {
+                categoryType = "Custom Service Offer";
+            } else {
+                categoryType = "Subscription Plan";
+            }
+
+            if (cleanCategory != null && !categoryType.equalsIgnoreCase(cleanCategory)) {
+                continue;
+            }
+
+            User owner = null;
+            if (tx.getOwnerId() > 0) {
+                owner = ownerCache.computeIfAbsent(tx.getOwnerId(), id -> superAdminDao.getOwnerById(id));
+            }
+
+            OfficeBranch branch = null;
+            if (tx.getBranchCode() != null && !tx.getBranchCode().trim().isEmpty()) {
+                String bcKey = tx.getBranchCode().trim().toUpperCase();
+                if (!branchCache.containsKey(bcKey)) {
+                    branchCache.put(bcKey, superAdminDao.getBranchByCode(tx.getBranchCode().trim()));
+                }
+                branch = branchCache.get(bcKey);
+            }
+
+            OnlineOrder onlineOrder = null;
+            if (tx.getOnlineOrderId() != null && onlineOrderDao != null) {
+                onlineOrder = orderCache.computeIfAbsent(tx.getOnlineOrderId(), id -> {
+                    try {
+                        return onlineOrderDao.findOrderById(id);
+                    } catch (Exception e) {
+                        return null;
+                    }
+                });
+            }
+
+            UserSubscription linkedSub = null;
+            if (tx.getSubscriptionId() != null && tx.getOwnerId() > 0) {
+                Map<Integer, UserSubscription> ownerSubs = subByOwnerCache.computeIfAbsent(tx.getOwnerId(), id -> {
+                    Map<Integer, UserSubscription> m = new HashMap<>();
+                    List<UserSubscription> list = superAdminDao.getSubscriptionsByOwnerId(id);
+                    if (list != null) {
+                        for (UserSubscription us : list) {
+                            m.put(us.getId(), us);
+                        }
+                    }
+                    return m;
+                });
+                linkedSub = ownerSubs.get(tx.getSubscriptionId());
+            }
+
+            String ownerName = owner != null && owner.getName() != null ? owner.getName()
+                    : (onlineOrder != null && onlineOrder.getCustomerName() != null ? onlineOrder.getCustomerName() : "-");
+            String ownerEmail = owner != null ? cleanEmail(owner.getEmail_id())
+                    : (onlineOrder != null && onlineOrder.getEmail() != null ? onlineOrder.getEmail() : "");
+            String ownerMobile = owner != null ? cleanMobile(owner.getMobile_no())
+                    : (onlineOrder != null && onlineOrder.getMobile() != null ? onlineOrder.getMobile() : "");
+
+            String shopName = "-";
+            if (branch != null && branch.getBranchName() != null && !branch.getBranchName().trim().isEmpty()) {
+                shopName = branch.getBranchName().trim();
+            } else if (onlineOrder != null && onlineOrder.getCompanyName() != null && !onlineOrder.getCompanyName().trim().isEmpty()) {
+                shopName = onlineOrder.getCompanyName().trim();
+            } else if (!"-".equals(ownerName)) {
+                shopName = ownerName;
+            }
+
+            String custAddress = branch != null && branch.getAddress() != null ? branch.getAddress()
+                    : (onlineOrder != null && onlineOrder.getAddress() != null ? onlineOrder.getAddress() : "");
+            String custCity = branch != null && branch.getCity() != null ? branch.getCity()
+                    : (onlineOrder != null && onlineOrder.getCity() != null ? onlineOrder.getCity() : "");
+            String custState = branch != null && branch.getState() != null && !branch.getState().trim().isEmpty()
+                    ? branch.getState().trim()
+                    : (onlineOrder != null && onlineOrder.getState() != null && !onlineOrder.getState().trim().isEmpty()
+                            ? onlineOrder.getState().trim()
+                            : "Punjab");
+            String custPincode = branch != null && branch.getPincode() != null ? branch.getPincode()
+                    : (onlineOrder != null && onlineOrder.getPincode() != null ? onlineOrder.getPincode() : "");
+            String rawCustGstin = branch != null && branch.getGstNumber() != null ? branch.getGstNumber().trim()
+                    : (onlineOrder != null && onlineOrder.getGstNumber() != null ? onlineOrder.getGstNumber().trim() : "");
+            String customerGstin = rawCustGstin.isEmpty() ? "Unregistered" : rawCustGstin;
+
+            String custStateCode = resolveStateCodeFromNameOrGstin(custState, rawCustGstin);
+            if (custStateCode.isEmpty() && "Punjab".equalsIgnoreCase(custState)) {
+                custStateCode = "03";
+            }
+            String placeOfSupply = !custStateCode.isEmpty() ? (custState + " (" + custStateCode + ")") : custState;
+            boolean isIntraState = "03".equals(custStateCode) || ("cust".isEmpty() ? false : "punjab".equalsIgnoreCase(custState));
+
+            double payableAmount = round2Money(tx.getAmount() != null ? tx.getAmount() : 0.0);
+            double origAmount = round2Money(tx.getOriginalAmount() != null && tx.getOriginalAmount() > 0 ? tx.getOriginalAmount() : payableAmount);
+            double discAmount = round2Money(tx.getDiscountAmount() != null ? tx.getDiscountAmount() : 0.0);
+            double gstRate = 18.0;
+
+            double taxableValue = 0.0;
+            double gstAmount = 0.0;
+            if (payableAmount > 0) {
+                if (onlineOrder != null && onlineOrder.getTax() != null && onlineOrder.getTotalAmount() != null
+                        && Math.abs(onlineOrder.getTotalAmount() - payableAmount) <= 1.0) {
+                    gstAmount = round2Money(onlineOrder.getTax());
+                    taxableValue = round2Money(payableAmount - gstAmount);
+                } else {
+                    taxableValue = round2Money(payableAmount / 1.18);
+                    gstAmount = round2Money(payableAmount - taxableValue);
+                }
+            }
+
+            double cgstAmount = isIntraState ? round2Money(gstAmount / 2.0) : 0.0;
+            double sgstAmount = isIntraState ? round2Money(gstAmount - cgstAmount) : 0.0;
+            double igstAmount = isIntraState ? 0.0 : gstAmount;
+            String taxType = isIntraState ? "CGST 9% + SGST 9%" : "IGST 18%";
+
+            String itemCode = tx.getSubscriptionCode() != null && !tx.getSubscriptionCode().trim().isEmpty()
+                    ? tx.getSubscriptionCode().trim()
+                    : (tx.getOnlineOrderNumber() != null ? tx.getOnlineOrderNumber().trim() : "-");
+            int durationMonths = 0;
+            double amountPerMonth = 0.0;
+            if (linkedSub != null) {
+                durationMonths = linkedSub.getSubscriptionDuration() > 0 ? linkedSub.getSubscriptionDuration() : linkedSub.getMonth();
+                amountPerMonth = linkedSub.getAmountPerMonth() != null ? linkedSub.getAmountPerMonth() : 0.0;
+            }
+
+            if (cleanSearch != null) {
+                String haystack = String.join(" ",
+                        safeStr(tx.getInvoiceNumber()),
+                        safeStr(shopName),
+                        safeStr(tx.getBranchCode()),
+                        safeStr(ownerName),
+                        safeStr(categoryType),
+                        safeStr(tx.getSubscriptionName()),
+                        safeStr(itemCode),
+                        safeStr(customerGstin),
+                        safeStr(tx.getPaymentId()),
+                        safeStr(tx.getOrderId())
+                ).toLowerCase();
+                if (!haystack.contains(cleanSearch)) {
+                    continue;
+                }
+            }
+
+            Map<String, Object> row = new HashMap<>();
+            row.put("id", tx.getId());
+            row.put("invoiceNo", tx.getInvoiceNumber());
+            row.put("invoiceDate", tx.getInvoiceDate() != null ? tx.getInvoiceDate() : (tx.getPaymentTimestamp() != null ? tx.getPaymentTimestamp() : tx.getCreatedAt()));
+            row.put("shopName", shopName);
+            row.put("branchCode", tx.getBranchCode() != null ? tx.getBranchCode() : "-");
+            row.put("ownerId", tx.getOwnerId());
+            row.put("ownerName", ownerName);
+            row.put("ownerEmail", ownerEmail);
+            row.put("ownerMobile", ownerMobile);
+            row.put("customerAddress", custAddress);
+            row.put("customerCity", custCity);
+            row.put("customerState", custState);
+            row.put("customerStateCode", custStateCode);
+            row.put("customerPincode", custPincode);
+            row.put("customerGstin", customerGstin);
+            row.put("placeOfSupply", placeOfSupply);
+            row.put("categoryType", categoryType);
+            row.put("itemTitle", tx.getSubscriptionName() != null ? tx.getSubscriptionName() : categoryType);
+            row.put("itemCode", itemCode);
+            row.put("hsnSac", "998314");
+            row.put("durationMonths", durationMonths);
+            row.put("amountPerMonth", amountPerMonth);
+            row.put("originalAmount", origAmount);
+            row.put("discountAmount", discAmount);
+            row.put("couponCode", tx.getCouponCode() != null ? tx.getCouponCode() : "");
+            row.put("taxableValue", taxableValue);
+            row.put("gstRate", gstRate);
+            row.put("isIntraState", isIntraState);
+            row.put("taxType", taxType);
+            row.put("cgstAmount", cgstAmount);
+            row.put("sgstAmount", sgstAmount);
+            row.put("igstAmount", igstAmount);
+            row.put("gstAmount", gstAmount);
+            row.put("payableAmount", payableAmount);
+            row.put("gateway", tx.getGateway() != null ? tx.getGateway() : "RAZORPAY");
+            row.put("paymentRef", tx.getPaymentId() != null ? tx.getPaymentId() : "-");
+            row.put("orderRef", tx.getOrderId() != null ? tx.getOrderId() : "-");
+            row.put("status", "PAID");
+
+            invoices.add(row);
+
+            totalTaxable = round2Money(totalTaxable + taxableValue);
+            totalCgst = round2Money(totalCgst + cgstAmount);
+            totalSgst = round2Money(totalSgst + sgstAmount);
+            totalIgst = round2Money(totalIgst + igstAmount);
+            totalGst = round2Money(totalGst + gstAmount);
+            totalDiscount = round2Money(totalDiscount + discAmount);
+            totalPayable = round2Money(totalPayable + payableAmount);
+        }
+
+        Map<String, Object> summary = new HashMap<>();
+        summary.put("totalInvoices", invoices.size());
+        summary.put("totalTaxableValue", totalTaxable);
+        summary.put("totalCgst", totalCgst);
+        summary.put("totalSgst", totalSgst);
+        summary.put("totalIgst", totalIgst);
+        summary.put("totalGst", totalGst);
+        summary.put("totalDiscount", totalDiscount);
+        summary.put("totalPayableAmount", totalPayable);
+
+        SuperAdmin admin = null;
+        try {
+            admin = superAdminDao.findByUsername("superadmin");
+        } catch (Exception ignored) {}
+
+        Map<String, Object> supplier = new HashMap<>();
+        supplier.put("legalName", "Rigel Automation");
+        supplier.put("brandLine", "QunicApp - a product of Rigel Automation");
+        supplier.put("gstin", resolveGstin(admin));
+        supplier.put("address", "Sahibzada Ajit Singh Nagar, Mohali, Punjab - 160055, India");
+        supplier.put("state", "Punjab");
+        supplier.put("stateCode", "03");
+        supplier.put("email", admin != null && admin.getEmail() != null && !admin.getEmail().trim().isEmpty()
+                ? admin.getEmail().trim()
+                : "superadmin@qunicapp.com");
+        supplier.put("phone", "+91 98729 04782");
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("invoices", invoices);
+        result.put("summary", summary);
+        result.put("supplier", supplier);
+        try {
+            Map<String, Object> seqInfo = superAdminDao.getInvoiceSequenceInfo();
+            if (seqInfo != null) {
+                result.put("invoiceSequence", seqInfo);
+            }
+        } catch (Exception ignored) {}
+        return result;
+    }
+
+    @Override
+    public Map<String, Object> getInvoiceSequenceInfo() {
+        return superAdminDao.getInvoiceSequenceInfo();
+    }
+
+    @Override
+    public Map<String, Object> updateInvoiceSequence(String lastInvoiceOrNumber, String adminUsername) {
+        if (lastInvoiceOrNumber == null || lastInvoiceOrNumber.trim().isEmpty()) {
+            throw new BadGatewayRequest("Last invoice number or sequence number is required.");
+        }
+        String raw = lastInvoiceOrNumber.trim().toUpperCase();
+        String currentFy = com.rigel.user.daoimpl.SuperAdminDaoImpl.resolveFinancialYear(LocalDateTime.now());
+        long parsedSeq;
+
+        if (raw.startsWith("RA/")) {
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("^RA/(\\d{2}-\\d{2})/(\\d{1,7})$")
+                    .matcher(raw);
+            if (!m.matches()) {
+                throw new BadGatewayRequest("Invalid invoice format. Use RA/" + currentFy + "/00001 or enter the sequence digits (e.g. 100).");
+            }
+            if (!currentFy.equals(m.group(1))) {
+                throw new BadGatewayRequest("Financial year in invoice number (" + m.group(1)
+                        + ") must match current financial year (" + currentFy + ").");
+            }
+            parsedSeq = Long.parseLong(m.group(2));
+        } else {
+            if (!raw.matches("^\\d{1,7}$")) {
+                throw new BadGatewayRequest("Invalid sequence number. Enter digits (e.g. 100) or full format RA/" + currentFy + "/00100.");
+            }
+            parsedSeq = Long.parseLong(raw);
+        }
+
+        Map<String, Object> updated = superAdminDao.updateInvoiceSequence(parsedSeq);
+
+        try {
+            superAdminDao.saveAuditLog(SuperAdminAuditLog.builder()
+                    .adminUsername(adminUsername)
+                    .action("UPDATE_INVOICE_SEQUENCE")
+                    .entityType("INVOICE_SEQUENCE")
+                    .entityId(String.valueOf(updated.get("financialYear")))
+                    .details("Updated last invoice number to " + updated.get("lastInvoiceNo")
+                            + " (next: " + updated.get("nextInvoiceNo") + ")")
+                    .createdAt(LocalDateTime.now())
+                    .build());
+        } catch (Exception ignored) {}
+
+        return updated;
+    }
+
+    private String safeStr(String val) {
+        return val != null ? val : "";
     }
 
     @Override

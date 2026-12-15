@@ -13,6 +13,7 @@ import {
   DEFAULT_COMPANY_GSTIN,
   DEFAULT_SERVICE_SAC,
   DEFAULT_GST_PERCENT,
+  DEFAULT_SUPPLIER,
 } from "../utils/printPaymentSlip";
 
 /* =========================================================
@@ -283,69 +284,109 @@ const SubscriptionPlanList = () => {
   const [offerBranchCode, setOfferBranchCode] = useState("");
   const [payingOffer, setPayingOffer] = useState(false);
 
-  // Company Billing Info (GSTIN) & Printable Receipt Slip state
+  // Company Billing Info (Supplier + Owner details) & Printable Tax Invoice state
   const [companyBilling, setCompanyBilling] = useState({
-    companyName: "QunicApp",
-    gstin: DEFAULT_COMPANY_GSTIN,
-    email: "superadmin@qunicapp.com",
+    ...DEFAULT_SUPPLIER,
+    customer: null,
   });
   const [receiptSlip, setReceiptSlip] = useState(null);
 
   useEffect(() => {
+    const url = ownerId ? `${ENDPOINT.COMPANY_BILLING_INFO}?userId=${ownerId}` : ENDPOINT.COMPANY_BILLING_INFO;
     axios
-      .get(ENDPOINT.COMPANY_BILLING_INFO)
+      .get(url)
       .then((res) => {
         const info = res?.data?.data;
         if (info) {
           setCompanyBilling({
-            companyName: info.companyName || "QunicApp",
+            legalName: info.legalName || info.companyName || DEFAULT_SUPPLIER.legalName,
+            brandLine: info.brandLine || DEFAULT_SUPPLIER.brandLine,
             gstin: info.gstin || DEFAULT_COMPANY_GSTIN,
-            email: info.email || "superadmin@qunicapp.com",
+            address: info.address || DEFAULT_SUPPLIER.address,
+            state: info.state || DEFAULT_SUPPLIER.state,
+            stateCode: info.stateCode || DEFAULT_SUPPLIER.stateCode,
+            email: info.email || DEFAULT_SUPPLIER.email,
+            phone: info.phone || DEFAULT_SUPPLIER.phone,
+            customer: info.customer || null,
           });
         }
       })
       .catch(() => {});
-  }, []);
+  }, [ownerId]);
 
   const getOwnerDisplayInfo = () => {
-    const rawName = Cookies.get("name") || Cookies.get("userName") || "Business Owner";
-    const rawEmail = Cookies.get("username") || Cookies.get("userEmail") || "";
+    const rawName = companyBilling.customer?.name || Cookies.get("name") || Cookies.get("userName") || "Business Owner";
+    const rawEmail = companyBilling.customer?.email || Cookies.get("username") || Cookies.get("userEmail") || "";
+    const rawMobile = companyBilling.customer?.mobile || Cookies.get("userMobile") || "";
     const cleanEmail = String(rawEmail).split("|")[0].trim();
-    return { ownerName: rawName, ownerEmail: cleanEmail };
+    const cleanMobile = String(rawMobile).split("|")[0].trim();
+    return { ownerName: rawName, ownerEmail: cleanEmail, ownerMobile: cleanMobile };
+  };
+
+  const getBranchByCode = (code) => {
+    if (!code) return null;
+    return (
+      branches.find(
+        (b) => String(b.branchCode || "").trim().toUpperCase() === String(code).trim().toUpperCase()
+      ) || null
+    );
   };
 
   const getBranchName = (code) => {
-    if (!code) return "";
-    const found = branches.find(
-      (b) => String(b.branchCode || "").trim().toUpperCase() === String(code).trim().toUpperCase()
-    );
-    return found?.branchName || "";
+    return getBranchByCode(code)?.branchName || "";
   };
 
   const buildSubscriptionSlip = (sub, extra = {}) => {
-    const { ownerName, ownerEmail } = getOwnerDisplayInfo();
+    const { ownerName, ownerEmail, ownerMobile } = getOwnerDisplayInfo();
     const bCode = sub?.branchCode || extra.branchCode || "-";
+    const br = getBranchByCode(bCode);
     const months = sub?.subscriptionDuration || sub?.month || extra.month || 1;
     const startDt = sub?.subscriptionStartAt || extra.startDate || new Date().toISOString();
     const expDt = getSubscriptionExpiryDate({ ...sub, subscriptionStartAt: startDt, month: months }) || extra.expiryDate;
+    const invDate = sub?.invoiceDate || extra.invoiceDate || startDt;
+    const invNo = sub?.invoiceNumber || extra.invoiceNumber || "";
     return {
-      companyName: companyBilling.companyName || "QunicApp",
+      supplier: {
+        legalName: companyBilling.legalName || DEFAULT_SUPPLIER.legalName,
+        brandLine: companyBilling.brandLine || DEFAULT_SUPPLIER.brandLine,
+        gstin: companyBilling.gstin || DEFAULT_COMPANY_GSTIN,
+        address: companyBilling.address || DEFAULT_SUPPLIER.address,
+        state: companyBilling.state || DEFAULT_SUPPLIER.state,
+        stateCode: companyBilling.stateCode || DEFAULT_SUPPLIER.stateCode,
+        email: companyBilling.email || DEFAULT_SUPPLIER.email,
+        phone: companyBilling.phone || DEFAULT_SUPPLIER.phone,
+      },
+      companyName: companyBilling.legalName || DEFAULT_SUPPLIER.legalName,
       companyGstin: companyBilling.gstin || DEFAULT_COMPANY_GSTIN,
-      companyEmail: companyBilling.email || "superadmin@qunicapp.com",
+      companyEmail: companyBilling.email || DEFAULT_SUPPLIER.email,
       type: "Subscription Plan",
       status: sub?.isQueued || extra.isQueued ? "PAID (QUEUED)" : "PAID",
-      receiptNo: extra.razorpayPaymentId || (sub?.id ? `SUB-${sub.id}` : `SUB-${Date.now()}`),
-      paymentId: extra.razorpayPaymentId || (Number(sub?.totalAmount || 0) <= 0 ? "COUPON-FREE" : `SUB-${sub?.id || Date.now()}`),
-      orderId: extra.razorpayOrderId || sub?.subscriptionCode || "-",
-      paidAt: startDt,
+      invoiceNumber: invNo,
+      invoiceDate: invDate,
+      receiptNo: invNo || extra.razorpayPaymentId || sub?.razorpayPaymentId || (sub?.id ? `SUB-${sub.id}` : ""),
+      paymentId: extra.razorpayPaymentId || sub?.razorpayPaymentId || (Number(sub?.totalAmount || 0) <= 0 ? "COUPON-FREE" : "-"),
+      orderId: extra.razorpayOrderId || sub?.razorpayOrderId || sub?.subscriptionCode || "-",
+      paidAt: invDate,
       ownerName,
       ownerEmail,
+      ownerMobile,
       branchCode: bCode,
-      branchName: getBranchName(bCode),
+      branchName: br?.branchName || "",
+      customer: {
+        name: ownerName,
+        branchName: br?.branchName || "",
+        email: ownerEmail,
+        mobile: ownerMobile,
+        address: br?.address || "",
+        city: br?.city || "",
+        state: br?.state || "",
+        pincode: br?.pincode || "",
+        gstin: br?.gstNumber || "",
+      },
       title: sub?.subscriptionName || extra.subscriptionName || "Subscription Plan",
       code: sub?.subscriptionCode || extra.subscriptionCode || "-",
       hsnSac: DEFAULT_SERVICE_SAC,
-      durationText: `${months} month`,
+      durationText: `${months} ${Number(months) === 1 ? "month" : "months"}`,
       month: months,
       amountPerMonth: sub?.amountPerMonth ?? extra.amountPerMonth ?? 0,
       validityText: expDt ? `${formatDay(startDt)} to ${formatDay(expDt)}` : "",
@@ -359,25 +400,53 @@ const SubscriptionPlanList = () => {
   };
 
   const buildCustomOfferSlip = (offer, extra = {}) => {
-    const { ownerName, ownerEmail } = getOwnerDisplayInfo();
+    const { ownerName, ownerEmail, ownerMobile } = getOwnerDisplayInfo();
     const bCode = offer?.branchCode || extra.branchCode || offer?.assignedBranchCode || "-";
+    const br = getBranchByCode(bCode);
+    const invDate = offer?.invoiceDate || extra.invoiceDate || offer?.paidAt || new Date().toISOString();
+    const invNo = offer?.invoiceNumber || extra.invoiceNumber || "";
     return {
-      companyName: companyBilling.companyName || "QunicApp",
+      supplier: {
+        legalName: companyBilling.legalName || DEFAULT_SUPPLIER.legalName,
+        brandLine: companyBilling.brandLine || DEFAULT_SUPPLIER.brandLine,
+        gstin: companyBilling.gstin || DEFAULT_COMPANY_GSTIN,
+        address: companyBilling.address || DEFAULT_SUPPLIER.address,
+        state: companyBilling.state || DEFAULT_SUPPLIER.state,
+        stateCode: companyBilling.stateCode || DEFAULT_SUPPLIER.stateCode,
+        email: companyBilling.email || DEFAULT_SUPPLIER.email,
+        phone: companyBilling.phone || DEFAULT_SUPPLIER.phone,
+      },
+      companyName: companyBilling.legalName || DEFAULT_SUPPLIER.legalName,
       companyGstin: companyBilling.gstin || DEFAULT_COMPANY_GSTIN,
-      companyEmail: companyBilling.email || "superadmin@qunicapp.com",
+      companyEmail: companyBilling.email || DEFAULT_SUPPLIER.email,
       type: "Custom Service Offer",
       status: "PAID",
-      receiptNo: offer?.razorpayPaymentId || extra.razorpayPaymentId || offer?.offerCode || `OFF-${Date.now()}`,
+      invoiceNumber: invNo,
+      invoiceDate: invDate,
+      receiptNo: invNo || offer?.razorpayPaymentId || extra.razorpayPaymentId || offer?.offerCode || "",
       paymentId: offer?.razorpayPaymentId || extra.razorpayPaymentId || "-",
       orderId: offer?.razorpayOrderId || extra.razorpayOrderId || offer?.offerCode || "-",
-      paidAt: offer?.paidAt || new Date().toISOString(),
+      paidAt: invDate,
       ownerName,
       ownerEmail,
+      ownerMobile,
       branchCode: bCode,
-      branchName: getBranchName(bCode),
+      branchName: br?.branchName || "",
+      customer: {
+        name: ownerName,
+        branchName: br?.branchName || "",
+        email: ownerEmail,
+        mobile: ownerMobile,
+        address: br?.address || "",
+        city: br?.city || "",
+        state: br?.state || "",
+        pincode: br?.pincode || "",
+        gstin: br?.gstNumber || "",
+      },
       title: offer?.serviceName || extra.serviceName || "Custom Service Offer",
       description: offer?.description || extra.description || "",
       code: offer?.offerCode || extra.offerCode || "-",
+      durationText: "One-time service",
       hsnSac: DEFAULT_SERVICE_SAC,
       gstPercent: DEFAULT_GST_PERCENT,
       amountPaid: offer?.amount ?? extra.amount ?? 0,
@@ -839,6 +908,8 @@ const SubscriptionPlanList = () => {
           const respData = res?.payload?.data || {};
           const slip = buildSubscriptionSlip(respData.userSubscription || {}, {
             ...planSnapshot,
+            invoiceNumber: respData.invoiceNumber,
+            invoiceDate: respData.invoiceDate,
             startDate: respData.startDate,
             expiryDate: respData.expiryDate,
             isQueued: respData.isQueued,
@@ -874,6 +945,8 @@ const SubscriptionPlanList = () => {
           const respData = res?.payload?.data || {};
           const slip = buildSubscriptionSlip(respData.userSubscription || {}, {
             ...planSnapshot,
+            invoiceNumber: respData.invoiceNumber,
+            invoiceDate: respData.invoiceDate,
             branchCode: verifyData.branchCode,
             razorpayOrderId: verifyData.razorpayOrderId,
             razorpayPaymentId: verifyData.razorpayPaymentId,
@@ -2030,75 +2103,94 @@ const SubscriptionPlanList = () => {
         const tax = computeSlipTaxBreakup(receiptSlip);
         const showPlanRate = tax.ratePerMonth > 0 && tax.months > 0;
         const hasDisc = tax.discountAmount > 0;
+        const sup = receiptSlip.supplier || DEFAULT_SUPPLIER;
+        const cust = receiptSlip.customer || {};
+        const invNo = receiptSlip.invoiceNumber || receiptSlip.receiptNo || "-";
         return (
         <div
           className="sp-modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label="Payment Receipt Slip"
+          aria-label="Tax Invoice"
           onClick={() => setReceiptSlip(null)}
         >
           <div className="sp-modal" onClick={(e) => e.stopPropagation()}>
             <div className="sp-modal__head">
               <div>
-                <div style={{ fontSize: "1.15rem", fontWeight: 700 }}>
-                  {receiptSlip.companyName || "QunicApp"} — Tax Invoice / Payment Slip
+                <div style={{ fontSize: "1.2rem", fontWeight: 800 }}>
+                  {sup.legalName || "Rigel Automation"}
                 </div>
-                <div style={{ fontSize: "0.8rem", color: "#cbd5e1", marginTop: 2 }}>
-                  Receipt #{receiptSlip.receiptNo} · {formatDate(receiptSlip.paidAt)}
+                <div style={{ fontSize: "0.8rem", color: "#93c5fd", fontWeight: 600 }}>
+                  {sup.brandLine || "QunicApp - a product of Rigel Automation"}
+                </div>
+                <div style={{ fontSize: "0.75rem", color: "#e2e8f0", marginTop: 4 }}>
+                  State: {tax.supplierState} ({tax.supplierStateCode}) · {sup.email} · {sup.phone}
                 </div>
                 <span className="sp-modal__gstin">
-                  GSTIN: {receiptSlip.companyGstin || DEFAULT_COMPANY_GSTIN}
+                  GSTIN: {sup.gstin || DEFAULT_COMPANY_GSTIN}
                 </span>
               </div>
-              <span className="sp-chip sp-chip--ok">{receiptSlip.status || "PAID"}</span>
+              <div style={{ textAlign: "right" }}>
+                <div style={{ fontSize: "1rem", fontWeight: 800, letterSpacing: "0.06em" }}>TAX INVOICE</div>
+                <span className="sp-chip sp-chip--ok" style={{ marginTop: 4 }}>
+                  Payment status: {receiptSlip.status || "PAID"}
+                </span>
+                <div style={{ fontSize: "0.78rem", color: "#e2e8f0", marginTop: 6, fontFamily: "monospace" }}>
+                  Invoice No: <strong>{invNo}</strong>
+                </div>
+                <div style={{ fontSize: "0.75rem", color: "#cbd5e1" }}>
+                  Invoice Date: {formatDay(receiptSlip.invoiceDate || receiptSlip.paidAt)}
+                </div>
+              </div>
             </div>
 
             <div className="sp-modal__body">
               <dl className="sp-detail" style={{ padding: 0 }}>
                 <div>
-                  <dt>Owner</dt>
-                  <dd>{receiptSlip.ownerName || "Business Owner"}</dd>
-                </div>
-                <div>
-                  <dt>Branch</dt>
+                  <dt>Billed to</dt>
                   <dd>
-                    {receiptSlip.branchCode || "-"}
-                    {receiptSlip.branchName ? ` — ${receiptSlip.branchName}` : ""}
+                    {cust.name || receiptSlip.ownerName || "Business Owner"}
+                    {(cust.branchName || receiptSlip.branchName) ? ` — ${cust.branchName || receiptSlip.branchName}` : ""}
                   </dd>
                 </div>
                 <div>
-                  <dt>Payment ID</dt>
+                  <dt>Place of Supply</dt>
+                  <dd>{tax.placeOfSupply}</dd>
+                </div>
+                <div>
+                  <dt>Customer GSTIN</dt>
                   <dd style={{ fontFamily: "monospace", fontSize: "0.84rem" }}>
+                    {cust.gstin ? cust.gstin : "Unregistered"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Email / Mobile</dt>
+                  <dd style={{ fontSize: "0.84rem" }}>
+                    {[cust.email || receiptSlip.ownerEmail, cust.mobile || receiptSlip.ownerMobile].filter(Boolean).join(" · ") || "-"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Payment Ref</dt>
+                  <dd style={{ fontFamily: "monospace", fontSize: "0.82rem" }}>
                     {receiptSlip.paymentId || "-"}
                   </dd>
                 </div>
                 <div>
-                  <dt>Order ID</dt>
-                  <dd style={{ fontFamily: "monospace", fontSize: "0.84rem" }}>
+                  <dt>Order Ref</dt>
+                  <dd style={{ fontFamily: "monospace", fontSize: "0.82rem" }}>
                     {receiptSlip.orderId || "-"}
                   </dd>
                 </div>
                 <div>
-                  <dt>Category</dt>
-                  <dd>{receiptSlip.type}</dd>
-                </div>
-                <div>
-                  <dt>Item / Code</dt>
+                  <dt>Item / Code / Duration</dt>
                   <dd>
-                    {receiptSlip.title} ({receiptSlip.code || "-"})
+                    {receiptSlip.title} ({receiptSlip.code || "-"}) · {receiptSlip.durationText || "-"}
                   </dd>
                 </div>
                 <div>
-                  <dt>HSN / SAC No.</dt>
-                  <dd style={{ fontFamily: "monospace", fontSize: "0.86rem" }}>
-                    {tax.hsnSac}
-                  </dd>
-                </div>
-                <div>
-                  <dt>GST Rate</dt>
-                  <dd>
-                    {tax.gstPercent}% (CGST {tax.halfRate}% + SGST {tax.halfRate}%)
+                  <dt>HSN / SAC &amp; Tax</dt>
+                  <dd style={{ fontFamily: "monospace", fontSize: "0.84rem" }}>
+                    {tax.hsnSac} · {tax.isIntraState ? `CGST ${tax.cgstRate}% + SGST ${tax.sgstRate}%` : `IGST ${tax.igstRate}%`}
                   </dd>
                 </div>
               </dl>
@@ -2109,7 +2201,7 @@ const SubscriptionPlanList = () => {
                 </div>
                 {showPlanRate && (
                   <div className="sp-summary__row">
-                    <span>Plan Rate ({money(tax.ratePerMonth)} × {tax.months} mo)</span>
+                    <span>Plan Rate ({money(tax.ratePerMonth)} × {receiptSlip.durationText})</span>
                     <strong>{money(tax.ratePerMonth * tax.months)}</strong>
                   </div>
                 )}
@@ -2126,24 +2218,36 @@ const SubscriptionPlanList = () => {
                   </>
                 )}
                 <div className="sp-summary__row">
-                  <span>Taxable Value (Base Price)</span>
+                  <span>Taxable Value</span>
                   <strong>{money(tax.taxableAmount)}</strong>
                 </div>
-                <div className="sp-summary__row">
-                  <span>CGST ({tax.halfRate}%)</span>
-                  <strong>{money(tax.cgstAmount)}</strong>
-                </div>
-                <div className="sp-summary__row">
-                  <span>SGST ({tax.halfRate}%)</span>
-                  <strong>{money(tax.sgstAmount)}</strong>
-                </div>
+                {tax.isIntraState ? (
+                  <>
+                    <div className="sp-summary__row">
+                      <span>CGST ({tax.cgstRate}%)</span>
+                      <strong>{money(tax.cgstAmount)}</strong>
+                    </div>
+                    <div className="sp-summary__row">
+                      <span>SGST ({tax.sgstRate}%)</span>
+                      <strong>{money(tax.sgstAmount)}</strong>
+                    </div>
+                  </>
+                ) : (
+                  <div className="sp-summary__row">
+                    <span>IGST ({tax.igstRate}%)</span>
+                    <strong>{money(tax.igstAmount)}</strong>
+                  </div>
+                )}
                 <div className="sp-summary__row">
                   <span>Total GST ({tax.gstPercent}%)</span>
                   <strong>{money(tax.gstAmount)}</strong>
                 </div>
                 <div className="sp-summary__total">
-                  <span>Total Amount Paid</span>
+                  <span>Grand Total</span>
                   <strong>{money(tax.amountPaid)}</strong>
+                </div>
+                <div style={{ fontSize: "0.76rem", color: "var(--sp-ink-2)", marginTop: 4 }}>
+                  <strong>Total in Words:</strong> {tax.amountInWords} · <strong>Reverse Charge:</strong> No
                 </div>
               </div>
             </div>

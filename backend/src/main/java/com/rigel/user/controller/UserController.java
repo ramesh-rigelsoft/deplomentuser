@@ -935,12 +935,13 @@ public class UserController {
 				} catch (Exception ignored) {}
 			}
 
-			// Save or update payment transaction
+			// Save or update payment transaction (generates unique FY Invoice No on SUCCESS)
 			if (superAdminDao != null) {
 				try {
 					com.rigel.user.model.PaymentTransaction existingTx = (finalOrderId != null && !finalOrderId.trim().isEmpty())
 							? superAdminDao.findPaymentTransactionByOrderId(finalOrderId)
 							: null;
+					com.rigel.user.model.PaymentTransaction savedTx;
 					if (existingTx != null) {
 						existingTx.setSubscriptionId(userSubscriptionNew.getId());
 						existingTx.setPaymentId(finalPaymentId);
@@ -951,9 +952,9 @@ public class UserController {
 						existingTx.setStatus("SUCCESS");
 						existingTx.setPaymentTimestamp(now);
 						existingTx.setUpdatedAt(now);
-						superAdminDao.savePaymentTransaction(existingTx);
+						savedTx = superAdminDao.savePaymentTransaction(existingTx);
 					} else {
-						superAdminDao.savePaymentTransaction(com.rigel.user.model.PaymentTransaction.builder()
+						savedTx = superAdminDao.savePaymentTransaction(com.rigel.user.model.PaymentTransaction.builder()
 								.ownerId(ownerId)
 								.branchCode(branchCode)
 								.subscriptionId(userSubscriptionNew.getId())
@@ -972,6 +973,18 @@ public class UserController {
 								.createdAt(now)
 								.updatedAt(now)
 								.build());
+					}
+					if (savedTx != null && savedTx.getInvoiceNumber() != null) {
+						userSubscriptionNew.setInvoiceNumber(savedTx.getInvoiceNumber());
+						userSubscriptionNew.setInvoiceDate(savedTx.getInvoiceDate());
+						userSubscriptionNew = subscriptionPlanService.saveUserSubscriptionPlan(userSubscriptionNew);
+						userSubscriptionDto.setInvoiceNumber(savedTx.getInvoiceNumber());
+						userSubscriptionDto.setInvoiceDate(savedTx.getInvoiceDate());
+						userSubscriptionDto.setRazorpayOrderId(finalOrderId);
+						userSubscriptionDto.setRazorpayPaymentId(finalPaymentId);
+						data.put("userSubscription", userSubscriptionDto);
+						data.put("invoiceNumber", savedTx.getInvoiceNumber());
+						data.put("invoiceDate", savedTx.getInvoiceDate());
 					}
 				} catch (Exception ignored) {}
 			}
@@ -1433,7 +1446,8 @@ public class UserController {
 	}
 
 	@GetMapping(value = "company-billing-info")
-	public ResponseEntity<Map<String, Object>> getCompanyBillingInfo() {
+	public ResponseEntity<Map<String, Object>> getCompanyBillingInfo(
+			@RequestParam(required = false) Integer userId) {
 		com.rigel.user.model.SuperAdmin admin = null;
 		if (superAdminDao != null) {
 			try {
@@ -1443,14 +1457,37 @@ public class UserController {
 		String gstin = (admin != null && admin.getGstin() != null && !admin.getGstin().trim().isEmpty())
 				? admin.getGstin().trim()
 				: com.rigel.user.model.SuperAdmin.DEFAULT_GSTIN;
-		String email = (admin != null && admin.getEmail() != null && !admin.getEmail().trim().isEmpty())
-				? admin.getEmail().trim()
-				: "superadmin@qunicapp.com";
+		String email = "support@qunicapp.com";
+		if (admin != null && admin.getEmail() != null && !admin.getEmail().trim().isEmpty()) {
+			email = admin.getEmail().trim();
+		}
 
 		Map<String, Object> info = new HashMap<>();
-		info.put("companyName", "QunicApp");
+		info.put("legalName", "Rigel Automation");
+		info.put("companyName", "Rigel Automation");
+		info.put("brandLine", "QunicApp - a product of Rigel Automation");
 		info.put("gstin", gstin);
+		info.put("address", "Sahibzada Ajit Singh Nagar, Mohali, Punjab - 160055, India");
+		info.put("state", "Punjab");
+		info.put("stateCode", "03");
 		info.put("email", email);
+		info.put("phone", "+91 98729 04782");
+
+		if (userId != null && userId > 0 && superAdminDao != null) {
+			try {
+				User owner = superAdminDao.getOwnerById(userId);
+				if (owner != null) {
+					Map<String, Object> customer = new HashMap<>();
+					customer.put("id", owner.getId());
+					customer.put("name", owner.getName());
+					String rawEmail = owner.getEmail_id() != null ? owner.getEmail_id() : "";
+					customer.put("email", rawEmail.contains("|") ? rawEmail.split("\\|")[0].trim() : rawEmail.trim());
+					String rawMobile = owner.getMobile_no() != null ? owner.getMobile_no() : "";
+					customer.put("mobile", rawMobile.contains("|") ? rawMobile.split("\\|")[0].trim() : rawMobile.trim());
+					info.put("customer", customer);
+				}
+			} catch (Exception ignored) {}
+		}
 
 		Map<String, Object> response = new HashMap<>();
 		response.put("status", "OK");

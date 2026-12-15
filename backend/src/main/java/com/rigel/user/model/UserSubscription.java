@@ -97,6 +97,10 @@ public class UserSubscription implements Serializable {
     private String razorpaySignature;
     private String paymentStatus;
 
+    @Column(length = 16)
+    private String invoiceNumber;
+    private LocalDateTime invoiceDate;
+
     private LocalDateTime subscriptionEndAt;
     private boolean isQueued;
     private String queueStatus;

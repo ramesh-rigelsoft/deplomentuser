@@ -110,6 +110,11 @@ const SuperAdminLayout = ({ children }) => {
       icon: "fa-credit-card",
     },
     {
+      path: "/superadmin/invoices",
+      label: "All Invoices",
+      icon: "fa-file-text-o",
+    },
+    {
       path: "/superadmin/online",
       label: "Online",
       icon: "fa-globe",

@@ -400,6 +400,56 @@ public class SuperAdminController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/invoices")
+    public ResponseEntity<Map<String, Object>> getAllInvoices(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate,
+            HttpServletRequest request) {
+
+        authenticateSuperAdmin(request);
+        Map<String, Object> result = superAdminService.getAllInvoices(search, category, startDate, endDate);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("data", result);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/invoices/sequence")
+    public ResponseEntity<Map<String, Object>> getInvoiceSequence(HttpServletRequest request) {
+        authenticateSuperAdmin(request);
+        Map<String, Object> seqInfo = superAdminService.getInvoiceSequenceInfo();
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("data", seqInfo);
+        return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/invoices/sequence")
+    public ResponseEntity<Map<String, Object>> updateInvoiceSequence(
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request) {
+
+        String adminUser = authenticateSuperAdmin(request);
+        String raw = body != null && body.get("lastInvoiceNo") != null
+                ? String.valueOf(body.get("lastInvoiceNo"))
+                : (body != null && body.get("lastSeq") != null ? String.valueOf(body.get("lastSeq")) : null);
+
+        Map<String, Object> updated = superAdminService.updateInvoiceSequence(raw, adminUser);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("message", "Last invoice number updated. Next invoice will be " + updated.get("nextInvoiceNo") + ".");
+        response.put("data", updated);
+        return ResponseEntity.ok(response);
+    }
+
     // ========================================================
     // 8. AUDIT LOGS
     // ========================================================

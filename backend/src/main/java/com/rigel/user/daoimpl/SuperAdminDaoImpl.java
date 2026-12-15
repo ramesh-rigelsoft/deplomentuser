@@ -10,6 +10,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
 import com.rigel.user.dao.ISuperAdminDao;
+import com.rigel.user.exception.BadGatewayRequest;
+import com.rigel.user.model.CustomPaymentOffer;
+import com.rigel.user.model.InvoiceSequence;
 import com.rigel.user.model.OfficeBranch;
 import com.rigel.user.model.PaymentTransaction;
 import com.rigel.user.model.PaymentWebhookEvent;
@@ -20,6 +23,7 @@ import com.rigel.user.model.User;
 import com.rigel.user.model.UserSubscription;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
 import jakarta.transaction.Transactional;
@@ -296,11 +300,174 @@ public class SuperAdminDaoImpl implements ISuperAdminDao {
         return popularity;
     }
 
+    public static String resolveFinancialYear(LocalDateTime dateTime) {
+        LocalDateTime dt = dateTime != null ? dateTime : LocalDateTime.now();
+        int year = dt.getYear();
+        int month = dt.getMonthValue();
+        int startYear = (month >= 4) ? (year % 100) : ((year - 1) % 100);
+        int endYear = (startYear + 1) % 100;
+        return String.format("%02d-%02d", startYear, endYear);
+    }
+
+    @Override
+    public String generateNextInvoiceNumber(LocalDateTime dateTime) {
+        LocalDateTime dt = dateTime != null ? dateTime : LocalDateTime.now();
+        String fy = resolveFinancialYear(dt);
+        InvoiceSequence seq = entityManager.find(InvoiceSequence.class, fy, LockModeType.PESSIMISTIC_WRITE);
+        long nextSeq;
+        if (seq == null) {
+            nextSeq = 1L;
+            seq = InvoiceSequence.builder()
+                    .financialYear(fy)
+                    .lastSeq(nextSeq)
+                    .updatedAt(LocalDateTime.now())
+                    .build();
+            entityManager.persist(seq);
+        } else {
+            nextSeq = seq.getLastSeq() + 1L;
+            seq.setLastSeq(nextSeq);
+            seq.setUpdatedAt(LocalDateTime.now());
+            entityManager.merge(seq);
+        }
+        return String.format("RA/%s/%05d", fy, nextSeq);
+    }
+
+    private long findMaxIssuedSequenceForFy(String fy) {
+        String prefix = "RA/" + fy + "/";
+        List<String> nums = entityManager.createQuery(
+                "SELECT pt.invoiceNumber FROM PaymentTransaction pt WHERE pt.invoiceNumber LIKE :prefix",
+                String.class)
+                .setParameter("prefix", prefix + "%")
+                .getResultList();
+        long max = 0L;
+        for (String inv : nums) {
+            if (inv != null && inv.startsWith(prefix)) {
+                String tail = inv.substring(prefix.length()).trim();
+                try {
+                    long parsed = Long.parseLong(tail);
+                    if (parsed > max) {
+                        max = parsed;
+                    }
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+        return max;
+    }
+
+    @Override
+    public Map<String, Object> getInvoiceSequenceInfo() {
+        String fy = resolveFinancialYear(LocalDateTime.now());
+        InvoiceSequence seq = entityManager.find(InvoiceSequence.class, fy);
+        long storedLast = seq != null ? seq.getLastSeq() : 0L;
+        long minAllowed = findMaxIssuedSequenceForFy(fy);
+        long effectiveLast = Math.max(storedLast, minAllowed);
+
+        Map<String, Object> info = new HashMap<>();
+        info.put("financialYear", fy);
+        info.put("prefix", "RA/" + fy + "/");
+        info.put("lastSeq", effectiveLast);
+        info.put("lastInvoiceNo", effectiveLast > 0 ? String.format("RA/%s/%05d", fy, effectiveLast) : "None");
+        info.put("nextSeq", effectiveLast + 1L);
+        info.put("nextInvoiceNo", String.format("RA/%s/%05d", fy, effectiveLast + 1L));
+        info.put("minAllowedSeq", minAllowed);
+        info.put("updatedAt", seq != null ? seq.getUpdatedAt() : null);
+        return info;
+    }
+
+    @Override
+    public Map<String, Object> updateInvoiceSequence(long newLastSeq) {
+        if (newLastSeq < 0 || newLastSeq > 9999999L) {
+            throw new BadGatewayRequest("Invoice sequence number must be between 0 and 9999999.");
+        }
+        String fy = resolveFinancialYear(LocalDateTime.now());
+        long minAllowed = findMaxIssuedSequenceForFy(fy);
+        if (newLastSeq < minAllowed) {
+            throw new BadGatewayRequest("Last invoice number cannot be lower than already issued invoice "
+                    + String.format("RA/%s/%05d", fy, minAllowed) + ".");
+        }
+
+        InvoiceSequence seq = entityManager.find(InvoiceSequence.class, fy, LockModeType.PESSIMISTIC_WRITE);
+        LocalDateTime now = LocalDateTime.now();
+        if (seq == null) {
+            seq = InvoiceSequence.builder()
+                    .financialYear(fy)
+                    .lastSeq(newLastSeq)
+                    .updatedAt(now)
+                    .build();
+            entityManager.persist(seq);
+        } else {
+            seq.setLastSeq(newLastSeq);
+            seq.setUpdatedAt(now);
+            entityManager.merge(seq);
+        }
+        return getInvoiceSequenceInfo();
+    }
+
+    @Override
+    public int backfillMissingInvoiceNumbers() {
+        List<PaymentTransaction> missing = entityManager.createQuery(
+                "SELECT pt FROM PaymentTransaction pt WHERE pt.status = 'SUCCESS' AND (pt.invoiceNumber IS NULL OR TRIM(pt.invoiceNumber) = '') ORDER BY pt.id ASC",
+                PaymentTransaction.class)
+                .getResultList();
+
+        int assignedCount = 0;
+        for (PaymentTransaction tx : missing) {
+            LocalDateTime invDt = tx.getPaymentTimestamp() != null
+                    ? tx.getPaymentTimestamp()
+                    : (tx.getCreatedAt() != null ? tx.getCreatedAt() : LocalDateTime.now());
+            tx.setInvoiceNumber(generateNextInvoiceNumber(invDt));
+            if (tx.getInvoiceDate() == null) {
+                tx.setInvoiceDate(invDt);
+            }
+            entityManager.merge(tx);
+            assignedCount++;
+        }
+
+        List<PaymentTransaction> allPaid = entityManager.createQuery(
+                "SELECT pt FROM PaymentTransaction pt WHERE pt.status = 'SUCCESS' AND pt.invoiceNumber IS NOT NULL ORDER BY pt.id ASC",
+                PaymentTransaction.class)
+                .getResultList();
+
+        for (PaymentTransaction tx : allPaid) {
+            if (tx.getSubscriptionId() != null) {
+                UserSubscription sub = entityManager.find(UserSubscription.class, tx.getSubscriptionId());
+                if (sub != null && (sub.getInvoiceNumber() == null || sub.getInvoiceNumber().trim().isEmpty())) {
+                    sub.setInvoiceNumber(tx.getInvoiceNumber());
+                    sub.setInvoiceDate(tx.getInvoiceDate());
+                    entityManager.merge(sub);
+                }
+            }
+            if (tx.getSubscriptionCode() != null && tx.getSubscriptionCode().startsWith("QOFF-")) {
+                try {
+                    CustomPaymentOffer offer = entityManager.createQuery(
+                            "SELECT c FROM CustomPaymentOffer c WHERE c.offerCode = :code", CustomPaymentOffer.class)
+                            .setParameter("code", tx.getSubscriptionCode())
+                            .setMaxResults(1)
+                            .getSingleResult();
+                    if (offer != null && (offer.getInvoiceNumber() == null || offer.getInvoiceNumber().trim().isEmpty())) {
+                        offer.setInvoiceNumber(tx.getInvoiceNumber());
+                        offer.setInvoiceDate(tx.getInvoiceDate());
+                        entityManager.merge(offer);
+                    }
+                } catch (NoResultException ignored) {}
+            }
+        }
+        return assignedCount;
+    }
+
     @Override
     public PaymentTransaction savePaymentTransaction(PaymentTransaction tx) {
         tx.setUpdatedAt(LocalDateTime.now());
         if (tx.getCreatedAt() == null) {
             tx.setCreatedAt(LocalDateTime.now());
+        }
+        if ("SUCCESS".equalsIgnoreCase(tx.getStatus())
+                && (tx.getInvoiceNumber() == null || tx.getInvoiceNumber().trim().isEmpty())) {
+            LocalDateTime invDt = tx.getPaymentTimestamp() != null ? tx.getPaymentTimestamp() : LocalDateTime.now();
+            tx.setInvoiceNumber(generateNextInvoiceNumber(invDt));
+            if (tx.getInvoiceDate() == null) {
+                tx.setInvoiceDate(invDt);
+            }
         }
         if (tx.getId() > 0) {
             return entityManager.merge(tx);
