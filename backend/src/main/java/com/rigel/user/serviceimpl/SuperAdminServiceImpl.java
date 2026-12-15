@@ -1272,14 +1272,36 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         return "";
     }
 
+    private String resolveTransactionFinancialYear(PaymentTransaction tx) {
+        if (tx.getInvoiceNumber() != null) {
+            String inv = tx.getInvoiceNumber().trim().toUpperCase();
+            if (inv.startsWith("RA/")) {
+                String[] parts = inv.split("/");
+                if (parts.length >= 2 && parts[1].matches("\\d{2}-\\d{2}")) {
+                    return parts[1];
+                }
+            }
+        }
+        LocalDateTime invDate = tx.getInvoiceDate() != null
+                ? tx.getInvoiceDate()
+                : (tx.getPaymentTimestamp() != null ? tx.getPaymentTimestamp() : tx.getCreatedAt());
+        return com.rigel.user.daoimpl.SuperAdminDaoImpl.resolveFinancialYear(invDate);
+    }
+
     @Override
     public Map<String, Object> getAllInvoices(String search, String category, String startDate, String endDate) {
-        return getAllInvoices(search, category, startDate, endDate, 0, 10, true);
+        return getAllInvoices(search, category, startDate, endDate, null, 0, 10, true);
     }
 
     @Override
     public Map<String, Object> getAllInvoices(String search, String category, String startDate, String endDate,
             int page, int size, boolean exportAll) {
+        return getAllInvoices(search, category, startDate, endDate, null, page, size, exportAll);
+    }
+
+    @Override
+    public Map<String, Object> getAllInvoices(String search, String category, String startDate, String endDate,
+            String financialYear, int page, int size, boolean exportAll) {
         LocalDateTime start = null;
         LocalDateTime end = null;
         if (startDate != null && endDate != null && !startDate.isEmpty() && !endDate.isEmpty()) {
@@ -1287,6 +1309,20 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                 start = LocalDate.parse(startDate).atStartOfDay();
                 end = LocalDate.parse(endDate).atTime(LocalTime.MAX);
             } catch (Exception ignored) {}
+        }
+
+        String currentFy = com.rigel.user.daoimpl.SuperAdminDaoImpl.resolveFinancialYear(LocalDateTime.now());
+        String selectedFy;
+        if (financialYear != null && !financialYear.trim().isEmpty()) {
+            String rawFy = financialYear.trim().toUpperCase();
+            if (rawFy.startsWith("FY")) {
+                rawFy = rawFy.substring(2).trim();
+            }
+            selectedFy = rawFy.isEmpty() ? currentFy : rawFy;
+        } else if (start != null && end != null) {
+            selectedFy = "ALL";
+        } else {
+            selectedFy = currentFy;
         }
 
         List<PaymentTransaction> paidTxs = superAdminDao.getAllPaymentTransactions(null, "SUCCESS", start, end);
@@ -1300,6 +1336,9 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                 : null;
         String cleanSearch = (search != null && !search.trim().isEmpty()) ? search.trim().toLowerCase() : null;
 
+        Set<String> availableFySet = new HashSet<>();
+        availableFySet.add(currentFy);
+
         List<Map<String, Object>> invoices = new ArrayList<>();
         double totalTaxable = 0.0;
         double totalCgst = 0.0;
@@ -1311,6 +1350,12 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
 
         for (PaymentTransaction tx : paidTxs) {
             if (tx.getInvoiceNumber() == null || tx.getInvoiceNumber().trim().isEmpty()) {
+                continue;
+            }
+
+            String txFy = resolveTransactionFinancialYear(tx);
+            availableFySet.add(txFy);
+            if (!"ALL".equalsIgnoreCase(selectedFy) && !selectedFy.equalsIgnoreCase(txFy)) {
                 continue;
             }
 
@@ -1459,6 +1504,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             Map<String, Object> row = new HashMap<>();
             row.put("id", tx.getId());
             row.put("invoiceNo", tx.getInvoiceNumber());
+            row.put("financialYear", txFy);
             row.put("invoiceDate", tx.getInvoiceDate() != null ? tx.getInvoiceDate() : (tx.getPaymentTimestamp() != null ? tx.getPaymentTimestamp() : tx.getCreatedAt()));
             row.put("shopName", shopName);
             row.put("branchCode", tx.getBranchCode() != null ? tx.getBranchCode() : "-");
@@ -1569,11 +1615,17 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             pagination.put("to", toIndex);
         }
 
+        List<String> availableFinancialYears = new ArrayList<>(availableFySet);
+        availableFinancialYears.sort(java.util.Comparator.reverseOrder());
+
         Map<String, Object> result = new HashMap<>();
         result.put("invoices", pageRows);
         result.put("pagination", pagination);
         result.put("summary", summary);
         result.put("supplier", supplier);
+        result.put("currentFinancialYear", currentFy);
+        result.put("selectedFinancialYear", selectedFy);
+        result.put("availableFinancialYears", availableFinancialYears);
         try {
             Map<String, Object> seqInfo = superAdminDao.getInvoiceSequenceInfo();
             if (seqInfo != null) {

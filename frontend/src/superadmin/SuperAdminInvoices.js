@@ -59,6 +59,9 @@ const SuperAdminInvoices = () => {
 
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
+  const [financialYear, setFinancialYear] = useState("");
+  const [currentFy, setCurrentFy] = useState("");
+  const [availableFys, setAvailableFys] = useState([]);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [page, setPage] = useState(0);
@@ -82,12 +85,14 @@ const SuperAdminInvoices = () => {
   const buildFilterParams = (overrides = {}) => {
     const qSearch = overrides.search !== undefined ? overrides.search : search;
     const qCat = overrides.category !== undefined ? overrides.category : categoryFilter;
+    const qFy = overrides.financialYear !== undefined ? overrides.financialYear : financialYear;
     const qStart = overrides.startDate !== undefined ? overrides.startDate : startDate;
     const qEnd = overrides.endDate !== undefined ? overrides.endDate : endDate;
 
     const params = new URLSearchParams();
     if (qSearch && qSearch.trim()) params.set("search", qSearch.trim());
     if (qCat && qCat !== "ALL") params.set("category", qCat);
+    if (qFy && qFy.trim()) params.set("financialYear", qFy.trim());
     if (qStart) params.set("startDate", qStart);
     if (qEnd) params.set("endDate", qEnd);
     return params;
@@ -110,6 +115,14 @@ const SuperAdminInvoices = () => {
       if (data.summary) setSummary(data.summary);
       if (data.supplier) setSupplier({ ...DEFAULT_SUPPLIER, ...data.supplier });
       if (data.invoiceSequence) setInvoiceSeq(data.invoiceSequence);
+      if (data.currentFinancialYear) setCurrentFy(data.currentFinancialYear);
+      if (data.selectedFinancialYear) setFinancialYear(data.selectedFinancialYear);
+      if (Array.isArray(data.availableFinancialYears) && data.availableFinancialYears.length > 0) {
+        setAvailableFys((prev) => {
+          const merged = Array.from(new Set([...(prev || []), ...data.availableFinancialYears]));
+          return merged.sort((a, b) => String(b).localeCompare(String(a)));
+        });
+      }
       if (data.pagination) {
         setPagination(data.pagination);
         setPage(data.pagination.page || 0);
@@ -129,13 +142,21 @@ const SuperAdminInvoices = () => {
     fetchInvoices({ page: 0 });
   };
 
+  const handleFyChange = (nextFy) => {
+    setFinancialYear(nextFy);
+    setPage(0);
+    fetchInvoices({ page: 0, financialYear: nextFy });
+  };
+
   const handleReset = () => {
+    const resetFy = currentFy || "";
     setSearch("");
     setCategoryFilter("ALL");
+    setFinancialYear(resetFy);
     setStartDate("");
     setEndDate("");
     setPage(0);
-    fetchInvoices({ search: "", category: "ALL", startDate: "", endDate: "", page: 0 });
+    fetchInvoices({ search: "", category: "ALL", financialYear: resetFy, startDate: "", endDate: "", page: 0 });
   };
 
   const computeNextPreview = (inputVal, seqInfo) => {
@@ -242,6 +263,7 @@ const SuperAdminInvoices = () => {
         "Sr No": idx + 1,
         "Invoice No": inv.invoiceNo || "-",
         "Invoice Date": formatDateOnly(inv.invoiceDate),
+        "Financial Year": inv.financialYear ? `FY ${inv.financialYear}` : activeFyCode === "ALL" ? "-" : `FY ${activeFyCode}`,
         "Shop Name": inv.shopName || "-",
         "Branch Code": inv.branchCode || "-",
         "Owner Name": inv.ownerName || "-",
@@ -274,6 +296,7 @@ const SuperAdminInvoices = () => {
         "Sr No": "",
         "Invoice No": "TOTAL",
         "Invoice Date": "",
+        "Financial Year": "",
         "Shop Name": `${exportSummary.totalInvoices || exportRows.length} Invoices`,
         "Branch Code": "",
         "Owner Name": "",
@@ -304,7 +327,7 @@ const SuperAdminInvoices = () => {
 
       const wsInvoices = XLSX.utils.json_to_sheet(rows);
       wsInvoices["!cols"] = [
-        { wch: 7 }, { wch: 18 }, { wch: 14 }, { wch: 24 }, { wch: 13 },
+        { wch: 7 }, { wch: 18 }, { wch: 14 }, { wch: 12 }, { wch: 24 }, { wch: 13 },
         { wch: 22 }, { wch: 24 }, { wch: 14 }, { wch: 18 }, { wch: 20 },
         { wch: 21 }, { wch: 24 }, { wch: 16 }, { wch: 11 }, { wch: 18 },
         { wch: 18 }, { wch: 14 }, { wch: 16 }, { wch: 18 }, { wch: 8 },
@@ -317,6 +340,7 @@ const SuperAdminInvoices = () => {
         { Field: "Brand", Value: exportSupplier.brandLine || "QunicApp - a product of Rigel Automation" },
         { Field: "Supplier GSTIN", Value: exportSupplier.gstin || "03EQIPD8256B1Z5" },
         { Field: "Supplier State", Value: `${exportSupplier.state || "Punjab"} (${exportSupplier.stateCode || "03"})` },
+        { Field: "Financial Year", Value: activeFyLabel },
         { Field: "Category Filter", Value: categoryFilter },
         { Field: "Date Filter", Value: startDate && endDate ? `${startDate} to ${endDate}` : "All Dates" },
         { Field: "Total Invoices", Value: Number(exportSummary.totalInvoices || exportRows.length) },
@@ -336,7 +360,8 @@ const SuperAdminInvoices = () => {
       XLSX.utils.book_append_sheet(wb, wsSummary, "GST Summary");
 
       const stamp = new Date().toISOString().slice(0, 10);
-      XLSX.writeFile(wb, `Rigel_Automation_Invoices_${stamp}.xlsx`);
+      const fyTag = activeFyCode === "ALL" ? "ALL_FY" : `FY_${activeFyCode}`;
+      XLSX.writeFile(wb, `Rigel_Automation_Invoices_${fyTag}_${stamp}.xlsx`);
       toast.success(`Exported ${exportRows.length} invoice(s) to Excel.`);
     } catch (err) {
       toast.error(err?.response?.data?.message || "Failed to export Excel report.");
@@ -372,6 +397,14 @@ const SuperAdminInvoices = () => {
     return { backgroundColor: "#ecfdf5", color: "#047857", border: "1px solid #a7f3d0" };
   };
 
+  const activeFyCode = financialYear || currentFy || invoiceSeq?.financialYear || "26-27";
+  const activeFyLabel =
+    activeFyCode === "ALL"
+      ? "All Financial Years"
+      : `FY ${activeFyCode}${currentFy && activeFyCode === currentFy ? " (Current FY)" : ""}`;
+  const fyDropdownOptions = (availableFys.length > 0 ? availableFys : [currentFy || invoiceSeq?.financialYear || "26-27"])
+    .filter((fy) => fy && fy !== "ALL");
+
   return (
     <SuperAdminLayout>
       {/* Header */}
@@ -386,9 +419,24 @@ const SuperAdminInvoices = () => {
         }}
       >
         <div>
-          <h2 style={{ fontSize: "1.5rem", fontWeight: 700, color: "#1e293b", margin: 0 }}>
-            All Invoices &amp; GST Register
-          </h2>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
+            <h2 style={{ fontSize: "1.5rem", fontWeight: 700, color: "#1e293b", margin: 0 }}>
+              All Invoices &amp; GST Register
+            </h2>
+            <span
+              style={{
+                backgroundColor: activeFyCode === "ALL" ? "#fef3c7" : "#dbeafe",
+                color: activeFyCode === "ALL" ? "#92400e" : "#1d4ed8",
+                border: activeFyCode === "ALL" ? "1px solid #fde68a" : "1px solid #bfdbfe",
+                padding: "0.2rem 0.6rem",
+                borderRadius: "9999px",
+                fontSize: "0.75rem",
+                fontWeight: 700,
+              }}
+            >
+              {activeFyLabel}
+            </span>
+          </div>
           <p style={{ color: "#64748b", margin: "0.25rem 0 0", fontSize: "0.85rem" }}>
             Tax invoices issued by <strong>{supplier.legalName}</strong> (GSTIN:{" "}
             <span style={{ fontFamily: "monospace", fontWeight: 600 }}>{supplier.gstin}</span>) with
@@ -603,7 +651,7 @@ const SuperAdminInvoices = () => {
           }}
         >
           <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "#64748b", textTransform: "uppercase" }}>
-            Total Invoices
+            Total Invoices · {activeFyCode === "ALL" ? "All FY" : `FY ${activeFyCode}`}
           </div>
           <div style={{ fontSize: "1.5rem", fontWeight: 700, color: "#0f172a", marginTop: "0.2rem" }}>
             {summary.totalInvoices || 0}
@@ -695,6 +743,37 @@ const SuperAdminInvoices = () => {
               fontSize: "0.88rem",
             }}
           />
+
+          <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+            <label
+              htmlFor="invoice-fy-select"
+              style={{ fontSize: "0.78rem", fontWeight: 700, color: "#475569", margin: 0, whiteSpace: "nowrap" }}
+            >
+              FY:
+            </label>
+            <select
+              id="invoice-fy-select"
+              value={activeFyCode}
+              onChange={(e) => handleFyChange(e.target.value)}
+              style={{
+                padding: "0.46rem 0.65rem",
+                border: "1px solid #cbd5e1",
+                borderRadius: "6px",
+                fontSize: "0.85rem",
+                fontWeight: 600,
+                backgroundColor: "#f8fafc",
+                color: "#1e293b",
+                cursor: "pointer",
+              }}
+            >
+              {fyDropdownOptions.map((fy) => (
+                <option key={fy} value={fy}>
+                  {currentFy && fy === currentFy ? `FY ${fy} (Current FY)` : `FY ${fy}`}
+                </option>
+              ))}
+              <option value="ALL">All Financial Years</option>
+            </select>
+          </div>
 
           <input
             type="date"

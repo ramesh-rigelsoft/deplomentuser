@@ -258,13 +258,15 @@ public class SuperAdminServiceTest {
                 .state("Chhattisgarh")
                 .build();
 
+        String currentFy = com.rigel.user.daoimpl.SuperAdminDaoImpl.resolveFinancialYear(LocalDateTime.now());
+
         PaymentTransaction tx1 = PaymentTransaction.builder()
                 .id(101)
                 .ownerId(1)
                 .branchCode("BRT00101")
                 .subscriptionCode("RASUB03")
                 .subscriptionName("PREMIUM")
-                .invoiceNumber("RA/26-27/00001")
+                .invoiceNumber("RA/" + currentFy + "/00001")
                 .invoiceDate(LocalDateTime.now())
                 .orderId("order_1")
                 .paymentId("pay_1")
@@ -277,7 +279,7 @@ public class SuperAdminServiceTest {
                 .branchCode("BRT00701")
                 .subscriptionCode("QOFF-ABC123")
                 .subscriptionName("Setup Fee")
-                .invoiceNumber("RA/26-27/00002")
+                .invoiceNumber("RA/" + currentFy + "/00002")
                 .invoiceDate(LocalDateTime.now())
                 .orderId("order_2")
                 .paymentId("pay_2")
@@ -293,6 +295,8 @@ public class SuperAdminServiceTest {
         when(superAdminDao.getSubscriptionsByOwnerId(1)).thenReturn(Collections.emptyList());
 
         Map<String, Object> allRes = superAdminService.getAllInvoices(null, "ALL", null, null);
+        assertEquals(currentFy, allRes.get("currentFinancialYear"));
+        assertEquals(currentFy, allRes.get("selectedFinancialYear"));
         List<Map<String, Object>> rows = (List<Map<String, Object>>) allRes.get("invoices");
         assertEquals(2, rows.size());
 
@@ -335,7 +339,7 @@ public class SuperAdminServiceTest {
         Map<String, Object> page1 = superAdminService.getAllInvoices(null, "ALL", null, null, 1, 1, false);
         List<Map<String, Object>> page1Rows = (List<Map<String, Object>>) page1.get("invoices");
         assertEquals(1, page1Rows.size());
-        assertEquals("RA/26-27/00002", page1Rows.get(0).get("invoiceNo"));
+        assertEquals("RA/" + currentFy + "/00002", page1Rows.get(0).get("invoiceNo"));
         Map<String, Object> p1Meta = (Map<String, Object>) page1.get("pagination");
         assertEquals(false, p1Meta.get("hasNext"));
         assertEquals(true, p1Meta.get("hasPrevious"));
@@ -345,6 +349,91 @@ public class SuperAdminServiceTest {
         // Export all -> returns all 2 rows regardless of page/size
         Map<String, Object> expAll = superAdminService.getAllInvoices(null, "ALL", null, null, 0, 1, true);
         assertEquals(2, ((List<?>) expAll.get("invoices")).size());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void testGetAllInvoicesDefaultsToCurrentFyAndSwitchesFy() {
+        String currentFy = com.rigel.user.daoimpl.SuperAdminDaoImpl.resolveFinancialYear(LocalDateTime.now());
+        String prevFy = com.rigel.user.daoimpl.SuperAdminDaoImpl.resolveFinancialYear(LocalDateTime.now().minusYears(1));
+
+        User owner1 = new User();
+        owner1.setId(1);
+        owner1.setName("Ramesh Kumar Das");
+        owner1.setEmail_id("ramesh@gmail.com|admin");
+        owner1.setMobile_no("9872904782|admin");
+
+        OfficeBranch pbBranch = OfficeBranch.builder()
+                .branchCode("BRT00101")
+                .branchName("Lucky Mobile Shop")
+                .state("Punjab")
+                .build();
+
+        PaymentTransaction curTx = PaymentTransaction.builder()
+                .id(201)
+                .ownerId(1)
+                .branchCode("BRT00101")
+                .subscriptionCode("RASUB03")
+                .subscriptionName("PREMIUM")
+                .invoiceNumber("RA/" + currentFy + "/00001")
+                .invoiceDate(LocalDateTime.now())
+                .orderId("order_cur")
+                .paymentId("pay_cur")
+                .amount(1180.0)
+                .status("SUCCESS")
+                .build();
+
+        PaymentTransaction prevTx = PaymentTransaction.builder()
+                .id(202)
+                .ownerId(1)
+                .branchCode("BRT00101")
+                .subscriptionCode("RASUB01")
+                .subscriptionName("BASIC")
+                .invoiceNumber("RA/" + prevFy + "/00009")
+                .invoiceDate(LocalDateTime.now().minusYears(1))
+                .orderId("order_prev")
+                .paymentId("pay_prev")
+                .amount(590.0)
+                .status("SUCCESS")
+                .build();
+
+        when(superAdminDao.getAllPaymentTransactions(null, "SUCCESS", null, null))
+                .thenReturn(java.util.Arrays.asList(curTx, prevTx));
+        when(superAdminDao.getOwnerById(1)).thenReturn(owner1);
+        when(superAdminDao.getBranchByCode("BRT00101")).thenReturn(pbBranch);
+        when(superAdminDao.getSubscriptionsByOwnerId(1)).thenReturn(Collections.emptyList());
+
+        // Default call (financialYear = null) -> returns ONLY current FY invoice
+        Map<String, Object> defaultRes = superAdminService.getAllInvoices(null, "ALL", null, null, null, 0, 10, false);
+        assertEquals(currentFy, defaultRes.get("currentFinancialYear"));
+        assertEquals(currentFy, defaultRes.get("selectedFinancialYear"));
+        List<String> availableFys = (List<String>) defaultRes.get("availableFinancialYears");
+        assertTrue(availableFys.contains(currentFy));
+        assertTrue(availableFys.contains(prevFy));
+        assertEquals(currentFy, availableFys.get(0));
+
+        List<Map<String, Object>> curRows = (List<Map<String, Object>>) defaultRes.get("invoices");
+        assertEquals(1, curRows.size());
+        assertEquals("RA/" + currentFy + "/00001", curRows.get(0).get("invoiceNo"));
+        Map<String, Object> curSummary = (Map<String, Object>) defaultRes.get("summary");
+        assertEquals(1, curSummary.get("totalInvoices"));
+        assertEquals(1180.0, ((Number) curSummary.get("totalPayableAmount")).doubleValue());
+
+        // Previous FY filter -> returns ONLY previous FY invoice
+        Map<String, Object> prevRes = superAdminService.getAllInvoices(null, "ALL", null, null, prevFy, 0, 10, false);
+        assertEquals(prevFy, prevRes.get("selectedFinancialYear"));
+        List<Map<String, Object>> prevRows = (List<Map<String, Object>>) prevRes.get("invoices");
+        assertEquals(1, prevRows.size());
+        assertEquals("RA/" + prevFy + "/00009", prevRows.get(0).get("invoiceNo"));
+        Map<String, Object> prevSummary = (Map<String, Object>) prevRes.get("summary");
+        assertEquals(1, prevSummary.get("totalInvoices"));
+        assertEquals(590.0, ((Number) prevSummary.get("totalPayableAmount")).doubleValue());
+
+        // ALL FY filter -> returns both invoices
+        Map<String, Object> allFyRes = superAdminService.getAllInvoices(null, "ALL", null, null, "ALL", 0, 10, false);
+        assertEquals("ALL", allFyRes.get("selectedFinancialYear"));
+        assertEquals(2, ((List<?>) allFyRes.get("invoices")).size());
+        assertEquals(2, ((Map<String, Object>) allFyRes.get("summary")).get("totalInvoices"));
     }
 
     @Test

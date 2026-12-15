@@ -406,6 +406,7 @@ public class SuperAdminController {
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String startDate,
             @RequestParam(required = false) String endDate,
+            @RequestParam(required = false) String financialYear,
             @RequestParam(required = false, defaultValue = "0") int page,
             @RequestParam(required = false, defaultValue = "10") int size,
             @RequestParam(required = false, defaultValue = "false") boolean exportAll,
@@ -413,7 +414,7 @@ public class SuperAdminController {
 
         authenticateSuperAdmin(request);
         Map<String, Object> result = superAdminService.getAllInvoices(
-                search, category, startDate, endDate, page, size, exportAll);
+                search, category, startDate, endDate, financialYear, page, size, exportAll);
 
         Map<String, Object> response = new HashMap<>();
         response.put("status", "OK");
