@@ -38,6 +38,9 @@ export const ENDPOINT = {
    SAVE_USER_SUBSCRIPTION: `${BASE_URL}/user/userSubscription`,
    AVAILABLE_COUPONS: `${BASE_URL}/user/coupons/available`,
    VALIDATE_COUPON: `${BASE_URL}/user/coupons/validate`,
+   CUSTOM_OFFERS_LIST: `${BASE_URL}/user/custom-offers/list`,
+   CUSTOM_OFFERS_PAY: `${BASE_URL}/user/custom-offers/pay`,
+   CUSTOM_OFFERS_VERIFY: `${BASE_URL}/user/custom-offers/verify`,
 
    BRANCH_ADD: `${BASE_URL}/branch/save`,
    BRANCH_LIST: `${BASE_URL}/branch/search`,

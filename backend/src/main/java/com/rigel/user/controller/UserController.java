@@ -67,6 +67,7 @@ import com.rigel.user.model.dto.UserDto;
 import com.rigel.user.model.dto.UserSubscriptionDto;
 import com.rigel.user.security.JwtTokenUtil;
 import com.rigel.user.security.JwtUser;
+import com.rigel.user.service.ICustomPaymentOfferService;
 import com.rigel.user.service.IDiscountCouponService;
 import com.rigel.user.service.ILanguageService;
 import com.rigel.user.service.IRolesManagementService;
@@ -131,6 +132,9 @@ public class UserController {
 
 	@Autowired(required = false)
 	private IDiscountCouponService discountCouponService;
+
+	@Autowired(required = false)
+	private ICustomPaymentOfferService customPaymentOfferService;
 	
 //	@Autowired
 //	private IUserLogOutIn userLogOutIn;
@@ -1170,6 +1174,77 @@ public class UserController {
 		response.put("message", calc.get("message"));
 		response.put("data", calc);
 		return ResponseEntity.ok(response);
+	}
+
+	@PostMapping(value = "custom-offers/list")
+	public ResponseEntity<Map<String, Object>> listOwnerCustomOffers(
+			@RequestBody(required = true) Map<String, Object> body) {
+		if (body == null || body.get("userId") == null) {
+			throw new BadGatewayRequest("userId is required.");
+		}
+		int ownerId = Integer.parseInt(String.valueOf(body.get("userId")).trim());
+		List<Map<String, Object>> offers = customPaymentOfferService != null
+				? customPaymentOfferService.getOwnerOffers(ownerId)
+				: Collections.emptyList();
+
+		Map<String, Object> data = new HashMap<>();
+		data.put("offers", offers);
+		Map<String, Object> response = new HashMap<>();
+		response.put("status", "OK");
+		response.put("code", "200");
+		response.put("data", data);
+		return ResponseEntity.ok(response);
+	}
+
+	@PostMapping(value = "custom-offers/pay")
+	public ResponseEntity<Map<String, Object>> initiateCustomOfferPayment(
+			@RequestBody(required = true) Map<String, Object> body) {
+		if (body == null || body.get("userId") == null || body.get("offerId") == null
+				|| body.get("branchCode") == null) {
+			throw new BadGatewayRequest("userId, offerId, and branchCode are required.");
+		}
+		if (customPaymentOfferService == null) {
+			throw new BadGatewayRequest("Custom offer service is unavailable.");
+		}
+		int ownerId = Integer.parseInt(String.valueOf(body.get("userId")).trim());
+		int offerId = Integer.parseInt(String.valueOf(body.get("offerId")).trim());
+		String branchCode = String.valueOf(body.get("branchCode")).trim();
+
+		Map<String, Object> data = customPaymentOfferService.initiateOfferPayment(ownerId, offerId, branchCode);
+		Map<String, Object> response = new HashMap<>();
+		response.put("status", "OK");
+		response.put("code", "200");
+		response.put("message", "Razorpay order created for service offer.");
+		response.put("data", data);
+		return ResponseEntity.ok(response);
+	}
+
+	@PostMapping(value = "custom-offers/verify")
+	public ResponseEntity<Map<String, Object>> verifyCustomOfferPayment(
+			@RequestBody(required = true) Map<String, Object> body) {
+		if (body == null || body.get("userId") == null || body.get("offerId") == null
+				|| body.get("razorpayOrderId") == null || body.get("razorpayPaymentId") == null
+				|| body.get("razorpaySignature") == null) {
+			throw new BadGatewayRequest("userId, offerId, and Razorpay verification fields are required.");
+		}
+		if (customPaymentOfferService == null) {
+			throw new BadGatewayRequest("Custom offer service is unavailable.");
+		}
+		int ownerId = Integer.parseInt(String.valueOf(body.get("userId")).trim());
+		int offerId = Integer.parseInt(String.valueOf(body.get("offerId")).trim());
+		String branchCode = body.get("branchCode") != null ? String.valueOf(body.get("branchCode")).trim() : null;
+		String orderId = String.valueOf(body.get("razorpayOrderId")).trim();
+		String paymentId = String.valueOf(body.get("razorpayPaymentId")).trim();
+		String signature = String.valueOf(body.get("razorpaySignature")).trim();
+
+		Map<String, Object> data = customPaymentOfferService.verifyOfferPayment(
+				ownerId, offerId, branchCode, orderId, paymentId, signature);
+		Map<String, Object> response = new HashMap<>();
+		response.put("status", "CREATED");
+		response.put("code", "201");
+		response.put("message", String.valueOf(data.getOrDefault("message", "Offer payment verified!")));
+		response.put("data", data);
+		return new ResponseEntity<>(response, HttpStatus.CREATED);
 	}
 
 	@PostMapping(value = "subscriptionEligibility")

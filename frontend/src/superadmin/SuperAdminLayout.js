@@ -63,6 +63,11 @@ const SuperAdminLayout = ({ children }) => {
       icon: "fa-ticket",
     },
     {
+      path: "/superadmin/custom-offers",
+      label: "Custom Offers",
+      icon: "fa-gift",
+    },
+    {
       path: "/superadmin/reports",
       label: "Sales & Analytics",
       icon: "fa-chart-line",

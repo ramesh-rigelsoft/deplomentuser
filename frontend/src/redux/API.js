@@ -58,6 +58,15 @@ const API = {
   validateCoupon(dispatch, requestData) {
     return callAPI(dispatch, ENDPOINT.VALIDATE_COUPON, requestData);
   },
+  fetchCustomOffers(dispatch, requestData) {
+    return callAPI(dispatch, ENDPOINT.CUSTOM_OFFERS_LIST, requestData);
+  },
+  payCustomOffer(dispatch, requestData) {
+    return callAPI(dispatch, ENDPOINT.CUSTOM_OFFERS_PAY, requestData);
+  },
+  verifyCustomOffer(dispatch, requestData) {
+    return callAPI(dispatch, ENDPOINT.CUSTOM_OFFERS_VERIFY, requestData);
+  },
   saveOfficeBranch(dispatch, requestData) {
     return multipartAPI(dispatch, ENDPOINT.BRANCH_ADD, requestData);
   },

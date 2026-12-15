@@ -241,6 +241,13 @@ const SubscriptionPlanList = () => {
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponError, setCouponError] = useState("");
 
+  // Custom Service Offers states
+  const [customOffers, setCustomOffers] = useState([]);
+  const [offersLoading, setOffersLoading] = useState(false);
+  const [selectedOfferId, setSelectedOfferId] = useState("");
+  const [offerBranchCode, setOfferBranchCode] = useState("");
+  const [payingOffer, setPayingOffer] = useState(false);
+
   // Date and Remaining Days helpers
   const getSubscriptionExpiryDate = (sub) => {
     if (!sub) return null;
@@ -327,7 +334,31 @@ const SubscriptionPlanList = () => {
     if (!ownerId) return;
 
     fetchMySubscriptions();
+    fetchOwnerCustomOffers();
   }, [ownerId]);
+
+  const fetchOwnerCustomOffers = () => {
+    if (!ownerId) return;
+    setOffersLoading(true);
+    API.fetchCustomOffers(dispatch, { userId: ownerId })
+      .then((res) => {
+        const list = res?.payload?.data?.offers || [];
+        const safeList = Array.isArray(list) ? list : [];
+        setCustomOffers(safeList);
+        const firstPending = safeList.find((o) => o.status === "PENDING" && !o.isExpired);
+        if (firstPending && !selectedOfferId) {
+          setSelectedOfferId(String(firstPending.id));
+        } else if (!firstPending) {
+          setSelectedOfferId("");
+        }
+      })
+      .catch(() => {
+        setCustomOffers([]);
+      })
+      .finally(() => {
+        setOffersLoading(false);
+      });
+  };
 
   const fetchMySubscriptions = () => {
     if (!ownerId) return;
@@ -691,6 +722,121 @@ const SubscriptionPlanList = () => {
       });
   };
 
+  const handlePayCustomOffer = async () => {
+    const activeOffer = customOffers.find((o) => String(o.id) === String(selectedOfferId));
+    if (!activeOffer) {
+      fail("Please select a service offer.");
+      return;
+    }
+    if (!offerBranchCode) {
+      fail("Please select a branch.");
+      return;
+    }
+
+    setPayingOffer(true);
+    try {
+      const res = await API.payCustomOffer(dispatch, {
+        userId: ownerId,
+        offerId: activeOffer.id,
+        branchCode: offerBranchCode,
+      });
+      const orderData = res?.payload?.data;
+      if (!orderData?.orderId) {
+        fail(res?.payload?.message || "Could not initiate payment for offer.");
+        setPayingOffer(false);
+        return;
+      }
+
+      const isLoaded = await loadRazorpayScript();
+      if (!isLoaded && !orderData.mockMode) {
+        fail("Unable to load Razorpay payment gateway. Please check your internet connection.");
+        setPayingOffer(false);
+        return;
+      }
+
+      const completeOfferVerification = (verifyPayload) => {
+        API.verifyCustomOffer(dispatch, verifyPayload)
+          .then((vRes) => {
+            if (vRes?.payload?.code === "201" || vRes?.payload?.status === "CREATED") {
+              success(vRes?.payload?.message || "Service offer payment completed!");
+              setOfferBranchCode("");
+              setSelectedOfferId("");
+              fetchOwnerCustomOffers();
+            } else {
+              fail(vRes?.payload?.message || "Offer payment verification failed.");
+            }
+          })
+          .catch((err) => {
+            fail(err?.response?.data?.message || "Offer payment verification failed.");
+          })
+          .finally(() => {
+            setPayingOffer(false);
+          });
+      };
+
+      if (orderData.mockMode || !window.Razorpay) {
+        const proceed = window.confirm(
+          `Razorpay Test/Mock Mode: Complete payment of ${money(orderData.amount)} for ${orderData.serviceName}?`
+        );
+        if (proceed) {
+          completeOfferVerification({
+            userId: ownerId,
+            offerId: activeOffer.id,
+            branchCode: offerBranchCode,
+            razorpayOrderId: orderData.orderId,
+            razorpayPaymentId: "pay_mock_" + Date.now(),
+            razorpaySignature: "mock_signature",
+          });
+        } else {
+          setPayingOffer(false);
+        }
+        return;
+      }
+
+      const options = {
+        key: orderData.keyId,
+        amount: orderData.amountInPaise,
+        currency: orderData.currency || "INR",
+        name: "Qunic",
+        description: orderData.serviceName || "Custom Service Offer",
+        order_id: orderData.orderId,
+        handler: function (response) {
+          completeOfferVerification({
+            userId: ownerId,
+            offerId: activeOffer.id,
+            branchCode: offerBranchCode,
+            razorpayOrderId: response.razorpay_order_id || orderData.orderId,
+            razorpayPaymentId: response.razorpay_payment_id,
+            razorpaySignature: response.razorpay_signature,
+          });
+        },
+        modal: {
+          ondismiss: function () {
+            setPayingOffer(false);
+          },
+        },
+        prefill: {
+          name: Cookies.get("userName") || "Business Owner",
+          email: Cookies.get("userEmail") || "",
+          contact: Cookies.get("userMobile") || "",
+        },
+        theme: {
+          color: "#2563eb",
+        },
+      };
+
+      const rzp = new window.Razorpay(options);
+      rzp.on("payment.failed", function (resp) {
+        fail("Payment failed: " + (resp.error?.description || "Transaction declined"));
+        setPayingOffer(false);
+      });
+      rzp.open();
+    } catch (err) {
+      fail(err?.response?.data?.message || err?.message || "Error initiating offer payment.");
+      setPayingOffer(false);
+    }
+  };
+
   // =========================================
   // DATE FORMAT
   // =========================================
@@ -758,6 +904,10 @@ const SubscriptionPlanList = () => {
   const planTotal = selectedPlan?.totalAmount || 0;
   const payable = appliedCoupon ? appliedCoupon.finalAmount : planTotal;
   const payableIsFree = appliedCoupon && Number(appliedCoupon.finalAmount) <= 0;
+
+  const pendingOffers = customOffers.filter((o) => o.status === "PENDING" && !o.isExpired);
+  const paidOffers = customOffers.filter((o) => o.status === "PAID");
+  const selectedOffer = pendingOffers.find((o) => String(o.id) === String(selectedOfferId)) || null;
 
   const renderPlanAction = (plan) => {
     if (queuedSub) {
@@ -1191,6 +1341,178 @@ const SubscriptionPlanList = () => {
               <dd className="sp-detail__perm">{viewSubscription.permissions || "-"}</dd>
             </div>
           </dl>
+        </section>
+      )}
+
+      {/* ========================================= */}
+      {/* CUSTOM SERVICE OFFERS */}
+      {/* ========================================= */}
+
+      {(pendingOffers.length > 0 || paidOffers.length > 0) && (
+        <section className="sp-panel" aria-label="Custom service offers">
+          <div className="sp-panel__head">
+            <div>
+              <h2 className="sp-panel__title">Custom Service Offers</h2>
+              <p className="sp-panel__sub">
+                Select a branch, choose your service offer from Super Admin, and complete payment
+              </p>
+            </div>
+            <button
+              type="button"
+              className="sp-btn sp-btn--ghost sp-btn--sm"
+              onClick={fetchOwnerCustomOffers}
+              disabled={offersLoading}
+            >
+              {offersLoading ? "Loading..." : "Refresh"}
+            </button>
+          </div>
+
+          {pendingOffers.length > 0 && (
+            <div className="sp-checkout">
+              <div className="sp-checkout__main">
+                <div className="sp-field">
+                  <label htmlFor="sp-offer-branch">Select Branch</label>
+                  <select
+                    id="sp-offer-branch"
+                    className="sp-select"
+                    value={offerBranchCode}
+                    onChange={(e) => setOfferBranchCode(e.target.value)}
+                  >
+                    <option value="">Select a branch</option>
+                    {branchLoading ? (
+                      <option disabled>Loading branches...</option>
+                    ) : (
+                      branches.map((branch) => (
+                        <option key={branch.id} value={branch.branchCode}>
+                          {branch.branchCode} - {branch.branchName}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+
+                <div className="sp-field">
+                  <label htmlFor="sp-offer-select">Select Service Offer</label>
+                  <select
+                    id="sp-offer-select"
+                    className="sp-select"
+                    value={selectedOfferId}
+                    onChange={(e) => setSelectedOfferId(e.target.value)}
+                  >
+                    <option value="">Choose an offer</option>
+                    {pendingOffers.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.serviceName} ({o.offerCode}) — {money(o.amount)}
+                      </option>
+                    ))}
+                  </select>
+
+                  <div className="sp-coupons" style={{ marginTop: 12 }} aria-label="Pending offers">
+                    {pendingOffers.map((o) => {
+                      const isSel = String(o.id) === String(selectedOfferId);
+                      return (
+                        <button
+                          key={o.id}
+                          type="button"
+                          onClick={() => setSelectedOfferId(String(o.id))}
+                          className={`sp-coupon ${isSel ? "sp-coupon--applied" : ""}`}
+                          style={{ textAlign: "left" }}
+                        >
+                          <div>
+                            <strong>{o.serviceName}</strong>
+                            <span style={{ display: "block", fontSize: "0.74rem", opacity: 0.85 }}>
+                              {o.offerCode}
+                              {o.validUntil ? ` · Valid till ${formatDay(o.validUntil)}` : ""}
+                            </span>
+                            {o.description && (
+                              <span style={{ display: "block", fontSize: "0.73rem", opacity: 0.85 }}>
+                                {o.description}
+                              </span>
+                            )}
+                          </div>
+                          <span className="sp-chip sp-chip--ok">{money(o.amount)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="sp-checkout__side">
+                <h3 className="sp-label" style={{ margin: 0, fontSize: "0.95rem" }}>
+                  Offer summary
+                </h3>
+                {selectedOffer ? (
+                  <>
+                    <div className="sp-summary">
+                      <div className="sp-summary__row">
+                        <span>Service</span>
+                        <strong>{selectedOffer.serviceName}</strong>
+                      </div>
+                      <div className="sp-summary__row">
+                        <span>Offer Code</span>
+                        <strong>{selectedOffer.offerCode}</strong>
+                      </div>
+                      <div className="sp-summary__row">
+                        <span>Branch</span>
+                        <strong>{offerBranchCode || "Not selected"}</strong>
+                      </div>
+                    </div>
+                    <div className="sp-summary__total">
+                      <span>Payable now</span>
+                      <strong>{money(selectedOffer.amount)}</strong>
+                    </div>
+                    <button
+                      type="button"
+                      className="sp-btn sp-btn--success sp-btn--block"
+                      disabled={payingOffer || !offerBranchCode}
+                      onClick={handlePayCustomOffer}
+                    >
+                      {payingOffer ? "Processing..." : `Pay ${money(selectedOffer.amount)}`}
+                    </button>
+                  </>
+                ) : (
+                  <p className="sp-fineprint">Choose an offer on the left to review and pay.</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {paidOffers.length > 0 && (
+            <div className="sp-table-wrap" style={{ borderTop: pendingOffers.length > 0 ? "1px solid var(--sp-line-2)" : 0 }}>
+              <table className="sp-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Service Name</th>
+                    <th>Offer Code</th>
+                    <th>Branch</th>
+                    <th>Amount Paid</th>
+                    <th>Payment ID</th>
+                    <th>Paid On</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paidOffers.map((o, idx) => (
+                    <tr key={o.id}>
+                      <td>{idx + 1}</td>
+                      <td>
+                        <span className="sp-table__strong">{o.serviceName}</span>
+                        {o.description && <span className="sp-table__sub">{o.description}</span>}
+                      </td>
+                      <td>{o.offerCode}</td>
+                      <td>{o.branchCode || "-"}</td>
+                      <td><strong>{money(o.amount)}</strong></td>
+                      <td style={{ fontFamily: "monospace", fontSize: "0.8rem" }}>{o.razorpayPaymentId || "-"}</td>
+                      <td>{formatDay(o.paidAt)}</td>
+                      <td><span className="sp-chip sp-chip--ok">Paid</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       )}
 

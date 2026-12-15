@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.rigel.user.dao.ISuperAdminDao;
 import com.rigel.user.exception.BadGatewayRequest;
 import com.rigel.user.model.CouponRedemptionLog;
+import com.rigel.user.model.CustomPaymentOffer;
 import com.rigel.user.model.DiscountCoupon;
 import com.rigel.user.model.LanguageMaster;
 import com.rigel.user.model.OfficeBranch;
@@ -33,6 +34,7 @@ import com.rigel.user.model.SuperAdminAuditLog;
 import com.rigel.user.model.User;
 import com.rigel.user.security.JwtConfig;
 import com.rigel.user.security.JwtTokenUtil;
+import com.rigel.user.service.ICustomPaymentOfferService;
 import com.rigel.user.service.IDiscountCouponService;
 import com.rigel.user.service.ILanguageService;
 import com.rigel.user.service.ISuperAdminService;
@@ -63,6 +65,9 @@ public class SuperAdminController {
 
     @Autowired
     private IDiscountCouponService discountCouponService;
+
+    @Autowired
+    private ICustomPaymentOfferService customPaymentOfferService;
 
     /**
      * Helper to validate super admin authentication from Bearer token
@@ -714,6 +719,91 @@ public class SuperAdminController {
         response.put("code", 200);
         response.put("message", calc.get("message"));
         response.put("data", calc);
+        return ResponseEntity.ok(response);
+    }
+
+    // ========================================================
+    // 11. CUSTOM SERVICE OFFERS & PAYMENT REQUESTS
+    // ========================================================
+
+    @GetMapping("/custom-offers")
+    public ResponseEntity<Map<String, Object>> getCustomOffers(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) Integer ownerId,
+            HttpServletRequest request) {
+
+        authenticateSuperAdmin(request);
+        Map<String, Object> data = customPaymentOfferService.getAllOffersWithStats(search, status, ownerId);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/custom-offers")
+    public ResponseEntity<Map<String, Object>> createCustomOffers(
+            @RequestBody Map<String, Object> payload,
+            HttpServletRequest request) {
+
+        String adminUser = authenticateSuperAdmin(request);
+        Map<String, Object> result = customPaymentOfferService.createOffersForOwners(payload, adminUser);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "CREATED");
+        response.put("code", 201);
+        response.put("message", "Custom offer sent to " + result.get("createdCount") + " owner(s) successfully.");
+        response.put("data", result);
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
+
+    @PutMapping("/custom-offers/{id}")
+    public ResponseEntity<Map<String, Object>> updateCustomOffer(
+            @PathVariable int id,
+            @RequestBody Map<String, Object> payload,
+            HttpServletRequest request) {
+
+        String adminUser = authenticateSuperAdmin(request);
+        CustomPaymentOffer updated = customPaymentOfferService.updateOffer(id, payload, adminUser);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("message", "Offer '" + updated.getOfferCode() + "' updated successfully.");
+        response.put("data", updated);
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/custom-offers/{id}/cancel")
+    public ResponseEntity<Map<String, Object>> cancelCustomOffer(
+            @PathVariable int id,
+            HttpServletRequest request) {
+
+        String adminUser = authenticateSuperAdmin(request);
+        CustomPaymentOffer cancelled = customPaymentOfferService.cancelOffer(id, adminUser);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("message", "Offer '" + cancelled.getOfferCode() + "' cancelled.");
+        response.put("data", cancelled);
+        return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping("/custom-offers/{id}")
+    public ResponseEntity<Map<String, Object>> deleteCustomOffer(
+            @PathVariable int id,
+            HttpServletRequest request) {
+
+        String adminUser = authenticateSuperAdmin(request);
+        customPaymentOfferService.deleteOffer(id, adminUser);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("message", "Custom offer deleted successfully.");
         return ResponseEntity.ok(response);
     }
 }

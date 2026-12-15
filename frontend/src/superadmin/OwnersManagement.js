@@ -40,6 +40,15 @@ const OwnersManagement = () => {
   const [cashCouponError, setCashCouponError] = useState("");
   const [cashCouponApplying, setCashCouponApplying] = useState(false);
 
+  // Quick Custom Service Offer modal states
+  const [showCustomOfferModal, setShowCustomOfferModal] = useState(false);
+  const [offerServiceName, setOfferServiceName] = useState("");
+  const [offerAmount, setOfferAmount] = useState("");
+  const [offerDescription, setOfferDescription] = useState("");
+  const [offerValidUntil, setOfferValidUntil] = useState("");
+  const [offerSendEmail, setOfferSendEmail] = useState(true);
+  const [offerSubmitting, setOfferSubmitting] = useState(false);
+
   useEffect(() => {
     fetchOwners();
     fetchActivePlans();
@@ -290,6 +299,40 @@ const OwnersManagement = () => {
   };
 
   const selectedCashPlan = activePlans.find((p) => p.subscriptionCode === cashPlanCode) || null;
+
+  const openQuickCustomOfferModal = () => {
+    setOfferServiceName("");
+    setOfferAmount("");
+    setOfferDescription("");
+    setOfferValidUntil("");
+    setOfferSendEmail(true);
+    setShowCustomOfferModal(true);
+  };
+
+  const handleSubmitQuickCustomOffer = async (e) => {
+    e.preventDefault();
+    if (!selectedOwnerId || !offerServiceName.trim() || !offerAmount || Number(offerAmount) <= 0) {
+      toast.error("Please enter valid service name and amount.");
+      return;
+    }
+    setOfferSubmitting(true);
+    try {
+      const res = await superadminApi.post("/custom-offers", {
+        ownerId: selectedOwnerId,
+        serviceName: offerServiceName.trim(),
+        amount: Number(offerAmount),
+        description: offerDescription.trim() || null,
+        validUntil: offerValidUntil || null,
+        sendEmail: offerSendEmail,
+      });
+      toast.success(res?.data?.message || "Custom service offer sent to owner!");
+      setShowCustomOfferModal(false);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to send custom offer.");
+    } finally {
+      setOfferSubmitting(false);
+    }
+  };
 
   const fetchLanguages = async () => {
     setLangModalLoading(true);
@@ -695,16 +738,39 @@ const OwnersManagement = () => {
                   Owner ID #{selectedOwnerId}
                 </span>
               </div>
-              <button
-                onClick={() => {
-                  setSelectedOwnerId(null);
-                  setOwnerDetail(null);
-                  setCashSubBranch(null);
-                }}
-                style={{ background: "none", border: "none", fontSize: "1.25rem", color: "#64748b", cursor: "pointer" }}
-              >
-                &times;
-              </button>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+                <button
+                  type="button"
+                  onClick={openQuickCustomOfferModal}
+                  style={{
+                    backgroundColor: "#7c3aed",
+                    color: "#ffffff",
+                    border: "none",
+                    borderRadius: "6px",
+                    padding: "0.35rem 0.75rem",
+                    fontSize: "0.8rem",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.35rem",
+                  }}
+                >
+                  <i className="fa fa-gift" />
+                  <span>Send Custom Offer</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setSelectedOwnerId(null);
+                    setOwnerDetail(null);
+                    setCashSubBranch(null);
+                    setShowCustomOfferModal(false);
+                  }}
+                  style={{ background: "none", border: "none", fontSize: "1.25rem", color: "#64748b", cursor: "pointer" }}
+                >
+                  &times;
+                </button>
+              </div>
             </div>
 
             <div style={{ padding: "1.5rem" }}>
@@ -1456,6 +1522,143 @@ const OwnersManagement = () => {
                     : cashSubBranch.activeSubscription
                     ? "Confirm Cash Renewal"
                     : "Confirm Cash Subscription"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Quick Custom Service Offer Modal */}
+      {showCustomOfferModal && selectedOwnerId && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(15, 23, 42, 0.72)",
+            backdropFilter: "blur(3px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1160,
+            padding: "1rem",
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: "#ffffff",
+              borderRadius: "14px",
+              width: "100%",
+              maxWidth: "480px",
+              boxShadow: "0 25px 50px -12px rgba(0,0,0,0.3)",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                background: "linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%)",
+                color: "#ffffff",
+                padding: "1rem 1.25rem",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <div>
+                <h5 style={{ margin: 0, fontWeight: 700, fontSize: "1.05rem" }}>
+                  Send Custom Service Offer
+                </h5>
+                <small style={{ opacity: 0.9 }}>
+                  To: {ownerDetail?.owner?.name || `Owner #${selectedOwnerId}`}
+                </small>
+              </div>
+              <button
+                type="button"
+                disabled={offerSubmitting}
+                onClick={() => setShowCustomOfferModal(false)}
+                style={{ background: "none", border: "none", color: "#ffffff", fontSize: "1.35rem", cursor: "pointer" }}
+              >
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitQuickCustomOffer} style={{ padding: "1.25rem" }}>
+              <div className="mb-3">
+                <label className="form-label small fw-bold mb-1">
+                  Service Name <span className="text-danger">*</span>
+                </label>
+                <input
+                  type="text"
+                  className="form-control form-control-sm"
+                  value={offerServiceName}
+                  onChange={(e) => setOfferServiceName(e.target.value)}
+                  placeholder="e.g. Custom Setup / Data Migration"
+                  required
+                />
+              </div>
+
+              <div className="mb-3">
+                <label className="form-label small fw-bold mb-1">
+                  Amount (₹) <span className="text-danger">*</span>
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="1"
+                  className="form-control form-control-sm"
+                  value={offerAmount}
+                  onChange={(e) => setOfferAmount(e.target.value)}
+                  placeholder="e.g. 1000"
+                  required
+                />
+              </div>
+
+              <div className="mb-3">
+                <label className="form-label small fw-bold mb-1">Description / Notes (Optional)</label>
+                <textarea
+                  className="form-control form-control-sm"
+                  rows={2}
+                  value={offerDescription}
+                  onChange={(e) => setOfferDescription(e.target.value)}
+                  placeholder="Optional details shown to owner..."
+                />
+              </div>
+
+              <div className="mb-3">
+                <label className="form-label small fw-bold mb-1">Valid Until (Optional)</label>
+                <input
+                  type="datetime-local"
+                  className="form-control form-control-sm"
+                  value={offerValidUntil}
+                  onChange={(e) => setOfferValidUntil(e.target.value)}
+                />
+              </div>
+
+              <label className="form-check-label d-inline-flex align-items-center gap-2 small mb-3" style={{ cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  className="form-check-input"
+                  checked={offerSendEmail}
+                  onChange={(e) => setOfferSendEmail(e.target.checked)}
+                />
+                <span>Send Email Notification to Owner</span>
+              </label>
+
+              <div className="d-flex justify-content-end gap-2">
+                <button
+                  type="button"
+                  className="btn btn-light border btn-sm px-3"
+                  disabled={offerSubmitting}
+                  onClick={() => setShowCustomOfferModal(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-sm px-3 fw-semibold"
+                  disabled={offerSubmitting}
+                >
+                  {offerSubmitting ? "Sending..." : "Send Offer"}
                 </button>
               </div>
             </form>
