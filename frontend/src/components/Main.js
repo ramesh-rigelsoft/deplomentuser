@@ -32,6 +32,7 @@ import SuperAdminLogin from '../superadmin/SuperAdminLogin';
 import SuperAdminProtectedRoute from '../superadmin/SuperAdminProtectedRoute';
 import SuperAdminDashboard from '../superadmin/SuperAdminDashboard';
 import SubscriptionPlans from '../superadmin/SubscriptionPlans';
+import DiscountCoupons from '../superadmin/DiscountCoupons';
 import SubscriptionSalesReport from '../superadmin/SubscriptionSalesReport';
 import OwnersManagement from '../superadmin/OwnersManagement';
 import SuperAdminSubscriptions from '../superadmin/SuperAdminSubscriptions';
@@ -143,6 +144,7 @@ export default function Main() {
           <Route path="/superadmin" element={<Navigate to="/superadmin/dashboard" replace />} />
           <Route path="/superadmin/dashboard" element={<SuperAdminProtectedRoute><SuperAdminDashboard /></SuperAdminProtectedRoute>} />
           <Route path="/superadmin/subscription-plans" element={<SuperAdminProtectedRoute><SubscriptionPlans /></SuperAdminProtectedRoute>} />
+          <Route path="/superadmin/coupons" element={<SuperAdminProtectedRoute><DiscountCoupons /></SuperAdminProtectedRoute>} />
           <Route path="/superadmin/reports" element={<SuperAdminProtectedRoute><SubscriptionSalesReport /></SuperAdminProtectedRoute>} />
           <Route path="/superadmin/owners" element={<SuperAdminProtectedRoute><OwnersManagement /></SuperAdminProtectedRoute>} />
           <Route path="/superadmin/languages" element={<SuperAdminProtectedRoute><SuperAdminLanguages /></SuperAdminProtectedRoute>} />

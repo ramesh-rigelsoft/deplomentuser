@@ -83,6 +83,9 @@ const SubscriptionSalesReport = () => {
       "Owner Mobile",
       "Plan Name",
       "Plan Code",
+      "Original Amount",
+      "Coupon Code",
+      "Discount Amount",
       "Amount",
       "Payment ID",
       "Order ID",
@@ -102,6 +105,9 @@ const SubscriptionSalesReport = () => {
         `"${t.ownerMobile || ""}"`,
         `"${t.planName || ""}"`,
         `"${t.planCode || ""}"`,
+        t.originalAmount ?? t.amount,
+        `"${t.couponCode || ""}"`,
+        t.discountAmount || 0,
         t.amount,
         `"${t.paymentId || ""}"`,
         `"${t.orderId || ""}"`,
@@ -276,6 +282,14 @@ const SubscriptionSalesReport = () => {
         </div>
 
         <div style={{ backgroundColor: "#ffffff", padding: "1.1rem", borderRadius: "10px", boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}>
+          <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "#7c3aed" }}>TOTAL DISCOUNTS</div>
+          <div style={{ fontSize: "1.5rem", fontWeight: 700, color: "#7c3aed", marginTop: "0.2rem" }}>
+            {formatCurrency(report?.totalDiscount)}
+          </div>
+          <div style={{ fontSize: "0.75rem", color: "#7c3aed" }}>Coupon savings given</div>
+        </div>
+
+        <div style={{ backgroundColor: "#ffffff", padding: "1.1rem", borderRadius: "10px", boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}>
           <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "#059669" }}>SUCCESSFUL</div>
           <div style={{ fontSize: "1.5rem", fontWeight: 700, color: "#059669", marginTop: "0.2rem" }}>
             {report?.successfulCount || 0}
@@ -420,7 +434,19 @@ const SubscriptionSalesReport = () => {
                         <span style={{ marginLeft: "0.35rem", fontSize: "0.75rem", color: "#64748b" }}>({t.planCode})</span>
                       </td>
                       <td style={{ padding: "0.75rem 1rem", fontWeight: 700, color: "#0f172a" }}>
-                        {formatCurrency(t.amount)}
+                        <div>{formatCurrency(t.amount)}</div>
+                        {t.couponCode && (
+                          <div style={{ fontSize: "0.72rem", marginTop: "2px", fontWeight: 600 }}>
+                            <span style={{ backgroundColor: "#eff6ff", color: "#1d4ed8", padding: "1px 5px", borderRadius: "4px" }}>
+                              {t.couponCode}
+                            </span>
+                            {t.discountAmount > 0 && (
+                              <span style={{ color: "#059669", marginLeft: "4px" }}>
+                                (-₹{t.discountAmount})
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </td>
                       <td style={{ padding: "0.75rem 1rem", fontFamily: "monospace", fontSize: "0.8rem", color: "#334155" }}>
                         {t.orderId || "-"}

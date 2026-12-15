@@ -67,6 +67,7 @@ import com.rigel.user.model.dto.UserDto;
 import com.rigel.user.model.dto.UserSubscriptionDto;
 import com.rigel.user.security.JwtTokenUtil;
 import com.rigel.user.security.JwtUser;
+import com.rigel.user.service.IDiscountCouponService;
 import com.rigel.user.service.ILanguageService;
 import com.rigel.user.service.IRolesManagementService;
 import com.rigel.user.service.ISubscriptionPlanService;
@@ -77,6 +78,7 @@ import com.rigel.user.service.ILowStockAlertService;
 import com.rigel.user.serviceimpl.EmailService;
 import com.rigel.user.model.LowStockAlert;
 import java.util.Collections;
+import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 
@@ -126,6 +128,9 @@ public class UserController {
 
 	@Autowired(required = false)
 	private com.rigel.user.dao.ISuperAdminDao superAdminDao;
+
+	@Autowired(required = false)
+	private IDiscountCouponService discountCouponService;
 	
 //	@Autowired
 //	private IUserLogOutIn userLogOutIn;
@@ -763,18 +768,53 @@ public class UserController {
 				throw new BadGatewayRequest("This subscription plan is currently inactive and cannot be purchased.");
 			}
 
+			// Resolve Coupon Code (explicit or from pre-created order transaction)
+			String requestedCouponCode = searchCriteria.getCouponCode();
+			if ((requestedCouponCode == null || requestedCouponCode.trim().isEmpty())
+					&& searchCriteria.getRazorpayOrderId() != null && !searchCriteria.getRazorpayOrderId().trim().isEmpty()
+					&& superAdminDao != null) {
+				try {
+					com.rigel.user.model.PaymentTransaction prevTx = superAdminDao
+							.findPaymentTransactionByOrderId(searchCriteria.getRazorpayOrderId().trim());
+					if (prevTx != null && prevTx.getCouponCode() != null && !prevTx.getCouponCode().trim().isEmpty()) {
+						requestedCouponCode = prevTx.getCouponCode().trim();
+					}
+				} catch (Exception ignored) {}
+			}
+
+			double originalAmount = subscriptionPlan.getTotalAmount();
+			double discountAmount = 0.0;
+			double payableAmount = originalAmount;
+			String appliedCouponCode = null;
+
+			if (requestedCouponCode != null && !requestedCouponCode.trim().isEmpty()) {
+				if (discountCouponService == null) {
+					throw new BadGatewayRequest("Discount coupon service is unavailable.");
+				}
+				Map<String, Object> calc = discountCouponService.validateAndCalculate(requestedCouponCode, ownerId, subscriptionPlan);
+				appliedCouponCode = String.valueOf(calc.get("couponCode"));
+				originalAmount = ((Number) calc.get("originalAmount")).doubleValue();
+				discountAmount = ((Number) calc.get("discountAmount")).doubleValue();
+				payableAmount = ((Number) calc.get("finalAmount")).doubleValue();
+			}
+
 			// If payment details are not passed and the plan requires payment, initiate Razorpay Order
 			if ((searchCriteria.getRazorpayPaymentId() == null || searchCriteria.getRazorpayPaymentId().trim().isEmpty())
-					&& subscriptionPlan.getTotalAmount() > 0) {
+					&& payableAmount > 0) {
 				Map<String, String> notes = new HashMap<>();
 				notes.put("userId", String.valueOf(ownerId));
 				notes.put("branchCode", branchCode);
 				notes.put("subscriptionCode", subScriptionCode);
 				notes.put("subscriptionName", subscriptionPlan.getSubscriptionName());
 				notes.put("isQueued", String.valueOf(queueNext));
+				if (appliedCouponCode != null) {
+					notes.put("couponCode", appliedCouponCode);
+					notes.put("originalAmount", String.valueOf(originalAmount));
+					notes.put("discountAmount", String.valueOf(discountAmount));
+				}
 
 				Map<String, Object> orderDetails = razorpayService.createOrder(
-						subscriptionPlan.getTotalAmount(),
+						payableAmount,
 						"sub_" + ownerId + "_" + System.currentTimeMillis(),
 						"INR",
 						notes
@@ -789,7 +829,10 @@ public class UserController {
 								.subscriptionCode(subScriptionCode)
 								.subscriptionName(subscriptionPlan.getSubscriptionName())
 								.orderId(String.valueOf(orderDetails.get("orderId")))
-								.amount(subscriptionPlan.getTotalAmount())
+								.amount(payableAmount)
+								.originalAmount(originalAmount)
+								.discountAmount(discountAmount)
+								.couponCode(appliedCouponCode)
 								.currency("INR")
 								.status("CREATED")
 								.gateway("RAZORPAY")
@@ -801,7 +844,11 @@ public class UserController {
 
 				data.put("razorpayOrder", orderDetails);
 				data.put("orderId", orderDetails.get("orderId"));
-				data.put("amount", subscriptionPlan.getTotalAmount());
+				data.put("amount", payableAmount);
+				data.put("originalAmount", originalAmount);
+				data.put("discountAmount", discountAmount);
+				data.put("finalAmount", payableAmount);
+				data.put("couponCode", appliedCouponCode);
 				data.put("amountInPaise", orderDetails.get("amount"));
 				data.put("currency", orderDetails.get("currency"));
 				data.put("keyId", razorpayService.getKeyId());
@@ -832,6 +879,19 @@ public class UserController {
 				}
 			}
 
+			String finalOrderId = searchCriteria.getRazorpayOrderId();
+			String finalPaymentId = searchCriteria.getRazorpayPaymentId();
+			String finalSignature = searchCriteria.getRazorpaySignature();
+			String gatewayUsed = "RAZORPAY";
+			if (payableAmount <= 0 && appliedCouponCode != null
+					&& (finalPaymentId == null || finalPaymentId.trim().isEmpty())) {
+				String shortId = UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
+				finalOrderId = "COUPON-ORD-" + shortId;
+				finalPaymentId = "COUPON-" + appliedCouponCode + "-" + shortId;
+				finalSignature = "COUPON_100_OFF";
+				gatewayUsed = "COUPON";
+			}
+
 			int planMonths = subscriptionPlan.getMonth() > 0 ? subscriptionPlan.getMonth() : 1;
 			LocalDateTime startAt = queueNext && activeEndAt != null ? activeEndAt : now;
 			LocalDateTime endAt = startAt.plusMonths(planMonths);
@@ -848,9 +908,13 @@ public class UserController {
 			userSubscriptionNew.setStatus(true);
 			userSubscriptionNew.setQueued(queueNext);
 			userSubscriptionNew.setQueueStatus(queueNext ? "QUEUED" : "ACTIVE");
-			userSubscriptionNew.setRazorpayOrderId(searchCriteria.getRazorpayOrderId());
-			userSubscriptionNew.setRazorpayPaymentId(searchCriteria.getRazorpayPaymentId());
-			userSubscriptionNew.setRazorpaySignature(searchCriteria.getRazorpaySignature());
+			userSubscriptionNew.setTotalAmount(payableAmount);
+			userSubscriptionNew.setOriginalAmount(originalAmount);
+			userSubscriptionNew.setDiscountAmount(discountAmount);
+			userSubscriptionNew.setCouponCode(appliedCouponCode);
+			userSubscriptionNew.setRazorpayOrderId(finalOrderId);
+			userSubscriptionNew.setRazorpayPaymentId(finalPaymentId);
+			userSubscriptionNew.setRazorpaySignature(finalSignature);
 			userSubscriptionNew.setPaymentStatus("SUCCESS");
 
 			userSubscriptionNew = subscriptionPlanService.saveUserSubscriptionPlan(userSubscriptionNew);
@@ -860,24 +924,51 @@ public class UserController {
 			data.put("startDate", startAt.toLocalDate().toString());
 			data.put("expiryDate", endAt.toLocalDate().toString());
 
-			// Save payment transaction
+			if (appliedCouponCode != null && discountCouponService != null) {
+				try {
+					discountCouponService.recordRedemption(appliedCouponCode, ownerId, branchCode,
+							userSubscriptionNew, gatewayUsed, finalPaymentId);
+				} catch (Exception ignored) {}
+			}
+
+			// Save or update payment transaction
 			if (superAdminDao != null) {
 				try {
-					superAdminDao.savePaymentTransaction(com.rigel.user.model.PaymentTransaction.builder()
-							.ownerId(ownerId)
-							.branchCode(branchCode)
-							.subscriptionId(userSubscriptionNew.getId())
-							.subscriptionCode(subScriptionCode)
-							.subscriptionName(subscriptionPlan.getSubscriptionName())
-							.orderId(searchCriteria.getRazorpayOrderId())
-							.paymentId(searchCriteria.getRazorpayPaymentId())
-							.amount(subscriptionPlan.getTotalAmount())
-							.currency("INR")
-							.status("SUCCESS")
-							.gateway("RAZORPAY")
-							.createdAt(now)
-							.updatedAt(now)
-							.build());
+					com.rigel.user.model.PaymentTransaction existingTx = (finalOrderId != null && !finalOrderId.trim().isEmpty())
+							? superAdminDao.findPaymentTransactionByOrderId(finalOrderId)
+							: null;
+					if (existingTx != null) {
+						existingTx.setSubscriptionId(userSubscriptionNew.getId());
+						existingTx.setPaymentId(finalPaymentId);
+						existingTx.setAmount(payableAmount);
+						existingTx.setOriginalAmount(originalAmount);
+						existingTx.setDiscountAmount(discountAmount);
+						existingTx.setCouponCode(appliedCouponCode);
+						existingTx.setStatus("SUCCESS");
+						existingTx.setPaymentTimestamp(now);
+						existingTx.setUpdatedAt(now);
+						superAdminDao.savePaymentTransaction(existingTx);
+					} else {
+						superAdminDao.savePaymentTransaction(com.rigel.user.model.PaymentTransaction.builder()
+								.ownerId(ownerId)
+								.branchCode(branchCode)
+								.subscriptionId(userSubscriptionNew.getId())
+								.subscriptionCode(subScriptionCode)
+								.subscriptionName(subscriptionPlan.getSubscriptionName())
+								.orderId(finalOrderId)
+								.paymentId(finalPaymentId)
+								.paymentTimestamp(now)
+								.amount(payableAmount)
+								.originalAmount(originalAmount)
+								.discountAmount(discountAmount)
+								.couponCode(appliedCouponCode)
+								.currency("INR")
+								.status("SUCCESS")
+								.gateway(gatewayUsed)
+								.createdAt(now)
+								.updatedAt(now)
+								.build());
+					}
 				} catch (Exception ignored) {}
 			}
 
@@ -948,15 +1039,36 @@ public class UserController {
 			throw new BadGatewayRequest("This subscription plan is currently inactive and cannot be purchased.");
 		}
 
+		double originalAmount = subscriptionPlan.getTotalAmount();
+		double discountAmount = 0.0;
+		double payableAmount = originalAmount;
+		String appliedCouponCode = null;
+		if (searchCriteria.getCouponCode() != null && !searchCriteria.getCouponCode().trim().isEmpty()) {
+			if (discountCouponService == null) {
+				throw new BadGatewayRequest("Discount coupon service is unavailable.");
+			}
+			Map<String, Object> calc = discountCouponService.validateAndCalculate(
+					searchCriteria.getCouponCode(), ownerId, subscriptionPlan);
+			appliedCouponCode = String.valueOf(calc.get("couponCode"));
+			originalAmount = ((Number) calc.get("originalAmount")).doubleValue();
+			discountAmount = ((Number) calc.get("discountAmount")).doubleValue();
+			payableAmount = ((Number) calc.get("finalAmount")).doubleValue();
+		}
+
 		Map<String, String> notes = new HashMap<>();
 		notes.put("userId", String.valueOf(ownerId));
 		notes.put("branchCode", branchCode);
 		notes.put("subscriptionCode", subScriptionCode);
 		notes.put("subscriptionName", subscriptionPlan.getSubscriptionName());
 		notes.put("isQueued", String.valueOf(queueNext));
+		if (appliedCouponCode != null) {
+			notes.put("couponCode", appliedCouponCode);
+			notes.put("originalAmount", String.valueOf(originalAmount));
+			notes.put("discountAmount", String.valueOf(discountAmount));
+		}
 
 		Map<String, Object> orderDetails = razorpayService.createOrder(
-				subscriptionPlan.getTotalAmount(),
+				payableAmount,
 				"sub_" + ownerId + "_" + System.currentTimeMillis(),
 				"INR",
 				notes
@@ -971,7 +1083,10 @@ public class UserController {
 						.subscriptionCode(subScriptionCode)
 						.subscriptionName(subscriptionPlan.getSubscriptionName())
 						.orderId(String.valueOf(orderDetails.get("orderId")))
-						.amount(subscriptionPlan.getTotalAmount())
+						.amount(payableAmount)
+						.originalAmount(originalAmount)
+						.discountAmount(discountAmount)
+						.couponCode(appliedCouponCode)
 						.currency("INR")
 						.status("CREATED")
 						.gateway("RAZORPAY")
@@ -983,7 +1098,11 @@ public class UserController {
 
 		data.put("razorpayOrder", orderDetails);
 		data.put("orderId", orderDetails.get("orderId"));
-		data.put("amount", subscriptionPlan.getTotalAmount());
+		data.put("amount", payableAmount);
+		data.put("originalAmount", originalAmount);
+		data.put("discountAmount", discountAmount);
+		data.put("finalAmount", payableAmount);
+		data.put("couponCode", appliedCouponCode);
 		data.put("amountInPaise", orderDetails.get("amount"));
 		data.put("currency", orderDetails.get("currency"));
 		data.put("keyId", razorpayService.getKeyId());
@@ -999,6 +1118,58 @@ public class UserController {
 		response.put("code", "200");
 		response.put("message", "Razorpay order created successfully.");
 		return new ResponseEntity<>(response, HttpStatus.OK);
+	}
+
+	@PostMapping(value = "coupons/available")
+	public ResponseEntity<Map<String, Object>> getAvailableCoupons(
+			@RequestBody(required = true) Map<String, Object> body) {
+		if (body == null || body.get("userId") == null) {
+			throw new BadGatewayRequest("userId is required.");
+		}
+		int ownerId = Integer.parseInt(String.valueOf(body.get("userId")).trim());
+		String subscriptionCode = body.get("subscriptionCode") != null
+				? String.valueOf(body.get("subscriptionCode")).trim()
+				: null;
+
+		List<Map<String, Object>> coupons = discountCouponService != null
+				? discountCouponService.getAvailableCouponsForOwner(ownerId, subscriptionCode)
+				: Collections.emptyList();
+
+		Map<String, Object> data = new HashMap<>();
+		data.put("coupons", coupons);
+		Map<String, Object> response = new HashMap<>();
+		response.put("status", "OK");
+		response.put("code", "200");
+		response.put("data", data);
+		return ResponseEntity.ok(response);
+	}
+
+	@PostMapping(value = "coupons/validate")
+	public ResponseEntity<Map<String, Object>> validateCoupon(
+			@RequestBody(required = true) Map<String, Object> body) {
+		if (body == null || body.get("userId") == null || body.get("subscriptionCode") == null
+				|| body.get("couponCode") == null) {
+			throw new BadGatewayRequest("userId, subscriptionCode, and couponCode are required.");
+		}
+		if (discountCouponService == null) {
+			throw new BadGatewayRequest("Discount coupon service is unavailable.");
+		}
+		int ownerId = Integer.parseInt(String.valueOf(body.get("userId")).trim());
+		String subscriptionCode = String.valueOf(body.get("subscriptionCode")).trim();
+		String couponCode = String.valueOf(body.get("couponCode")).trim();
+
+		SubscriptionPlan subscriptionPlan = rolesManagementService.findBySubscriptionCode(subscriptionCode);
+		if (subscriptionPlan == null) {
+			throw new BadGatewayRequest("Invalid subscription plan code.");
+		}
+
+		Map<String, Object> calc = discountCouponService.validateAndCalculate(couponCode, ownerId, subscriptionPlan);
+		Map<String, Object> response = new HashMap<>();
+		response.put("status", "OK");
+		response.put("code", "200");
+		response.put("message", calc.get("message"));
+		response.put("data", calc);
+		return ResponseEntity.ok(response);
 	}
 
 	@PostMapping(value = "subscriptionEligibility")

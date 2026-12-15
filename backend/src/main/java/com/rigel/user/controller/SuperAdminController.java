@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,6 +22,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.rigel.user.dao.ISuperAdminDao;
 import com.rigel.user.exception.BadGatewayRequest;
+import com.rigel.user.model.CouponRedemptionLog;
+import com.rigel.user.model.DiscountCoupon;
 import com.rigel.user.model.LanguageMaster;
 import com.rigel.user.model.OfficeBranch;
 import com.rigel.user.model.PaymentTransaction;
@@ -30,6 +33,7 @@ import com.rigel.user.model.SuperAdminAuditLog;
 import com.rigel.user.model.User;
 import com.rigel.user.security.JwtConfig;
 import com.rigel.user.security.JwtTokenUtil;
+import com.rigel.user.service.IDiscountCouponService;
 import com.rigel.user.service.ILanguageService;
 import com.rigel.user.service.ISuperAdminService;
 
@@ -56,6 +60,9 @@ public class SuperAdminController {
 
     @Autowired
     private ILanguageService languageService;
+
+    @Autowired
+    private IDiscountCouponService discountCouponService;
 
     /**
      * Helper to validate super admin authentication from Bearer token
@@ -312,9 +319,12 @@ public class SuperAdminController {
         String remarks = body != null && body.get("remarks") != null
                 ? String.valueOf(body.get("remarks"))
                 : null;
+        String couponCode = body != null && body.get("couponCode") != null
+                ? String.valueOf(body.get("couponCode"))
+                : null;
 
         Map<String, Object> result = superAdminService.processBranchCashSubscription(
-                id, branchCode, subscriptionCode, cashReceiptNo, remarks, adminUser, request);
+                id, branchCode, subscriptionCode, cashReceiptNo, remarks, couponCode, adminUser, request);
 
         Map<String, Object> response = new HashMap<>();
         response.put("status", "CREATED");
@@ -509,6 +519,201 @@ public class SuperAdminController {
         response.put("status", "OK");
         response.put("code", 200);
         response.put("data", list);
+        return ResponseEntity.ok(response);
+    }
+
+    // ========================================================
+    // 10. DISCOUNT COUPONS MANAGEMENT & USER ASSIGNMENT
+    // ========================================================
+
+    @GetMapping("/coupons")
+    public ResponseEntity<Map<String, Object>> getCoupons(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Boolean active,
+            @RequestParam(required = false) String assignmentMode,
+            HttpServletRequest request) {
+
+        authenticateSuperAdmin(request);
+        Map<String, Object> data = discountCouponService.getAllCouponsWithStats(search, active, assignmentMode);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/coupons/{id}")
+    public ResponseEntity<Map<String, Object>> getCouponDetail(@PathVariable int id, HttpServletRequest request) {
+        authenticateSuperAdmin(request);
+        Map<String, Object> detail = discountCouponService.getCouponDetail(id);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("data", detail);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/coupons")
+    public ResponseEntity<Map<String, Object>> createCoupon(
+            @RequestBody Map<String, Object> payload,
+            HttpServletRequest request) {
+
+        String adminUser = authenticateSuperAdmin(request);
+        DiscountCoupon created = discountCouponService.createCoupon(payload, adminUser);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "CREATED");
+        response.put("code", 201);
+        response.put("message", "Discount coupon '" + created.getCode() + "' created successfully.");
+        response.put("data", created);
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
+
+    @PutMapping("/coupons/{id}")
+    public ResponseEntity<Map<String, Object>> updateCoupon(
+            @PathVariable int id,
+            @RequestBody Map<String, Object> payload,
+            HttpServletRequest request) {
+
+        String adminUser = authenticateSuperAdmin(request);
+        DiscountCoupon updated = discountCouponService.updateCoupon(id, payload, adminUser);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("message", "Discount coupon '" + updated.getCode() + "' updated successfully.");
+        response.put("data", updated);
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/coupons/{id}/status")
+    public ResponseEntity<Map<String, Object>> toggleCouponStatus(
+            @PathVariable int id,
+            @RequestBody Map<String, Boolean> body,
+            HttpServletRequest request) {
+
+        String adminUser = authenticateSuperAdmin(request);
+        boolean active = body != null && Boolean.TRUE.equals(body.get("active"));
+        DiscountCoupon updated = discountCouponService.toggleCouponStatus(id, active, adminUser);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("message", "Coupon '" + updated.getCode() + "' marked as " + (active ? "ACTIVE" : "INACTIVE"));
+        response.put("data", updated);
+        return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping("/coupons/{id}")
+    public ResponseEntity<Map<String, Object>> deleteCoupon(@PathVariable int id, HttpServletRequest request) {
+        String adminUser = authenticateSuperAdmin(request);
+        discountCouponService.deleteCoupon(id, adminUser);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("message", "Discount coupon deleted successfully.");
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/coupons/{id}/assignments")
+    public ResponseEntity<Map<String, Object>> getCouponAssignments(@PathVariable int id, HttpServletRequest request) {
+        authenticateSuperAdmin(request);
+        List<Map<String, Object>> list = discountCouponService.getCouponAssignments(id);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("data", list);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/coupons/{id}/assignments")
+    public ResponseEntity<Map<String, Object>> assignCouponToOwners(
+            @PathVariable int id,
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request) {
+
+        String adminUser = authenticateSuperAdmin(request);
+        List<Integer> ownerIds = new java.util.ArrayList<>();
+        if (body != null && body.get("ownerIds") instanceof List<?>) {
+            for (Object item : (List<?>) body.get("ownerIds")) {
+                if (item instanceof Number) {
+                    ownerIds.add(((Number) item).intValue());
+                } else if (item != null) {
+                    try {
+                        ownerIds.add(Integer.parseInt(String.valueOf(item).trim()));
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+        }
+        String remarks = body != null && body.get("remarks") != null ? String.valueOf(body.get("remarks")) : null;
+        boolean sendEmail = body != null && Boolean.TRUE.equals(body.get("sendEmail"));
+
+        Map<String, Object> result = discountCouponService.assignCouponToOwners(id, ownerIds, remarks, sendEmail, adminUser);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("message", "Coupon assigned to " + result.get("assignedCount") + " owner(s) successfully.");
+        response.put("data", result);
+        return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping("/coupons/{id}/assignments/{ownerId}")
+    public ResponseEntity<Map<String, Object>> revokeCouponAssignment(
+            @PathVariable int id,
+            @PathVariable int ownerId,
+            HttpServletRequest request) {
+
+        String adminUser = authenticateSuperAdmin(request);
+        discountCouponService.revokeAssignment(id, ownerId, adminUser);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("message", "Coupon assignment revoked successfully.");
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/coupons/{id}/redemptions")
+    public ResponseEntity<Map<String, Object>> getCouponRedemptions(@PathVariable int id, HttpServletRequest request) {
+        authenticateSuperAdmin(request);
+        List<Map<String, Object>> list = discountCouponService.getCouponRedemptions(id);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("data", list);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/coupons/validate")
+    public ResponseEntity<Map<String, Object>> validateCouponForOwner(
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request) {
+
+        authenticateSuperAdmin(request);
+        if (body == null || body.get("ownerId") == null || body.get("subscriptionCode") == null || body.get("couponCode") == null) {
+            throw new BadGatewayRequest("ownerId, subscriptionCode, and couponCode are required.");
+        }
+        int ownerId = Integer.parseInt(String.valueOf(body.get("ownerId")).trim());
+        String subCode = String.valueOf(body.get("subscriptionCode")).trim();
+        String couponCode = String.valueOf(body.get("couponCode")).trim();
+
+        SubscriptionPlan plan = superAdminDao.getPlanByCode(subCode);
+        if (plan == null) {
+            throw new BadGatewayRequest("Invalid subscription plan code: " + subCode);
+        }
+
+        Map<String, Object> calc = discountCouponService.validateAndCalculate(couponCode, ownerId, plan);
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("message", calc.get("message"));
+        response.put("data", calc);
         return ResponseEntity.ok(response);
     }
 }

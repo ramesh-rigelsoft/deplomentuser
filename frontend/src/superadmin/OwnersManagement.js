@@ -31,10 +31,30 @@ const OwnersManagement = () => {
   const [cashRemarks, setCashRemarks] = useState("");
   const [cashSubmitting, setCashSubmitting] = useState(false);
 
+  // Discount Coupons states
+  const [activeCoupons, setActiveCoupons] = useState([]);
+  const [assignCouponId, setAssignCouponId] = useState("");
+  const [assigningCoupon, setAssigningCoupon] = useState(false);
+  const [cashCouponInput, setCashCouponInput] = useState("");
+  const [cashCouponApplied, setCashCouponApplied] = useState(null);
+  const [cashCouponError, setCashCouponError] = useState("");
+  const [cashCouponApplying, setCashCouponApplying] = useState(false);
+
   useEffect(() => {
     fetchOwners();
     fetchActivePlans();
+    fetchActiveCoupons();
   }, []);
+
+  const fetchActiveCoupons = async () => {
+    try {
+      const res = await superadminApi.get("/coupons?active=true");
+      const list = res?.data?.data?.coupons || [];
+      setActiveCoupons(Array.isArray(list) ? list : []);
+    } catch (err) {
+      console.error("Failed to fetch active coupons:", err);
+    }
+  };
 
   const fetchActivePlans = async () => {
     try {
@@ -161,6 +181,9 @@ const OwnersManagement = () => {
     if (activePlans.length === 0) {
       fetchActivePlans();
     }
+    if (activeCoupons.length === 0) {
+      fetchActiveCoupons();
+    }
     const defaultPlanCode =
       branch?.activeSubscription?.planCode ||
       branch?.latestSubscription?.planCode ||
@@ -169,6 +192,72 @@ const OwnersManagement = () => {
     setCashPlanCode(defaultPlanCode);
     setCashReceiptNo("");
     setCashRemarks("");
+    setCashCouponInput("");
+    setCashCouponApplied(null);
+    setCashCouponError("");
+  };
+
+  const handleAssignCouponToOwner = async () => {
+    if (!selectedOwnerId || !assignCouponId) {
+      toast.warn("Please select a coupon to assign.");
+      return;
+    }
+    setAssigningCoupon(true);
+    try {
+      const res = await superadminApi.post(`/coupons/${assignCouponId}/assignments`, {
+        ownerIds: [selectedOwnerId],
+        sendEmail: true,
+      });
+      toast.success(res?.data?.message || "Coupon assigned to owner.");
+      setAssignCouponId("");
+      await handleViewOwner(selectedOwnerId);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to assign coupon.");
+    } finally {
+      setAssigningCoupon(false);
+    }
+  };
+
+  const handleRevokeOwnerCoupon = async (couponId) => {
+    if (!selectedOwnerId) return;
+    if (!window.confirm("Revoke this coupon from the owner?")) return;
+    try {
+      await superadminApi.delete(`/coupons/${couponId}/assignments/${selectedOwnerId}`);
+      toast.success("Coupon revoked from owner.");
+      await handleViewOwner(selectedOwnerId);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to revoke coupon.");
+    }
+  };
+
+  const handleApplyCashCoupon = async () => {
+    const code = cashCouponInput.trim().toUpperCase();
+    if (!code) {
+      setCashCouponError("Enter or select a coupon code.");
+      return;
+    }
+    if (!selectedOwnerId || !cashPlanCode) {
+      setCashCouponError("Select a subscription plan first.");
+      return;
+    }
+    setCashCouponApplying(true);
+    setCashCouponError("");
+    try {
+      const res = await superadminApi.post("/coupons/validate", {
+        ownerId: selectedOwnerId,
+        subscriptionCode: cashPlanCode,
+        couponCode: code,
+      });
+      setCashCouponApplied(res?.data?.data || null);
+      toast.success(res?.data?.message || "Coupon applied!");
+    } catch (err) {
+      setCashCouponApplied(null);
+      const msg = err?.response?.data?.message || "Invalid or inapplicable coupon.";
+      setCashCouponError(msg);
+      toast.error(msg);
+    } finally {
+      setCashCouponApplying(false);
+    }
   };
 
   const handleSubmitCashSubscription = async (e) => {
@@ -185,10 +274,13 @@ const OwnersManagement = () => {
           subscriptionCode: cashPlanCode,
           cashReceiptNo: cashReceiptNo.trim() || null,
           remarks: cashRemarks.trim() || null,
+          couponCode: cashCouponApplied?.couponCode || null,
         }
       );
       toast.success(res?.data?.message || "Branch cash subscription completed!");
       setCashSubBranch(null);
+      setCashCouponApplied(null);
+      setCashCouponInput("");
       await Promise.all([handleViewOwner(selectedOwnerId), fetchOwners()]);
     } catch (err) {
       toast.error(err?.response?.data?.message || "Failed to process cash subscription.");
@@ -916,6 +1008,105 @@ const OwnersManagement = () => {
                     )}
                   </div>
 
+                  {/* Section 2.6: Assigned Discount Coupons */}
+                  <div
+                    style={{
+                      backgroundColor: "#faf5ff",
+                      borderRadius: "10px",
+                      padding: "1.1rem 1.25rem",
+                      border: "1px solid #e9d5ff",
+                      marginBottom: "1.5rem",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem", marginBottom: "0.75rem" }}>
+                      <h4 style={{ margin: 0, fontSize: "1rem", color: "#6b21a8", fontWeight: 700 }}>
+                        <i className="fa fa-ticket" style={{ marginRight: "0.4rem" }} />
+                        Assigned Discount Coupons ({(ownerDetail.assignedCoupons || []).length})
+                      </h4>
+                      <div style={{ display: "flex", gap: "0.45rem", alignItems: "center", flexWrap: "wrap" }}>
+                        <select
+                          value={assignCouponId}
+                          onChange={(e) => setAssignCouponId(e.target.value)}
+                          style={{
+                            padding: "0.3rem 0.6rem",
+                            borderRadius: "6px",
+                            border: "1px solid #d8b4fe",
+                            fontSize: "0.8rem",
+                            backgroundColor: "#ffffff",
+                            minWidth: "210px",
+                          }}
+                        >
+                          <option value="">-- Select Active Coupon --</option>
+                          {activeCoupons.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.code} ({c.discountType === "PERCENTAGE" ? `${c.discountValue}%` : `₹${c.discountValue}`} OFF)
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={handleAssignCouponToOwner}
+                          disabled={assigningCoupon || !assignCouponId}
+                          style={{
+                            backgroundColor: "#7c3aed",
+                            color: "#ffffff",
+                            border: "none",
+                            borderRadius: "6px",
+                            padding: "0.32rem 0.75rem",
+                            fontSize: "0.78rem",
+                            fontWeight: 600,
+                            cursor: "pointer",
+                          }}
+                        >
+                          {assigningCoupon ? "Assigning..." : "Assign Coupon"}
+                        </button>
+                      </div>
+                    </div>
+
+                    {(ownerDetail.assignedCoupons || []).length === 0 ? (
+                      <div style={{ fontSize: "0.82rem", color: "#6b7280" }}>
+                        No coupons explicitly assigned to this owner yet.
+                      </div>
+                    ) : (
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.55rem" }}>
+                        {ownerDetail.assignedCoupons.map((ac) => (
+                          <div
+                            key={ac.id}
+                            style={{
+                              backgroundColor: "#ffffff",
+                              border: "1px solid #d8b4fe",
+                              borderRadius: "8px",
+                              padding: "0.5rem 0.75rem",
+                              fontSize: "0.8rem",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "0.65rem",
+                            }}
+                          >
+                            <div>
+                              <code style={{ fontWeight: 700, color: "#6b21a8" }}>{ac.code}</code>
+                              <span style={{ marginLeft: "0.4rem", color: "#059669", fontWeight: 600 }}>
+                                {ac.discountType === "PERCENTAGE" ? `${ac.discountValue}% OFF` : `₹${ac.discountValue} OFF`}
+                              </span>
+                              <div style={{ fontSize: "0.72rem", color: "#64748b" }}>
+                                Used: {ac.ownerUsedCount || 0} / {ac.maxUsesPerUser > 0 ? ac.maxUsesPerUser : "∞"}
+                                {ac.validUntil ? ` • Exp: ${formatDate(ac.validUntil)}` : ""}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleRevokeOwnerCoupon(ac.id)}
+                              className="btn btn-outline-danger btn-sm py-0 px-2"
+                              title="Revoke Coupon"
+                            >
+                              Revoke
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
                   {/* Section 3: Child Users Hierarchy */}
                   <div style={{ marginBottom: "1.5rem" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
@@ -998,7 +1189,14 @@ const OwnersManagement = () => {
                             {ownerDetail.subscriptionHistory.map((sh) => (
                               <tr key={sh.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
                                 <td style={{ padding: "0.5rem 0.75rem" }}>#{sh.id}</td>
-                                <td style={{ padding: "0.5rem 0.75rem", fontWeight: 600 }}>{sh.planName}</td>
+                                <td style={{ padding: "0.5rem 0.75rem", fontWeight: 600 }}>
+                                  {sh.planName}
+                                  {sh.couponCode && (
+                                    <div style={{ fontSize: "0.72rem", color: "#059669", fontWeight: 600 }}>
+                                      Coupon: {sh.couponCode} (-₹{sh.discountAmount || 0})
+                                    </div>
+                                  )}
+                                </td>
                                 <td style={{ padding: "0.5rem 0.75rem", fontWeight: 600 }}>₹{sh.amount}</td>
                                 <td style={{ padding: "0.5rem 0.75rem" }}>{formatDate(sh.startDate)}</td>
                                 <td style={{ padding: "0.5rem 0.75rem" }}>{formatDate(sh.expiryDate)}</td>
@@ -1112,7 +1310,11 @@ const OwnersManagement = () => {
                 <select
                   className="form-select form-select-sm"
                   value={cashPlanCode}
-                  onChange={(e) => setCashPlanCode(e.target.value)}
+                  onChange={(e) => {
+                    setCashPlanCode(e.target.value);
+                    setCashCouponApplied(null);
+                    setCashCouponError("");
+                  }}
                   required
                 >
                   <option value="">-- Choose Active Plan --</option>
@@ -1122,6 +1324,56 @@ const OwnersManagement = () => {
                     </option>
                   ))}
                 </select>
+              </div>
+
+              <div className="mb-3">
+                <label className="form-label small fw-bold mb-1">Discount Coupon (Optional)</label>
+                <div className="d-flex gap-2">
+                  <input
+                    type="text"
+                    className="form-control form-control-sm text-uppercase"
+                    value={cashCouponInput}
+                    onChange={(e) => {
+                      setCashCouponInput(e.target.value.toUpperCase());
+                      if (cashCouponApplied) setCashCouponApplied(null);
+                      if (cashCouponError) setCashCouponError("");
+                    }}
+                    placeholder="Enter coupon code"
+                    list="superadmin-cash-coupons"
+                  />
+                  <datalist id="superadmin-cash-coupons">
+                    {activeCoupons.map((c) => (
+                      <option key={c.id} value={c.code}>
+                        {c.code} - {c.discountType === "PERCENTAGE" ? `${c.discountValue}%` : `₹${c.discountValue}`} OFF
+                      </option>
+                    ))}
+                  </datalist>
+                  {cashCouponApplied ? (
+                    <button
+                      type="button"
+                      className="btn btn-outline-danger btn-sm"
+                      onClick={() => {
+                        setCashCouponApplied(null);
+                        setCashCouponInput("");
+                        setCashCouponError("");
+                      }}
+                    >
+                      Remove
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-outline-primary btn-sm"
+                      disabled={cashCouponApplying || !cashCouponInput.trim() || !cashPlanCode}
+                      onClick={handleApplyCashCoupon}
+                    >
+                      {cashCouponApplying ? "..." : "Apply"}
+                    </button>
+                  )}
+                </div>
+                {cashCouponError && (
+                  <div className="text-danger small mt-1">{cashCouponError}</div>
+                )}
               </div>
 
               {selectedCashPlan && (
@@ -1146,9 +1398,17 @@ const OwnersManagement = () => {
                       {Number(selectedCashPlan.gst || 0).toFixed(2)}
                     </span>
                   </div>
+                  {cashCouponApplied && (
+                    <div className="d-flex justify-content-between mt-1 text-primary fw-semibold">
+                      <span>Coupon ({cashCouponApplied.couponCode}):</span>
+                      <span>-₹{Number(cashCouponApplied.discountAmount || 0).toFixed(2)}</span>
+                    </div>
+                  )}
                   <div className="d-flex justify-content-between mt-1 pt-1 border-top">
                     <strong className="text-success">Cash Amount to Collect:</strong>
-                    <strong className="text-success fs-6">₹{Number(selectedCashPlan.totalAmount || 0).toFixed(2)}</strong>
+                    <strong className="text-success fs-6">
+                      ₹{Number(cashCouponApplied ? cashCouponApplied.finalAmount : (selectedCashPlan.totalAmount || 0)).toFixed(2)}
+                    </strong>
                   </div>
                 </div>
               )}

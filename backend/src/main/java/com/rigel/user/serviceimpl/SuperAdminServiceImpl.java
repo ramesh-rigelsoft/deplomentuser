@@ -40,6 +40,7 @@ import com.rigel.user.model.UserSubscription;
 import com.rigel.user.model.UserSubscriptionLog;
 import com.rigel.user.security.JwtTokenUtil;
 import com.rigel.user.security.JwtUser;
+import com.rigel.user.service.IDiscountCouponService;
 import com.rigel.user.service.ILanguageService;
 import com.rigel.user.service.IRazorpayService;
 import com.rigel.user.service.ISubscriptionPlanService;
@@ -71,6 +72,9 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
     @Autowired(required = false)
     private EmailService emailService;
 
+    @Autowired(required = false)
+    private IDiscountCouponService discountCouponService;
+
     @EventListener(ApplicationReadyEvent.class)
     public void initDefaultSuperAdmin() {
         try {
@@ -78,7 +82,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             if (existing == null) {
                 SuperAdmin defaultAdmin = SuperAdmin.builder()
                         .username("superadmin")
-                        .email("superadmin@rigelsoft.com")
+                        .email("superadmin@qunic.com")
                         .password(SuperAdmin.PASSWORD_ENCODER.encode("SuperAdmin@123"))
                         .name("System Super Admin")
                         .role("SUPERADMIN")
@@ -86,7 +90,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                         .createdAt(new Timestamp(System.currentTimeMillis()))
                         .build();
                 superAdminDao.saveSuperAdmin(defaultAdmin);
-                logger.info("Default Super Admin created: username=superadmin, email=superadmin@rigelsoft.com");
+                logger.info("Default Super Admin created: username=superadmin, email=superadmin@qunic.com");
             }
         } catch (Exception e) {
             logger.warn("Could not check/initialize default SuperAdmin on startup: {}", e.getMessage());
@@ -280,6 +284,16 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         stats.put("yearlySalesTimeline", yearlySales);
         stats.put("planPopularity", planPopularity);
 
+        if (discountCouponService != null) {
+            try {
+                Map<String, Object> couponStats = discountCouponService.getCouponSummaryStats();
+                stats.put("totalCoupons", couponStats.getOrDefault("totalCoupons", 0L));
+                stats.put("activeCoupons", couponStats.getOrDefault("activeCoupons", 0L));
+                stats.put("totalCouponRedemptions", couponStats.getOrDefault("totalRedemptions", 0L));
+                stats.put("totalDiscountGiven", couponStats.getOrDefault("totalDiscountGiven", 0.0));
+            } catch (Exception ignored) {}
+        }
+
         return stats;
     }
 
@@ -456,6 +470,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
 
         List<UserSubscription> subscriptions = superAdminDao.getAllSubscriptions(search, null, start, end);
         double totalRevenue = 0.0;
+        double totalDiscount = 0.0;
         long successfulCount = 0;
         long failedCount = 0;
         long pendingCount = 0;
@@ -463,6 +478,8 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         List<Map<String, Object>> rows = new ArrayList<>();
         for (UserSubscription sub : subscriptions) {
             totalRevenue += sub.getTotalAmount();
+            double subDiscount = sub.getDiscountAmount() != null ? sub.getDiscountAmount() : 0.0;
+            totalDiscount += subDiscount;
             if (sub.isStatus() || "SUCCESS".equalsIgnoreCase(sub.getPaymentStatus())) {
                 successfulCount++;
             } else if ("FAILED".equalsIgnoreCase(sub.getPaymentStatus())) {
@@ -482,6 +499,9 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             row.put("planCode", sub.getSubscriptionCode());
             row.put("planType", sub.getSubscriptionType());
             row.put("amount", sub.getTotalAmount());
+            row.put("originalAmount", sub.getOriginalAmount() != null ? sub.getOriginalAmount() : sub.getTotalAmount());
+            row.put("discountAmount", subDiscount);
+            row.put("couponCode", sub.getCouponCode());
             row.put("duration", sub.getSubscriptionDuration() > 0 ? sub.getSubscriptionDuration() : sub.getMonth());
             row.put("orderId", sub.getRazorpayOrderId());
             row.put("paymentId", sub.getRazorpayPaymentId());
@@ -496,6 +516,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         Map<String, Object> report = new HashMap<>();
         report.put("totalSubscriptions", subscriptions.size());
         report.put("totalRevenue", totalRevenue);
+        report.put("totalDiscount", Math.round(totalDiscount * 100.0) / 100.0);
         report.put("successfulCount", successfulCount);
         report.put("failedCount", failedCount);
         report.put("pendingCount", pendingCount);
@@ -621,6 +642,9 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             subMap.put("planCode", s.getSubscriptionCode());
             subMap.put("planType", s.getSubscriptionType());
             subMap.put("amount", s.getTotalAmount());
+            subMap.put("originalAmount", s.getOriginalAmount() != null ? s.getOriginalAmount() : s.getTotalAmount());
+            subMap.put("discountAmount", s.getDiscountAmount() != null ? s.getDiscountAmount() : 0.0);
+            subMap.put("couponCode", s.getCouponCode());
             subMap.put("amountPerMonth", s.getAmountPerMonth());
             subMap.put("duration", s.getSubscriptionDuration() > 0 ? s.getSubscriptionDuration() : s.getMonth());
             subMap.put("branchCode", s.getBranchCode());
@@ -715,6 +739,16 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         details.put("branches", branchList);
         details.put("branchesCount", branchList.size());
 
+        if (discountCouponService != null) {
+            try {
+                details.put("assignedCoupons", discountCouponService.getOwnerAssignedCoupons(ownerId));
+            } catch (Exception e) {
+                details.put("assignedCoupons", Collections.emptyList());
+            }
+        } else {
+            details.put("assignedCoupons", Collections.emptyList());
+        }
+
         return details;
     }
 
@@ -722,6 +756,14 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
     @Transactional
     public Map<String, Object> processBranchCashSubscription(int ownerId, String branchCode, String subscriptionCode,
             String cashReceiptNo, String remarks, String adminUsername, HttpServletRequest request) {
+        return processBranchCashSubscription(ownerId, branchCode, subscriptionCode, cashReceiptNo, remarks, null,
+                adminUsername, request);
+    }
+
+    @Override
+    @Transactional
+    public Map<String, Object> processBranchCashSubscription(int ownerId, String branchCode, String subscriptionCode,
+            String cashReceiptNo, String remarks, String couponCode, String adminUsername, HttpServletRequest request) {
 
         User owner = superAdminDao.getOwnerById(ownerId);
         if (owner == null) {
@@ -820,6 +862,22 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                 : ("CASH-PAY-" + shortUuid);
         String cleanRemarks = remarks != null ? remarks.trim() : "";
 
+        double originalAmount = plan.getTotalAmount();
+        double discountAmount = 0.0;
+        double finalAmount = originalAmount;
+        String appliedCouponCode = null;
+
+        if (couponCode != null && !couponCode.trim().isEmpty()) {
+            if (discountCouponService == null) {
+                throw new BadGatewayRequest("Coupon service is unavailable.");
+            }
+            Map<String, Object> calc = discountCouponService.validateAndCalculate(couponCode, ownerId, plan);
+            appliedCouponCode = String.valueOf(calc.get("couponCode"));
+            originalAmount = ((Number) calc.get("originalAmount")).doubleValue();
+            discountAmount = ((Number) calc.get("discountAmount")).doubleValue();
+            finalAmount = ((Number) calc.get("finalAmount")).doubleValue();
+        }
+
         UserSubscription newSub = UserSubscription.builder()
                 .ownerId(ownerId)
                 .branchCode(canonicalBranchCode)
@@ -831,7 +889,10 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                 .amountPerMonth(plan.getAmountPerMonth())
                 .month(planMonths)
                 .gst(plan.getGst())
-                .totalAmount(plan.getTotalAmount())
+                .totalAmount(finalAmount)
+                .originalAmount(originalAmount)
+                .discountAmount(discountAmount)
+                .couponCode(appliedCouponCode)
                 .proof(cleanRemarks.isEmpty() ? ("CASH (" + cleanReceipt + ")") : ("CASH (" + cleanReceipt + ") - " + cleanRemarks))
                 .isMultipleBranch(plan.isMultipleBranch())
                 .perBranchUser(plan.getPerBranchUser())
@@ -868,6 +929,14 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
 
         newSub = superAdminDao.saveUserSubscription(newSub);
 
+        if (appliedCouponCode != null && discountCouponService != null) {
+            try {
+                discountCouponService.recordRedemption(appliedCouponCode, ownerId, canonicalBranchCode, newSub, "CASH", cleanReceipt);
+            } catch (Exception e) {
+                logger.warn("Could not record coupon redemption for cash subscription: {}", e.getMessage());
+            }
+        }
+
         if (subscriptionPlanService != null) {
             try {
                 UserSubscriptionLog log = UserSubscriptionLog.builder()
@@ -881,7 +950,10 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                         .amountPerMonth(plan.getAmountPerMonth())
                         .month(planMonths)
                         .gst(plan.getGst())
-                        .totalAmount(plan.getTotalAmount())
+                        .totalAmount(finalAmount)
+                        .originalAmount(originalAmount)
+                        .discountAmount(discountAmount)
+                        .couponCode(appliedCouponCode)
                         .proof(newSub.getProof())
                         .isMultipleBranch(plan.isMultipleBranch())
                         .perBranchUser(plan.getPerBranchUser())
@@ -921,7 +993,10 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                     .paymentId(cleanReceipt)
                     .transactionId(cleanReceipt)
                     .paymentTimestamp(now)
-                    .amount(plan.getTotalAmount())
+                    .amount(finalAmount)
+                    .originalAmount(originalAmount)
+                    .discountAmount(discountAmount)
+                    .couponCode(appliedCouponCode)
                     .currency("INR")
                     .status("SUCCESS")
                     .gateway("CASH")
@@ -941,7 +1016,9 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                     .entityId(String.valueOf(newSub.getId()))
                     .details("Owner #" + ownerId + " | Branch: " + canonicalBranchCode + " | Plan: "
                             + plan.getSubscriptionName() + " (" + plan.getSubscriptionCode() + ") | Cash: Rs."
-                            + plan.getTotalAmount() + " | Ref: " + cleanReceipt
+                            + finalAmount
+                            + (appliedCouponCode != null ? (" | Coupon: " + appliedCouponCode + " (-Rs." + discountAmount + ")") : "")
+                            + " | Ref: " + cleanReceipt
                             + (cleanRemarks.isEmpty() ? "" : " | Notes: " + cleanRemarks))
                     .ipAddress(request != null ? request.getRemoteAddr() : "UNKNOWN")
                     .createdAt(now)
@@ -958,7 +1035,11 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                         + "<b>Branch:</b> " + targetBranch.getBranchName() + " (" + canonicalBranchCode + ")<br/>"
                         + "<b>Plan:</b> " + plan.getSubscriptionName() + " (" + plan.getSubscriptionCode() + ")<br/>"
                         + "<b>Duration:</b> " + planMonths + " Month(s)<br/>"
-                        + "<b>Cash Paid:</b> Rs. " + String.format("%.2f", plan.getTotalAmount()) + "<br/>"
+                        + (appliedCouponCode != null
+                            ? ("<b>Original Price:</b> Rs. " + String.format("%.2f", originalAmount) + "<br/>"
+                                + "<b>Coupon Applied:</b> " + appliedCouponCode + " (-Rs. " + String.format("%.2f", discountAmount) + ")<br/>")
+                            : "")
+                        + "<b>Cash Paid:</b> Rs. " + String.format("%.2f", finalAmount) + "<br/>"
                         + "<b>Receipt / Payment Ref:</b> " + cleanReceipt + "<br/>"
                         + "<b>Start Date:</b> " + startAt.toLocalDate() + "<br/>"
                         + "<b>Expiry Date:</b> " + endAt.toLocalDate() + "</p>";
@@ -986,7 +1067,10 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         result.put("branchName", targetBranch.getBranchName());
         result.put("planName", plan.getSubscriptionName());
         result.put("planCode", plan.getSubscriptionCode());
-        result.put("amount", plan.getTotalAmount());
+        result.put("amount", finalAmount);
+        result.put("originalAmount", originalAmount);
+        result.put("discountAmount", discountAmount);
+        result.put("couponCode", appliedCouponCode);
         result.put("orderId", cashOrderId);
         result.put("paymentId", cleanReceipt);
         result.put("gateway", "CASH");
@@ -1034,6 +1118,9 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             map.put("planCode", s.getSubscriptionCode());
             map.put("planType", s.getSubscriptionType());
             map.put("amount", s.getTotalAmount());
+            map.put("originalAmount", s.getOriginalAmount() != null ? s.getOriginalAmount() : s.getTotalAmount());
+            map.put("discountAmount", s.getDiscountAmount() != null ? s.getDiscountAmount() : 0.0);
+            map.put("couponCode", s.getCouponCode());
             map.put("duration", s.getSubscriptionDuration() > 0 ? s.getSubscriptionDuration() : s.getMonth());
             map.put("branchCode", s.getBranchCode());
             map.put("startDate", s.getSubscriptionStartAt());

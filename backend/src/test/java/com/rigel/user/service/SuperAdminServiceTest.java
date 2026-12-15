@@ -89,7 +89,7 @@ public class SuperAdminServiceTest {
         SuperAdmin admin = SuperAdmin.builder()
                 .id(1)
                 .username("superadmin")
-                .email("superadmin@rigelsoft.com")
+                .email("superadmin@qunic.com")
                 .name("Super Admin")
                 .password(SuperAdmin.PASSWORD_ENCODER.encode("SuperAdmin@123"))
                 .role("SUPERADMIN")

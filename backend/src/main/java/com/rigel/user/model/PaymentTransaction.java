@@ -64,6 +64,13 @@ public class PaymentTransaction implements Serializable {
 
     private Double amount;
 
+    @Column(length = 50)
+    private String couponCode;
+
+    private Double originalAmount;
+
+    private Double discountAmount;
+
     @Builder.Default
     private String currency = "INR";
 

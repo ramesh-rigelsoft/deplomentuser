@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import SuperAdminLayout from "./SuperAdminLayout";
 import superadminApi from "./superadminApi";
 import { toast } from "react-toastify";
@@ -315,6 +316,22 @@ const SuperAdminDashboard = () => {
                 {stats?.queuedSubscriptions || 0}
               </div>
               <div style={{ fontSize: "0.75rem", color: "#0284c7", marginTop: "0.25rem" }}>Pre-paid future periods</div>
+            </div>
+
+            {/* Active Discount Coupons */}
+            <div style={{ backgroundColor: "#ffffff", padding: "1rem", borderRadius: "10px", border: "1px solid #e2e8f0" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div style={{ fontSize: "0.8rem", color: "#7c3aed", fontWeight: 600 }}>DISCOUNT COUPONS</div>
+                <Link to="/superadmin/coupons" style={{ fontSize: "0.75rem", color: "#2563eb", fontWeight: 600, textDecoration: "none" }}>
+                  Manage &rarr;
+                </Link>
+              </div>
+              <div style={{ fontSize: "1.4rem", fontWeight: 700, color: "#7c3aed", marginTop: "0.2rem" }}>
+                {stats?.activeCoupons || 0} <span style={{ fontSize: "0.85rem", fontWeight: 500, color: "#64748b" }}>/ {stats?.totalCoupons || 0}</span>
+              </div>
+              <div style={{ fontSize: "0.75rem", color: "#64748b", marginTop: "0.25rem" }}>
+                {stats?.totalCouponRedemptions || 0} redeemed &bull; {formatCurrency(stats?.totalDiscountGiven || 0)} saved
+              </div>
             </div>
           </div>
 

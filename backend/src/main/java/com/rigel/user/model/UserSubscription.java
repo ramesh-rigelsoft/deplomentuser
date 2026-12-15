@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Set;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.rigel.user.util.PagePermission;
 
 @Builder
@@ -18,6 +19,7 @@ import com.rigel.user.util.PagePermission;
 @AllArgsConstructor
 @Getter
 @Setter
+@JsonIgnoreProperties(ignoreUnknown = true)
 @Entity
 @Table(name = "user_subscription")
 public class UserSubscription implements Serializable {
@@ -98,4 +100,9 @@ public class UserSubscription implements Serializable {
     private LocalDateTime subscriptionEndAt;
     private boolean isQueued;
     private String queueStatus;
+
+    @Column(length = 50)
+    private String couponCode;
+    private Double originalAmount;
+    private Double discountAmount;
 }

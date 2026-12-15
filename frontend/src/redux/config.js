@@ -36,6 +36,8 @@ export const ENDPOINT = {
    SUBSCRIPTION_LIST: `${BASE_URL}/access/subscriptionList`,
    USER_SUBSCRIPTION_LIST: `${BASE_URL}/access/userSubscriptionList`,
    SAVE_USER_SUBSCRIPTION: `${BASE_URL}/user/userSubscription`,
+   AVAILABLE_COUPONS: `${BASE_URL}/user/coupons/available`,
+   VALIDATE_COUPON: `${BASE_URL}/user/coupons/validate`,
 
    BRANCH_ADD: `${BASE_URL}/branch/save`,
    BRANCH_LIST: `${BASE_URL}/branch/search`,

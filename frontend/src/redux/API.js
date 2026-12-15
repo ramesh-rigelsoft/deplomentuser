@@ -52,6 +52,12 @@ const API = {
   paySubscription(dispatch, requestData) {
     return callAPI(dispatch, ENDPOINT.SAVE_USER_SUBSCRIPTION, requestData);
   },
+  fetchAvailableCoupons(dispatch, requestData) {
+    return callAPI(dispatch, ENDPOINT.AVAILABLE_COUPONS, requestData);
+  },
+  validateCoupon(dispatch, requestData) {
+    return callAPI(dispatch, ENDPOINT.VALIDATE_COUPON, requestData);
+  },
   saveOfficeBranch(dispatch, requestData) {
     return multipartAPI(dispatch, ENDPOINT.BRANCH_ADD, requestData);
   },

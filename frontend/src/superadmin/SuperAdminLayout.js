@@ -58,6 +58,11 @@ const SuperAdminLayout = ({ children }) => {
       icon: "fa-tags",
     },
     {
+      path: "/superadmin/coupons",
+      label: "Discount Coupons",
+      icon: "fa-ticket",
+    },
+    {
       path: "/superadmin/reports",
       label: "Sales & Analytics",
       icon: "fa-chart-line",
@@ -139,7 +144,7 @@ const SuperAdminLayout = ({ children }) => {
             </span>
             {!isMobile && (
               <span style={{ fontWeight: 600, fontSize: "1.05rem", color: "#f8fafc", whiteSpace: "nowrap" }}>
-                RigelSoft Portal
+                Qunic Portal
               </span>
             )}
           </div>
@@ -335,7 +340,7 @@ const SuperAdminLayout = ({ children }) => {
                 textAlign: "center",
               }}
             >
-              RigelSoft Cloud Super Admin v2.0
+              Qunic Cloud Super Admin v2.0
             </div>
           )}
         </aside>

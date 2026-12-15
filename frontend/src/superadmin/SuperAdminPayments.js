@@ -141,7 +141,7 @@ const SuperAdminPayments = () => {
                 <th style={{ padding: "0.75rem 1rem" }}>Plan</th>
                 <th style={{ padding: "0.75rem 1rem" }}>Razorpay Order ID</th>
                 <th style={{ padding: "0.75rem 1rem" }}>Payment ID</th>
-                <th style={{ padding: "0.75rem 1rem" }}>Amount</th>
+                <th style={{ padding: "0.75rem 1rem" }}>Amount & Coupon</th>
                 <th style={{ padding: "0.75rem 1rem" }}>Gateway</th>
                 <th style={{ padding: "0.75rem 1rem" }}>Status</th>
                 <th style={{ padding: "0.75rem 1rem" }}>Timestamp</th>
@@ -176,7 +176,17 @@ const SuperAdminPayments = () => {
                       {p.paymentId || "-"}
                     </td>
                     <td style={{ padding: "0.75rem 1rem", fontWeight: 700, color: "#0f172a" }}>
-                      ₹{p.amount || 0}
+                      <div>₹{p.amount || 0}</div>
+                      {p.couponCode && (
+                        <div style={{ fontSize: "0.72rem", marginTop: "2px", fontWeight: 600 }}>
+                          <span style={{ backgroundColor: "#eff6ff", color: "#1d4ed8", padding: "1px 5px", borderRadius: "4px" }}>
+                            {p.couponCode}
+                          </span>
+                          {p.discountAmount > 0 && (
+                            <span style={{ color: "#059669", marginLeft: "4px" }}>(-₹{p.discountAmount})</span>
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td style={{ padding: "0.75rem 1rem" }}>
                       <span style={{ backgroundColor: "#eff6ff", color: "#1d4ed8", padding: "2px 6px", borderRadius: "4px", fontSize: "0.75rem" }}>

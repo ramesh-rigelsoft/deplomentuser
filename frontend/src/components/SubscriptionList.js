@@ -39,6 +39,13 @@ const SubscriptionPlanList = () => {
   const [subscriptionFilter, setSubscriptionFilter] = useState("ALL");
   const [showOnlyActivePlans, setShowOnlyActivePlans] = useState(true);
 
+  // Discount Coupon states
+  const [availableCoupons, setAvailableCoupons] = useState([]);
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponError, setCouponError] = useState("");
+
   // Date and Remaining Days helpers
   const getSubscriptionExpiryDate = (sub) => {
     if (!sub) return null;
@@ -192,6 +199,68 @@ const SubscriptionPlanList = () => {
   // SUBSCRIBE BUTTON
   // =========================================
 
+  const fetchAvailableCouponsForPlan = (planCode) => {
+    if (!ownerId || !planCode) return;
+    API.fetchAvailableCoupons(dispatch, {
+      userId: ownerId,
+      subscriptionCode: planCode,
+    })
+      .then((res) => {
+        const list = res?.payload?.data?.coupons || [];
+        setAvailableCoupons(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {
+        setAvailableCoupons([]);
+      });
+  };
+
+  const handleApplyCoupon = (codeOverride) => {
+    const code = (typeof codeOverride === "string" ? codeOverride : couponInput).trim().toUpperCase();
+    if (!code) {
+      setCouponError("Please enter a coupon code.");
+      return;
+    }
+    if (!subscriptionCode) {
+      setCouponError("Please select a subscription plan first.");
+      return;
+    }
+    setCouponInput(code);
+    setCouponLoading(true);
+    setCouponError("");
+    API.validateCoupon(dispatch, {
+      userId: ownerId,
+      subscriptionCode,
+      couponCode: code,
+    })
+      .then((res) => {
+        const calc = res?.payload?.data;
+        if (calc?.valid) {
+          setAppliedCoupon(calc);
+          success(res?.payload?.message || `Coupon ${calc.couponCode} applied!`);
+        } else {
+          setAppliedCoupon(null);
+          const msg = res?.payload?.message || "Invalid coupon code.";
+          setCouponError(msg);
+          fail(msg);
+        }
+      })
+      .catch((err) => {
+        setAppliedCoupon(null);
+        const msg = err?.response?.data?.message || err?.message || "Invalid or inapplicable coupon code.";
+        setCouponError(msg);
+        fail(msg);
+      })
+      .finally(() => {
+        setCouponLoading(false);
+      });
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponInput("");
+    setCouponError("");
+  };
+
   const handleSubscribe = (plan) => {
     setViewSubscription(null);
 
@@ -202,6 +271,11 @@ const SubscriptionPlanList = () => {
     );
 
     setBranchCode("");
+    setAppliedCoupon(null);
+    setCouponInput("");
+    setCouponError("");
+    setAvailableCoupons([]);
+    fetchAvailableCouponsForPlan(plan.subscriptionCode || "");
 
     setTimeout(() => {
       document
@@ -224,6 +298,10 @@ const SubscriptionPlanList = () => {
     setSubscriptionCode("");
 
     setBranchCode("");
+    setAppliedCoupon(null);
+    setCouponInput("");
+    setCouponError("");
+    setAvailableCoupons([]);
   };
 
   // =========================================
@@ -260,143 +338,152 @@ const SubscriptionPlanList = () => {
   // PAY
   // =========================================
 
-const loadRazorpayScript = () => {
-  return new Promise((resolve) => {
-    if (window.Razorpay) {
-      resolve(true);
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
-};
-
-const handlePay = () => {
-  if (!selectedPlan) {
-    fail("Please select a subscription plan.");
-    return;
-  }
-
-  if (!subscriptionCode) {
-    fail("Subscription code is required.");
-    return;
-  }
-
-  if (!branchCode) {
-    fail("Please select a branch.");
-    return;
-  }
-
-  const paymentData = {
-    userId: ownerId,
-    branchCode: branchCode,
-    subscriptionCode: subscriptionCode,
-    isQueued: isQueueSelected,
-  };
-
-  API.paySubscription(dispatch, paymentData)
-    .then(async (res) => {
-      const orderData = res?.payload?.data;
-
-      // Handle Razorpay Payment flow
-      if (orderData?.paymentRequired || orderData?.orderId) {
-        const isLoaded = await loadRazorpayScript();
-        if (!isLoaded && !orderData.mockMode) {
-          fail("Unable to load Razorpay payment gateway. Please check your internet connection.");
-          return;
-        }
-
-        if (orderData.mockMode || !window.Razorpay) {
-          const proceed = window.confirm(
-            `Razorpay Test/Mock Mode: Complete payment of ₹${orderData.amount} for ${orderData.subscriptionName}?`
-          );
-          if (proceed) {
-            completeVerification({
-              ...paymentData,
-              razorpayOrderId: orderData.orderId,
-              razorpayPaymentId: "pay_mock_" + Date.now(),
-              razorpaySignature: "mock_signature",
-            });
-          }
-          return;
-        }
-
-        const options = {
-          key: orderData.keyId,
-          amount: orderData.amountInPaise,
-          currency: orderData.currency || "INR",
-          name: "RigelSoft Technologies",
-          description: orderData.subscriptionName || "Subscription Plan",
-          order_id: orderData.orderId,
-          handler: function (response) {
-            completeVerification({
-              ...paymentData,
-              razorpayOrderId: response.razorpay_order_id || orderData.orderId,
-              razorpayPaymentId: response.razorpay_payment_id,
-              razorpaySignature: response.razorpay_signature,
-            });
-          },
-          prefill: {
-            name: Cookies.get("userName") || "Business Owner",
-            email: Cookies.get("userEmail") || "",
-            contact: Cookies.get("userMobile") || "",
-          },
-          theme: {
-            color: "#2563eb",
-          },
-        };
-
-        const rzp = new window.Razorpay(options);
-        rzp.on("payment.failed", function (resp) {
-          fail("Payment failed: " + (resp.error?.description || "Transaction declined"));
-        });
-        rzp.open();
+  const loadRazorpayScript = () => {
+    return new Promise((resolve) => {
+      if (window.Razorpay) {
+        resolve(true);
         return;
       }
-
-      if (
-        res?.payload?.code === "201" ||
-        res?.payload?.status === "CREATED"
-      ) {
-        success(res?.payload?.message || "Subscription activated successfully!");
-        setSelectedPlan(null);
-        setSubscriptionCode("");
-        setBranchCode("");
-        setIsQueueSelected(false);
-        fetchMySubscriptions();
-      } else {
-        fail(res?.payload?.message || "Subscription request failed.");
-      }
-    })
-    .catch((err) => {
-      fail(err?.response?.data?.message || err?.message || "Error initiating subscription payment.");
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
     });
-};
+  };
 
-const completeVerification = (verifyData) => {
-  API.paySubscription(dispatch, verifyData)
-    .then((res) => {
-      if (
-        res?.payload?.code === "201" ||
-        res?.payload?.status === "CREATED"
-      ) {
-        success(res?.payload?.message || "Payment verified & subscription activated!");
-        setSelectedPlan(null);
-        setSubscriptionCode("");
-        setBranchCode("");
-        setIsQueueSelected(false);
-        fetchMySubscriptions();
-      } else {
-        fail(res?.payload?.message || "Payment verification failed.");
-      }
-    })
-    .catch((err) => {
-      fail(err?.response?.data?.message || "Payment verification failed.");
-    });
-};
+  const handlePay = () => {
+    if (!selectedPlan) {
+      fail("Please select a subscription plan.");
+      return;
+    }
+
+    if (!subscriptionCode) {
+      fail("Subscription code is required.");
+      return;
+    }
+
+    if (!branchCode) {
+      fail("Please select a branch.");
+      return;
+    }
+
+    const paymentData = {
+      userId: ownerId,
+      branchCode: branchCode,
+      subscriptionCode: subscriptionCode,
+      isQueued: isQueueSelected,
+      ...(appliedCoupon?.couponCode ? { couponCode: appliedCoupon.couponCode } : {}),
+    };
+
+    API.paySubscription(dispatch, paymentData)
+      .then(async (res) => {
+        const orderData = res?.payload?.data;
+
+        // Handle Razorpay Payment flow
+        if (orderData?.paymentRequired || orderData?.orderId) {
+          const isLoaded = await loadRazorpayScript();
+          if (!isLoaded && !orderData.mockMode) {
+            fail("Unable to load Razorpay payment gateway. Please check your internet connection.");
+            return;
+          }
+
+          if (orderData.mockMode || !window.Razorpay) {
+            const proceed = window.confirm(
+              `Razorpay Test/Mock Mode: Complete payment of ₹${orderData.amount} for ${orderData.subscriptionName}?`
+            );
+            if (proceed) {
+              completeVerification({
+                ...paymentData,
+                razorpayOrderId: orderData.orderId,
+                razorpayPaymentId: "pay_mock_" + Date.now(),
+                razorpaySignature: "mock_signature",
+              });
+            }
+            return;
+          }
+
+          const options = {
+            key: orderData.keyId,
+            amount: orderData.amountInPaise,
+            currency: orderData.currency || "INR",
+            name: "Qunic",
+            description: orderData.subscriptionName || "Subscription Plan",
+            order_id: orderData.orderId,
+            handler: function (response) {
+              completeVerification({
+                ...paymentData,
+                razorpayOrderId: response.razorpay_order_id || orderData.orderId,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature,
+              });
+            },
+            prefill: {
+              name: Cookies.get("userName") || "Business Owner",
+              email: Cookies.get("userEmail") || "",
+              contact: Cookies.get("userMobile") || "",
+            },
+            theme: {
+              color: "#2563eb",
+            },
+          };
+
+          const rzp = new window.Razorpay(options);
+          rzp.on("payment.failed", function (resp) {
+            fail("Payment failed: " + (resp.error?.description || "Transaction declined"));
+          });
+          rzp.open();
+          return;
+        }
+
+        if (
+          res?.payload?.code === "201" ||
+          res?.payload?.status === "CREATED"
+        ) {
+          success(res?.payload?.message || "Subscription activated successfully!");
+          setSelectedPlan(null);
+          setSubscriptionCode("");
+          setBranchCode("");
+          setIsQueueSelected(false);
+          setAppliedCoupon(null);
+          setCouponInput("");
+          setCouponError("");
+          setAvailableCoupons([]);
+          fetchMySubscriptions();
+        } else {
+          fail(res?.payload?.message || "Subscription request failed.");
+        }
+      })
+      .catch((err) => {
+        fail(err?.response?.data?.message || err?.message || "Error initiating subscription payment.");
+      });
+  };
+
+  const completeVerification = (verifyData) => {
+    API.paySubscription(dispatch, verifyData)
+      .then((res) => {
+        if (
+          res?.payload?.code === "201" ||
+          res?.payload?.status === "CREATED"
+        ) {
+          success(res?.payload?.message || "Payment verified & subscription activated!");
+          setSelectedPlan(null);
+          setSubscriptionCode("");
+          setBranchCode("");
+          setIsQueueSelected(false);
+          setAppliedCoupon(null);
+          setCouponInput("");
+          setCouponError("");
+          setAvailableCoupons([]);
+          fetchMySubscriptions();
+        } else {
+          fail(res?.payload?.message || "Payment verification failed.");
+        }
+      })
+      .catch((err) => {
+        fail(err?.response?.data?.message || "Payment verification failed.");
+      });
+  };
 
   // =========================================
   // DATE FORMAT
@@ -482,8 +569,8 @@ const completeVerification = (verifyData) => {
                     🌟 Active Plan: {activeSub.subscriptionName} ({activeSub.subscriptionType || "Active"})
                   </h6>
                   <div className="small text-muted">
-                    Branch: <strong>{activeSub.branchCode || "Primary"}</strong> | 
-                    Valid From: <strong>{formatDate(activeSub.subscriptionStartAt)}</strong> | 
+                    Branch: <strong>{activeSub.branchCode || "Primary"}</strong> |
+                    Valid From: <strong>{formatDate(activeSub.subscriptionStartAt)}</strong> |
                     Expiry: <strong>{formatDate(getSubscriptionExpiryDate(activeSub))}</strong>
                   </div>
                 </div>
@@ -638,11 +725,11 @@ const completeVerification = (verifyData) => {
               </label>
               <input
                 type="text"
-                className="form-control"
-                value={`₹${
-                  selectedPlan.totalAmount ||
-                  0
-                }`}
+                className="form-control fw-bold text-success"
+                value={`₹${appliedCoupon
+                  ? appliedCoupon.finalAmount
+                  : (selectedPlan.totalAmount || 0)
+                  }`}
                 readOnly
               />
             </div>
@@ -654,8 +741,118 @@ const completeVerification = (verifyData) => {
                 className="btn btn-success w-100 py-2 fw-bold"
                 onClick={handlePay}
               >
-                Pay
+                {appliedCoupon && Number(appliedCoupon.finalAmount) <= 0
+                  ? "Activate"
+                  : "Pay"}
               </button>
+            </div>
+
+            {/* DISCOUNT COUPON SECTION */}
+            <div className="col-12 mt-3">
+              <div className="p-3 rounded border bg-light">
+                <div className="row g-2 align-items-center">
+                  <div className="col-12 col-md-5">
+                    <label className="form-label small fw-bold mb-1">
+                      <i className="fa fa-ticket text-primary me-1"></i>
+                      Have a Discount Coupon?
+                    </label>
+                    <div className="input-group input-group-sm">
+                      <input
+                        type="text"
+                        className="form-control text-uppercase"
+                        placeholder="Enter coupon code"
+                        value={couponInput}
+                        onChange={(e) => {
+                          setCouponInput(e.target.value.toUpperCase());
+                          if (couponError) setCouponError("");
+                        }}
+                        disabled={Boolean(appliedCoupon)}
+                      />
+                      {appliedCoupon ? (
+                        <button
+                          type="button"
+                          className="btn btn-outline-danger"
+                          onClick={handleRemoveCoupon}
+                        >
+                          Remove
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          disabled={couponLoading || !couponInput.trim()}
+                          onClick={() => handleApplyCoupon()}
+                        >
+                          {couponLoading ? "Applying..." : "Apply"}
+                        </button>
+                      )}
+                    </div>
+                    {couponError && (
+                      <div className="text-danger small mt-1">{couponError}</div>
+                    )}
+                    {appliedCoupon && (
+                      <div className="text-success small mt-1 fw-semibold">
+                        ✓ {appliedCoupon.message}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="col-12 col-md-7">
+                    <div className="d-flex flex-wrap gap-3 justify-content-md-end align-items-center">
+                      <div>
+                        <small className="text-muted d-block">Plan Total</small>
+                        <span className={appliedCoupon ? "text-decoration-line-through text-muted" : "fw-bold"}>
+                          ₹{selectedPlan.totalAmount || 0}
+                        </span>
+                      </div>
+                      {appliedCoupon && (
+                        <div>
+                          <small className="text-success d-block">Coupon Discount ({appliedCoupon.couponCode})</small>
+                          <span className="fw-bold text-success">-₹{appliedCoupon.discountAmount || 0}</span>
+                        </div>
+                      )}
+                      <div>
+                        <small className="text-muted d-block">Final Payable</small>
+                        <span className="fw-bold fs-5 text-primary">
+                          ₹{appliedCoupon ? appliedCoupon.finalAmount : (selectedPlan.totalAmount || 0)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {availableCoupons.length > 0 && (
+                  <div className="mt-2 pt-2 border-top">
+                    <small className="text-muted fw-semibold d-block mb-1">
+                      Available Coupons for You:
+                    </small>
+                    <div className="d-flex flex-wrap gap-2">
+                      {availableCoupons.map((c) => {
+                        const isApplied = appliedCoupon?.couponCode === c.couponCode;
+                        return (
+                          <button
+                            key={c.couponId || c.couponCode}
+                            type="button"
+                            onClick={() => handleApplyCoupon(c.couponCode)}
+                            disabled={couponLoading || isApplied}
+                            className={`btn btn-sm ${isApplied ? "btn-success" : "btn-outline-primary"}`}
+                            style={{ fontSize: "0.78rem" }}
+                          >
+                            <strong>{c.couponCode}</strong>{" "}
+                            ({c.discountType === "PERCENTAGE" ? `${c.discountValue}% OFF` : `₹${c.discountValue} OFF`})
+                            {c.estimatedDiscount !== undefined && (
+                              <span className="ms-1">— Save ₹{c.estimatedDiscount}</span>
+                            )}
+                            {c.isAssigned && (
+                              <span className="badge bg-warning text-dark ms-1">Assigned</span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* AUTOMATED RENEWAL NOTE */}
@@ -791,10 +988,9 @@ const completeVerification = (verifyData) => {
 
               <input
                 className="form-control"
-                value={`₹${
-                  viewSubscription.amountPerMonth ||
+                value={`₹${viewSubscription.amountPerMonth ||
                   0
-                }`}
+                  }`}
                 readOnly
               />
 
@@ -810,10 +1006,9 @@ const completeVerification = (verifyData) => {
 
               <input
                 className="form-control"
-                value={`${
-                  viewSubscription.gst ||
+                value={`${viewSubscription.gst ||
                   0
-                }%`}
+                  }%`}
                 readOnly
               />
 
@@ -829,10 +1024,9 @@ const completeVerification = (verifyData) => {
 
               <input
                 className="form-control"
-                value={`₹${
-                  viewSubscription.totalAmount ||
+                value={`₹${viewSubscription.totalAmount ||
                   0
-                }`}
+                  }${viewSubscription.couponCode ? ` (Coupon: ${viewSubscription.couponCode}, Saved ₹${viewSubscription.discountAmount || 0})` : ""}`}
                 readOnly
               />
 
@@ -848,11 +1042,10 @@ const completeVerification = (verifyData) => {
 
               <input
                 className="form-control"
-                value={`${
-                  viewSubscription.subscriptionDuration ||
+                value={`${viewSubscription.subscriptionDuration ||
                   viewSubscription.month ||
                   0
-                } Month`}
+                  } Month`}
                 readOnly
               />
 
@@ -887,7 +1080,7 @@ const completeVerification = (verifyData) => {
               <div className="mt-2">
 
                 {viewSubscription.status &&
-                viewSubscription.active ? (
+                  viewSubscription.active ? (
                   <span className="badge bg-success fs-6">
                     Active
                   </span>
@@ -1152,143 +1345,150 @@ const completeVerification = (verifyData) => {
                 mySubscriptions
                   .filter((sub) => !isSubscriptionExpired(sub))
                   .map(
-                  (subscription, index) => {
-                    const expiryDate = getSubscriptionExpiryDate(subscription);
-                    const daysLeft = getDaysLeft(subscription);
-                    const isQueued = subscription.isQueued || subscription.queueStatus === "QUEUED";
-                    const hasAnyQueued = mySubscriptions.some((s) => s.status !== false && (s.isQueued || s.queueStatus === "QUEUED"));
-                    const isExpiringSoon = !isQueued && !hasAnyQueued && daysLeft !== null && daysLeft <= 30;
+                    (subscription, index) => {
+                      const expiryDate = getSubscriptionExpiryDate(subscription);
+                      const daysLeft = getDaysLeft(subscription);
+                      const isQueued = subscription.isQueued || subscription.queueStatus === "QUEUED";
+                      const hasAnyQueued = mySubscriptions.some((s) => s.status !== false && (s.isQueued || s.queueStatus === "QUEUED"));
+                      const isExpiringSoon = !isQueued && !hasAnyQueued && daysLeft !== null && daysLeft <= 30;
 
-                    return (
-                    <tr
-                      key={
-                        subscription.id ||
-                        index
-                      }
-                    >
-
-                      <td>
-                        {index + 1}
-                      </td>
-
-                      <td>
-                        <strong>
-                          {
-                            subscription.subscriptionName
+                      return (
+                        <tr
+                          key={
+                            subscription.id ||
+                            index
                           }
-                        </strong>
-                      </td>
+                        >
 
-                      <td>
-                        {
-                          subscription.subscriptionCode
-                        }
-                      </td>
+                          <td>
+                            {index + 1}
+                          </td>
 
-                      <td>
-                        {
-                          subscription.subscriptionType
-                        }
-                      </td>
+                          <td>
+                            <strong>
+                              {
+                                subscription.subscriptionName
+                              }
+                            </strong>
+                          </td>
 
-                      <td>
-                        {
-                          subscription.branchCode ||
-                          "-"
-                        }
-                      </td>
-
-                      <td>
-                        ₹
-                        {
-                          subscription.totalAmount ||
-                          0
-                        }
-                      </td>
-
-                      <td>
-                        {
-                          subscription.subscriptionDuration ||
-                          subscription.month ||
-                          0
-                        }{" "}
-                        Month
-                      </td>
-
-                      <td>
-                        {formatDate(
-                          subscription.subscriptionStartAt
-                        )}
-                      </td>
-
-                      <td>
-                        {formatDate(expiryDate)}
-                      </td>
-
-                      {/* DAYS LEFT */}
-                      <td>
-                        {isQueued ? (
-                          <span className="badge bg-info text-white">
-                            Queued Plan
-                          </span>
-                        ) : isExpiringSoon ? (
-                          <span className="badge bg-warning text-dark fw-bold">
-                            ⚠ {daysLeft} Days Left
-                          </span>
-                        ) : (
-                          <span className="badge bg-success">
-                            {daysLeft !== null ? `${daysLeft} Days Left` : "Active"}
-                          </span>
-                        )}
-                      </td>
-
-                      {/* STATUS */}
-                      <td>
-                        {isQueued ? (
-                          <span className="badge bg-info text-white">
-                            Queued
-                          </span>
-                        ) : (
-                          <span className="badge bg-success">
-                            Active
-                          </span>
-                        )}
-                      </td>
-
-                      {/* ACTION */}
-                      <td>
-                        <div className="d-flex gap-1 flex-wrap">
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-info text-white"
-                            onClick={() =>
-                              handleViewSubscription(
-                                subscription
-                              )
+                          <td>
+                            {
+                              subscription.subscriptionCode
                             }
-                          >
-                            View
-                          </button>
+                          </td>
 
-                          {isExpiringSoon && (
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-warning text-dark fw-bold"
-                              onClick={() => {
-                                const matchingPlan = plans.find((p) => p.subscriptionCode === subscription.subscriptionCode && p.status !== false) || plans.find((p) => p.status !== false);
-                                if (matchingPlan) handleSubscribe(matchingPlan);
-                              }}
-                            >
-                              Renew Now
-                            </button>
-                          )}
-                        </div>
-                      </td>
+                          <td>
+                            {
+                              subscription.subscriptionType
+                            }
+                          </td>
 
-                    </tr>
-                    );
-                  }
-                )
+                          <td>
+                            {
+                              subscription.branchCode ||
+                              "-"
+                            }
+                          </td>
+
+                          <td>
+                            <div>
+                              ₹
+                              {
+                                subscription.totalAmount ||
+                                0
+                              }
+                            </div>
+                            {subscription.couponCode && (
+                              <small className="text-success fw-semibold d-block">
+                                {subscription.couponCode} (-₹{subscription.discountAmount || 0})
+                              </small>
+                            )}
+                          </td>
+
+                          <td>
+                            {
+                              subscription.subscriptionDuration ||
+                              subscription.month ||
+                              0
+                            }{" "}
+                            Month
+                          </td>
+
+                          <td>
+                            {formatDate(
+                              subscription.subscriptionStartAt
+                            )}
+                          </td>
+
+                          <td>
+                            {formatDate(expiryDate)}
+                          </td>
+
+                          {/* DAYS LEFT */}
+                          <td>
+                            {isQueued ? (
+                              <span className="badge bg-info text-white">
+                                Queued Plan
+                              </span>
+                            ) : isExpiringSoon ? (
+                              <span className="badge bg-warning text-dark fw-bold">
+                                ⚠ {daysLeft} Days Left
+                              </span>
+                            ) : (
+                              <span className="badge bg-success">
+                                {daysLeft !== null ? `${daysLeft} Days Left` : "Active"}
+                              </span>
+                            )}
+                          </td>
+
+                          {/* STATUS */}
+                          <td>
+                            {isQueued ? (
+                              <span className="badge bg-info text-white">
+                                Queued
+                              </span>
+                            ) : (
+                              <span className="badge bg-success">
+                                Active
+                              </span>
+                            )}
+                          </td>
+
+                          {/* ACTION */}
+                          <td>
+                            <div className="d-flex gap-1 flex-wrap">
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-info text-white"
+                                onClick={() =>
+                                  handleViewSubscription(
+                                    subscription
+                                  )
+                                }
+                              >
+                                View
+                              </button>
+
+                              {isExpiringSoon && (
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-warning text-dark fw-bold"
+                                  onClick={() => {
+                                    const matchingPlan = plans.find((p) => p.subscriptionCode === subscription.subscriptionCode && p.status !== false) || plans.find((p) => p.status !== false);
+                                    if (matchingPlan) handleSubscribe(matchingPlan);
+                                  }}
+                                >
+                                  Renew Now
+                                </button>
+                              )}
+                            </div>
+                          </td>
+
+                        </tr>
+                      );
+                    }
+                  )
 
               )}
 

@@ -60,4 +60,5 @@ public class SearchCriteria {
 	private String razorpayPaymentId;
 	private String razorpaySignature;
 	private Boolean isQueued;
+	private String couponCode;
 }

@@ -138,7 +138,7 @@ const SuperAdminSubscriptions = () => {
                 <th style={{ padding: "0.75rem 1rem" }}>Owner</th>
                 <th style={{ padding: "0.75rem 1rem" }}>Plan Name</th>
                 <th style={{ padding: "0.75rem 1rem" }}>Duration</th>
-                <th style={{ padding: "0.75rem 1rem" }}>Amount</th>
+                <th style={{ padding: "0.75rem 1rem" }}>Amount & Coupon</th>
                 <th style={{ padding: "0.75rem 1rem" }}>Start Date</th>
                 <th style={{ padding: "0.75rem 1rem" }}>Expiry Date</th>
                 <th style={{ padding: "0.75rem 1rem" }}>Status</th>
@@ -177,7 +177,19 @@ const SuperAdminSubscriptions = () => {
                       {s.duration} {s.duration === 1 ? "Month" : "Months"}
                     </td>
                     <td style={{ padding: "0.75rem 1rem", fontWeight: 700, color: "#0f172a" }}>
-                      ₹{s.amount || 0}
+                      <div>₹{s.amount || 0}</div>
+                      {s.couponCode && (
+                        <div style={{ fontSize: "0.72rem", marginTop: "2px", fontWeight: 600 }}>
+                          <span style={{ backgroundColor: "#eff6ff", color: "#1d4ed8", padding: "1px 5px", borderRadius: "4px" }}>
+                            {s.couponCode}
+                          </span>
+                          {s.discountAmount > 0 && (
+                            <span style={{ color: "#059669", marginLeft: "4px" }}>
+                              (-₹{s.discountAmount}{s.originalAmount ? ` of ₹${s.originalAmount}` : ""})
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td style={{ padding: "0.75rem 1rem", color: "#475569" }}>{formatDate(s.startDate)}</td>
                     <td style={{ padding: "0.75rem 1rem", color: "#475569" }}>{formatDate(s.expiryDate)}</td>

@@ -75,4 +75,8 @@ public class UserSubscriptionDto{
     private boolean isEmployeeAllow;
     
     private int SUKCount;
+
+    private String couponCode;
+    private Double originalAmount;
+    private Double discountAmount;
 }
