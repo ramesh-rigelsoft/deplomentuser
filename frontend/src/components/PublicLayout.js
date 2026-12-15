@@ -43,7 +43,7 @@ export default function PublicLayout({ children }) {
           <div className="d-flex align-items-center gap-3">
             <span className="qn-seo-pill">
               <span className="qn-seo-dot" />
-              QUNIC MOBILE SHOP OS
+              QUNICAPP MOBILE SHOP OS
             </span>
             <span className="d-none d-lg-inline text-secondary">
               IMEI Inventory • GST Billing • Repair Job Cards • POS
@@ -226,7 +226,7 @@ export default function PublicLayout({ children }) {
               <h4>Company</h4>
               <ul className="qn-seo-footer-list">
                 <li><Link to="/">Home</Link></li>
-                <li><Link to="/about">About Qunic</Link></li>
+                <li><Link to="/about">About QunicApp</Link></li>
                 <li><Link to="/contact">Contact Support</Link></li>
                 <li><Link to="/login">Workspace Login</Link></li>
                 <li>

@@ -108,7 +108,7 @@ export default function AboutPage() {
                     </div>
                     <h3>Software + Tested Hardware</h3>
                     <p>
-                      Unlike pure SaaS tools, Qunic supplies pre-configured thermal receipt printers,
+                      Unlike pure SaaS tools, QunicApp supplies pre-configured thermal receipt printers,
                       barcode printers, and scanners ready for instant counter setup.
                     </p>
                   </div>
@@ -132,7 +132,7 @@ export default function AboutPage() {
           <section className="qn-seo-section alt">
             <div className="container">
               <div className="qn-seo-section-head">
-                <h2>Explore Core Qunic Solutions</h2>
+                <h2>Explore Core QunicApp Solutions</h2>
                 <p>Deep-dive into every specialized workflow included inside QunicApp.</p>
               </div>
               <div className="row g-3">

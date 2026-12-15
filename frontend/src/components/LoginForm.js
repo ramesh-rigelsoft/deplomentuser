@@ -25,7 +25,7 @@ const HomePage = () => {
       const trimmedUser = username.trim();
       const lowerUser = trimmedUser.toLowerCase();
 
-      if (lowerUser === "superadmin" || lowerUser === "superadmin@qunic.com" || lowerUser === "superadmin@rigelsoft.com") {
+      if (lowerUser === "superadmin" || lowerUser === "superadmin@qunicapp.com" || lowerUser === "superadmin@qunic.com" || lowerUser === "superadmin@rigelsoft.com") {
         fail("Super Admin account cannot login from this page.");
         return;
       }

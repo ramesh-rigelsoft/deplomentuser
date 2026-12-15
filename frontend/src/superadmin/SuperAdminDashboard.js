@@ -8,10 +8,66 @@ const SuperAdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState(null);
   const [chartView, setChartView] = useState("monthly"); // daily, monthly, yearly
+  const [gstin, setGstin] = useState("03EQIPD8256B1Z5");
+  const [gstinDraft, setGstinDraft] = useState("03EQIPD8256B1Z5");
+  const [editingGstin, setEditingGstin] = useState(false);
+  const [savingGstin, setSavingGstin] = useState(false);
 
   useEffect(() => {
     fetchStats();
+    fetchProfile();
   }, []);
+
+  const syncStoredGstin = (nextGstin) => {
+    try {
+      const str = localStorage.getItem("superadmin_user");
+      const parsed = str ? JSON.parse(str) : {};
+      localStorage.setItem("superadmin_user", JSON.stringify({ ...parsed, gstin: nextGstin }));
+      window.dispatchEvent(new Event("superadmin-user-updated"));
+    } catch (e) {}
+  };
+
+  const fetchProfile = async () => {
+    try {
+      const res = await superadminApi.get("/auth/profile");
+      const liveGstin = res?.data?.data?.gstin || "03EQIPD8256B1Z5";
+      setGstin(liveGstin);
+      setGstinDraft(liveGstin);
+      syncStoredGstin(liveGstin);
+    } catch (err) {
+      try {
+        const str = localStorage.getItem("superadmin_user");
+        const parsed = str ? JSON.parse(str) : null;
+        if (parsed?.gstin) {
+          setGstin(parsed.gstin);
+          setGstinDraft(parsed.gstin);
+        }
+      } catch (e) {}
+    }
+  };
+
+  const handleSaveGstin = async (e) => {
+    e.preventDefault();
+    const normalized = gstinDraft.trim().toUpperCase();
+    if (!/^[A-Z0-9]{3,30}$/.test(normalized)) {
+      toast.error("Please enter a valid alphanumeric GSTIN (e.g. 03EQIPD8256B1Z5).");
+      return;
+    }
+    setSavingGstin(true);
+    try {
+      const res = await superadminApi.put("/auth/gstin", { gstin: normalized });
+      const saved = res?.data?.data?.gstin || normalized;
+      setGstin(saved);
+      setGstinDraft(saved);
+      setEditingGstin(false);
+      syncStoredGstin(saved);
+      toast.success("GSTIN updated successfully.");
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to update GSTIN.");
+    } finally {
+      setSavingGstin(false);
+    }
+  };
 
   const fetchStats = async () => {
     setLoading(true);
@@ -85,6 +141,129 @@ const SuperAdminDashboard = () => {
         </div>
       ) : (
         <>
+          {/* Company Billing & GSTIN Card */}
+          <div
+            style={{
+              backgroundColor: "#ffffff",
+              padding: "1rem 1.25rem",
+              borderRadius: "12px",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+              borderLeft: "5px solid #0f766e",
+              marginBottom: "1.25rem",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "1rem",
+              flexWrap: "wrap",
+            }}
+          >
+            <div>
+              <div style={{ fontSize: "0.78rem", fontWeight: 600, color: "#64748b", textTransform: "uppercase" }}>
+                Company Billing &amp; Tax Registration (Printed on Owner Receipts)
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap", marginTop: "0.35rem" }}>
+                <span style={{ fontWeight: 700, color: "#0f172a", fontSize: "1rem" }}>Company: QunicApp</span>
+                {!editingGstin && (
+                  <span
+                    style={{
+                      backgroundColor: "#ecfdf5",
+                      color: "#065f46",
+                      border: "1px solid #a7f3d0",
+                      padding: "0.2rem 0.65rem",
+                      borderRadius: "999px",
+                      fontFamily: "monospace",
+                      fontWeight: 700,
+                      fontSize: "0.88rem",
+                    }}
+                  >
+                    GSTIN: {gstin}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {editingGstin ? (
+              <form onSubmit={handleSaveGstin} style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+                <input
+                  type="text"
+                  value={gstinDraft}
+                  onChange={(e) => setGstinDraft(e.target.value.toUpperCase())}
+                  placeholder="Enter GSTIN (e.g. 03EQIPD8256B1Z5)"
+                  maxLength={30}
+                  style={{
+                    padding: "0.45rem 0.75rem",
+                    borderRadius: "8px",
+                    border: "1px solid #cbd5e1",
+                    fontFamily: "monospace",
+                    fontWeight: 600,
+                    fontSize: "0.88rem",
+                    textTransform: "uppercase",
+                    minWidth: "200px",
+                  }}
+                />
+                <button
+                  type="submit"
+                  disabled={savingGstin}
+                  style={{
+                    backgroundColor: "#0f766e",
+                    color: "#ffffff",
+                    border: "none",
+                    borderRadius: "8px",
+                    padding: "0.45rem 0.9rem",
+                    fontWeight: 600,
+                    fontSize: "0.84rem",
+                    cursor: "pointer",
+                  }}
+                >
+                  {savingGstin ? "Saving..." : "Save GSTIN"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGstinDraft(gstin);
+                    setEditingGstin(false);
+                  }}
+                  style={{
+                    backgroundColor: "#f8fafc",
+                    color: "#334155",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "8px",
+                    padding: "0.45rem 0.85rem",
+                    fontWeight: 600,
+                    fontSize: "0.84rem",
+                    cursor: "pointer",
+                  }}
+                >
+                  Cancel
+                </button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setGstinDraft(gstin);
+                  setEditingGstin(true);
+                }}
+                style={{
+                  backgroundColor: "#ffffff",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: "8px",
+                  padding: "0.45rem 0.9rem",
+                  color: "#1e293b",
+                  fontWeight: 600,
+                  fontSize: "0.84rem",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.45rem",
+                  cursor: "pointer",
+                }}
+              >
+                <i className="fa fa-pencil" />
+                <span>Edit GSTIN</span>
+              </button>
+            )}
+          </div>
+
           {/* Top KPI Cards - Row 1: Revenue & Sales */}
           <div
             style={{

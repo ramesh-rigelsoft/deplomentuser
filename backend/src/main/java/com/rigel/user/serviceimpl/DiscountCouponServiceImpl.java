@@ -398,7 +398,7 @@ public class DiscountCouponServiceImpl implements IDiscountCouponService {
                                 : "No Expiry";
 
                         String bodyHtml = "<p>Hello <b>" + owner.getName() + "</b>,</p>"
-                                + "<p>You have received an exclusive subscription discount coupon from <b>Qunic</b>.</p>"
+                                + "<p>You have received an exclusive subscription discount coupon from <b>QunicApp</b>.</p>"
                                 + "<div style='background:#eff6ff;padding:14px 18px;border-radius:8px;border-left:4px solid #2563eb;margin:12px 0;'>"
                                 + "<div style='font-size:16px;font-weight:bold;color:#1d4ed8;'>Coupon Code: " + coupon.getCode() + "</div>"
                                 + "<div><b>Offer:</b> " + discountDesc + "</div>"

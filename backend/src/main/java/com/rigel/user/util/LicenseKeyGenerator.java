@@ -3,7 +3,7 @@ package com.rigel.user.util;
 import java.security.SecureRandom;
 
 public class LicenseKeyGenerator {
-    private static final String PREFIX = "QUNIC";
+    private static final String PREFIX = "QUNICAPP";
     private static final String CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private static final SecureRandom random = new SecureRandom();
 

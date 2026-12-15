@@ -1,7 +1,7 @@
 {
   "site": {
     "name": "QunicApp",
-    "alternateNames": ["Qunic App", "Qunic"],
+    "alternateNames": ["QunicApp"],
     "baseUrl": "https://qunicapp.com",
     "defaultOgImage": "https://qunicapp.com/images/mobile-shop-software-og.webp",
     "email": "support@qunicapp.com",
@@ -16,14 +16,14 @@
   },
   "staticPages": {
     "/": {
-      "title": "QunicApp (Qunic App) | Mobile Shop Software, Billing & IMEI OS",
-      "description": "QunicApp (Qunic App) is complete mobile shop software built for mobile retailers, electronics dealers, and multi-branch stores to manage IMEI inventory, billing, repair jobs, and POS.",
+      "title": "QunicApp | Mobile Shop Software, Billing & IMEI OS",
+      "description": "QunicApp is complete mobile shop software built for mobile retailers, electronics dealers, and multi-branch stores to manage IMEI inventory, billing, repair jobs, and POS.",
       "ogType": "website",
       "ogImage": "/images/mobile-shop-software-og.webp"
     },
     "/about": {
-      "title": "About QunicApp (Qunic App) | Mobile Store Management Platform",
-      "description": "Learn how QunicApp (Qunic App) empowers mobile phone stores, repair centers, and electronics chains with cloud inventory control, IMEI tracking, barcode printing, and GST billing.",
+      "title": "About QunicApp | Mobile Store Management Platform",
+      "description": "Learn how QunicApp empowers mobile phone stores, repair centers, and electronics chains with cloud inventory control, IMEI tracking, barcode printing, and GST billing.",
       "ogType": "website",
       "ogImage": "/images/mobile-shop-software-og.webp"
     },
@@ -57,7 +57,7 @@
       "intro": "Mobile stores handle thousands of fast-moving accessories alongside high-value smartphones across multiple RAM, storage, and color variants. QunicApp mobile inventory software gives owners real-time stock visibility across counters, godowns, and branch showrooms without spreadsheet errors.",
       "screenshot": {
         "src": "/images/mobile-inventory-dashboard.webp",
-        "alt": "Qunic mobile inventory management dashboard",
+        "alt": "QunicApp mobile inventory management dashboard",
         "caption": "Live smartphone SKU counts, warehouse hubs, and automated low-stock alerts inside QunicApp."
       },
       "features": [
@@ -126,7 +126,7 @@
       "intro": "Peak evening hours at a mobile shop require fast, accurate checkout without missing IMEI numbers or warranty details. QunicApp mobile billing software helps your billing staff scan products, attach serial numbers, apply schemes, and print clean invoices in seconds.",
       "screenshot": {
         "src": "/images/mobile-shop-billing-invoice.webp",
-        "alt": "Qunic mobile shop billing and GST invoice screen",
+        "alt": "QunicApp mobile shop billing and GST invoice screen",
         "caption": "Fast counter billing in QunicApp with IMEI line items, tax split, and instant receipt output."
       },
       "features": [
@@ -195,7 +195,7 @@
       "intro": "Lost sticky notes, unbilled spare parts, and missing status updates cost repair shops both profit and customer trust. QunicApp mobile repair software replaces paper registers with structured digital job cards, technician tracking, and automatic spare parts deduction.",
       "screenshot": {
         "src": "/images/mobile-repair-job-card.webp",
-        "alt": "Mobile repair job card management in Qunic",
+        "alt": "Mobile repair job card management in QunicApp",
         "caption": "Structured repair tickets with technician assignment, spare part tracking, and billing status."
       },
       "features": [
@@ -264,7 +264,7 @@
       "intro": "Unlike regular retail items, every smartphone carries unique 15-digit IMEI numbers that determine warranty, stock audit accuracy, and theft protection. QunicApp IMEI inventory management ties every device unit to its exact purchase batch, branch location, and final buyer bill.",
       "screenshot": {
         "src": "/images/imei-inventory-management.webp",
-        "alt": "IMEI inventory management and serial tracking in Qunic",
+        "alt": "IMEI inventory management and serial tracking in QunicApp",
         "caption": "End-to-end IMEI 1 & IMEI 2 lifecycle log from supplier invoice to customer delivery."
       },
       "features": [
@@ -333,7 +333,7 @@
       "intro": "Mobile accessories like cables, earbuds, tempered glasses, and back covers rarely carry consistent retail prices or readable barcodes. QunicApp barcode inventory software generates clean SKU and price labels you can print in batches and scan straight into sales.",
       "screenshot": {
         "src": "/images/barcode-inventory-printing.webp",
-        "alt": "Barcode inventory label printing and scanner billing in Qunic",
+        "alt": "Barcode inventory label printing and scanner billing in QunicApp",
         "caption": "Custom barcode label generation for mobile accessories and serialized stock."
       },
       "features": [
@@ -402,7 +402,7 @@
       "intro": "Mobile phones, power banks, audio accessories, and repair services carry distinct HSN codes and GST tax rates, while business customers often ask for GSTIN invoices to claim input credit. QunicApp GST billing software automates every tax calculation right at your billing counter.",
       "screenshot": {
         "src": "/images/mobile-shop-billing-invoice.webp",
-        "alt": "Mobile GST invoice and CGST SGST tax breakdown in Qunic",
+        "alt": "Mobile GST invoice and CGST SGST tax breakdown in QunicApp",
         "caption": "Automated CGST, SGST, HSN summary, and B2B GSTIN invoice formatting."
       },
       "features": [
@@ -471,7 +471,7 @@
       "intro": "Buying and reselling pre-owned smartphones comes with unique risks — missing seller ID records, unrecorded refurbishment expenses, and unclear per-unit profit margins. QunicApp second hand mobile software helps used-phone dealers document every buyback, track repair costs, and price devices profitably.",
       "screenshot": {
         "src": "/images/second-hand-mobile-inventory.webp",
-        "alt": "Second hand mobile inventory and purchase tracking in Qunic",
+        "alt": "Second hand mobile inventory and purchase tracking in QunicApp",
         "caption": "Track used handset condition grades, seller KYC records, refurbishment cost, and net profit margin."
       },
       "features": [
@@ -540,7 +540,7 @@
       "intro": "A generic grocery POS slows mobile shops down because it lacks IMEI selection, variant lookup, and repair linkage. QunicApp mobile shop POS software combines touch-and-keyboard speed at the counter with live cloud sync to owner mobile dashboards.",
       "screenshot": {
         "src": "/images/mobile-shop-pos-screen.webp",
-        "alt": "Mobile shop POS counter billing screen in Qunic",
+        "alt": "Mobile shop POS counter billing screen in QunicApp",
         "caption": "Unified POS counter interface connecting barcode scanners, receipt printers, and live branch closing."
       },
       "features": [
@@ -610,7 +610,7 @@
       "readTime": "5 min read",
       "publishedAt": "2026-11-15",
       "image": "/images/mobile-inventory-dashboard.webp",
-      "imageAlt": "Qunic mobile inventory management dashboard",
+      "imageAlt": "QunicApp mobile inventory management dashboard",
       "excerpt": "Why managing smartphone variants, accessories, and multi-branch stock manually causes hidden losses — and how dedicated software solves it.",
       "sections": [
         {
@@ -641,7 +641,7 @@
       "readTime": "6 min read",
       "publishedAt": "2026-11-18",
       "image": "/images/imei-inventory-management.webp",
-      "imageAlt": "IMEI inventory management and serial tracking in Qunic",
+      "imageAlt": "IMEI inventory management and serial tracking in QunicApp",
       "excerpt": "Practical workflows to track IMEI 1 and IMEI 2 from distributor invoice to customer delivery in seconds.",
       "sections": [
         {
@@ -672,7 +672,7 @@
       "readTime": "5 min read",
       "publishedAt": "2026-11-20",
       "image": "/images/mobile-shop-billing-invoice.webp",
-      "imageAlt": "Qunic mobile shop billing and GST invoice screen",
+      "imageAlt": "QunicApp mobile shop billing and GST invoice screen",
       "excerpt": "Key billing features every mobile retailer needs for fast checkouts, clean GST invoices, and error-free daily closing.",
       "sections": [
         {
@@ -703,7 +703,7 @@
       "readTime": "5 min read",
       "publishedAt": "2026-11-22",
       "image": "/images/mobile-repair-job-card.webp",
-      "imageAlt": "Mobile repair job card management in Qunic",
+      "imageAlt": "Mobile repair job card management in QunicApp",
       "excerpt": "Replace paper repair notebooks with digital job cards, status tracking, and transparent customer billing.",
       "sections": [
         {
@@ -734,7 +734,7 @@
       "readTime": "5 min read",
       "publishedAt": "2026-11-24",
       "image": "/images/mobile-inventory-dashboard.webp",
-      "imageAlt": "Mobile spare parts inventory tracking in Qunic",
+      "imageAlt": "Mobile spare parts inventory tracking in QunicApp",
       "excerpt": "Keep expensive OLED screens, batteries, and charging boards organized by model and tied directly to technician jobs.",
       "sections": [
         {
@@ -765,7 +765,7 @@
       "readTime": "6 min read",
       "publishedAt": "2026-11-26",
       "image": "/images/mobile-shop-billing-invoice.webp",
-      "imageAlt": "Mobile shop GST invoice and CGST SGST breakdown in Qunic",
+      "imageAlt": "Mobile shop GST invoice and CGST SGST breakdown in QunicApp",
       "excerpt": "Everything mobile store owners should know about HSN codes, tax splits, B2B invoices, and clean monthly GST registers.",
       "sections": [
         {
@@ -796,7 +796,7 @@
       "readTime": "5 min read",
       "publishedAt": "2026-11-28",
       "image": "/images/barcode-inventory-printing.webp",
-      "imageAlt": "Barcode inventory label printing and scanner billing in Qunic",
+      "imageAlt": "Barcode inventory label printing and scanner billing in QunicApp",
       "excerpt": "Turn thousands of uncoded cases, chargers, and earbuds into scan-and-bill items using thermal barcode printers.",
       "sections": [
         {
@@ -827,7 +827,7 @@
       "readTime": "6 min read",
       "publishedAt": "2026-11-30",
       "image": "/images/second-hand-mobile-inventory.webp",
-      "imageAlt": "Second hand mobile inventory and purchase tracking in Qunic",
+      "imageAlt": "Second hand mobile inventory and purchase tracking in QunicApp",
       "excerpt": "Protect your store with clean seller KYC records, refurbishment cost tracking, and clear margin reporting per pre-owned IMEI.",
       "sections": [
         {
@@ -858,7 +858,7 @@
       "readTime": "5 min read",
       "publishedAt": "2026-12-02",
       "image": "/images/mobile-shop-pos-screen.webp",
-      "imageAlt": "Mobile shop POS counter billing screen in Qunic",
+      "imageAlt": "Mobile shop POS counter billing screen in QunicApp",
       "excerpt": "How to pair POS software with thermal printers, barcode scanners, and owner mobile apps for smooth daily store operations.",
       "sections": [
         {

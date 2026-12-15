@@ -82,19 +82,31 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             if (existing == null) {
                 SuperAdmin defaultAdmin = SuperAdmin.builder()
                         .username("superadmin")
-                        .email("superadmin@qunic.com")
+                        .email("superadmin@qunicapp.com")
                         .password(SuperAdmin.PASSWORD_ENCODER.encode("SuperAdmin@123"))
                         .name("System Super Admin")
                         .role("SUPERADMIN")
+                        .gstin(SuperAdmin.DEFAULT_GSTIN)
                         .status(1)
                         .createdAt(new Timestamp(System.currentTimeMillis()))
                         .build();
                 superAdminDao.saveSuperAdmin(defaultAdmin);
-                logger.info("Default Super Admin created: username=superadmin, email=superadmin@qunic.com");
+                logger.info("Default Super Admin created: username=superadmin, email=superadmin@qunicapp.com, gstin={}", SuperAdmin.DEFAULT_GSTIN);
+            } else if (existing.getGstin() == null || existing.getGstin().trim().isEmpty()) {
+                existing.setGstin(SuperAdmin.DEFAULT_GSTIN);
+                superAdminDao.saveSuperAdmin(existing);
+                logger.info("Populated default GSTIN {} on existing SuperAdmin record.", SuperAdmin.DEFAULT_GSTIN);
             }
         } catch (Exception e) {
             logger.warn("Could not check/initialize default SuperAdmin on startup: {}", e.getMessage());
         }
+    }
+
+    private String resolveGstin(SuperAdmin admin) {
+        if (admin != null && admin.getGstin() != null && !admin.getGstin().trim().isEmpty()) {
+            return admin.getGstin().trim();
+        }
+        return SuperAdmin.DEFAULT_GSTIN;
     }
 
     @Override
@@ -157,6 +169,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         responseData.put("email", admin.getEmail());
         responseData.put("name", admin.getName());
         responseData.put("role", admin.getRole());
+        responseData.put("gstin", resolveGstin(admin));
 
         return responseData;
     }
@@ -173,9 +186,61 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         profile.put("email", admin.getEmail());
         profile.put("name", admin.getName());
         profile.put("role", admin.getRole());
+        profile.put("gstin", resolveGstin(admin));
         profile.put("createdAt", admin.getCreatedAt());
         profile.put("lastLogin", admin.getLastLogin());
         return profile;
+    }
+
+    @Override
+    public Map<String, Object> updateGstin(String username, String gstin) {
+        if (gstin == null || gstin.trim().isEmpty()) {
+            throw new BadGatewayRequest("GSTIN is required.");
+        }
+        String normalized = gstin.trim().toUpperCase();
+        if (!normalized.matches("^[A-Z0-9]{3,30}$")) {
+            throw new BadGatewayRequest("Invalid GSTIN format. Use 3 to 30 alphanumeric characters.");
+        }
+
+        SuperAdmin admin = superAdminDao.findByUsername(username);
+        if (admin == null) {
+            admin = superAdminDao.findByEmail(username);
+        }
+        if (admin == null) {
+            throw new TaskTitleNotFound("Super Admin not found: " + username);
+        }
+
+        admin.setGstin(normalized);
+        superAdminDao.saveSuperAdmin(admin);
+
+        superAdminDao.saveAuditLog(SuperAdminAuditLog.builder()
+                .adminUsername(admin.getUsername())
+                .action("UPDATE_GSTIN")
+                .entityType("SUPER_ADMIN")
+                .entityId(String.valueOf(admin.getId()))
+                .details("Updated SuperAdmin GSTIN to " + normalized)
+                .createdAt(LocalDateTime.now())
+                .build());
+
+        Map<String, Object> res = new HashMap<>();
+        res.put("gstin", normalized);
+        return res;
+    }
+
+    @Override
+    public Map<String, Object> getCompanyBillingInfo() {
+        SuperAdmin admin = null;
+        try {
+            admin = superAdminDao.findByUsername("superadmin");
+        } catch (Exception ignored) {}
+
+        Map<String, Object> info = new HashMap<>();
+        info.put("companyName", "QunicApp");
+        info.put("gstin", resolveGstin(admin));
+        info.put("email", admin != null && admin.getEmail() != null && !admin.getEmail().trim().isEmpty()
+                ? admin.getEmail().trim()
+                : "superadmin@qunicapp.com");
+        return info;
     }
 
     @Override

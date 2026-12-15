@@ -1431,4 +1431,31 @@ public class UserController {
 		response.put("data", languages);
 		return new ResponseEntity<>(response, HttpStatus.OK);
 	}
+
+	@GetMapping(value = "company-billing-info")
+	public ResponseEntity<Map<String, Object>> getCompanyBillingInfo() {
+		com.rigel.user.model.SuperAdmin admin = null;
+		if (superAdminDao != null) {
+			try {
+				admin = superAdminDao.findByUsername("superadmin");
+			} catch (Exception ignored) {}
+		}
+		String gstin = (admin != null && admin.getGstin() != null && !admin.getGstin().trim().isEmpty())
+				? admin.getGstin().trim()
+				: com.rigel.user.model.SuperAdmin.DEFAULT_GSTIN;
+		String email = (admin != null && admin.getEmail() != null && !admin.getEmail().trim().isEmpty())
+				? admin.getEmail().trim()
+				: "superadmin@qunicapp.com";
+
+		Map<String, Object> info = new HashMap<>();
+		info.put("companyName", "QunicApp");
+		info.put("gstin", gstin);
+		info.put("email", email);
+
+		Map<String, Object> response = new HashMap<>();
+		response.put("status", "OK");
+		response.put("code", "200");
+		response.put("data", info);
+		return new ResponseEntity<>(response, HttpStatus.OK);
+	}
 }

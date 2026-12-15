@@ -15,7 +15,7 @@ export function getOrganizationSchema() {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: SITE_META.name,
-    alternateName: SITE_META.alternateNames || ["Qunic App", "Qunic"],
+    alternateName: SITE_META.alternateNames || ["QunicApp"],
     url: SITE_META.baseUrl,
     logo: `${SITE_META.baseUrl}/qunic-logo.svg`,
     email: SITE_META.email,
@@ -29,7 +29,7 @@ export function getWebsiteSchema() {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: SITE_META.name,
-    alternateName: SITE_META.alternateNames || ["Qunic App", "Qunic"],
+    alternateName: SITE_META.alternateNames || ["QunicApp"],
     url: SITE_META.baseUrl,
   };
 }

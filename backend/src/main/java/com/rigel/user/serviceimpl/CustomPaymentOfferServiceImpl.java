@@ -179,7 +179,7 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
                     try {
                         String validStr = validUntil != null ? validUntil.toLocalDate().toString() : "No Expiry";
                         String bodyHtml = "<p>Hello <b>" + owner.getName() + "</b>,</p>"
-                                + "<p>You have received a new service payment offer from <b>Qunic</b>.</p>"
+                                + "<p>You have received a new service payment offer from <b>QunicApp</b>.</p>"
                                 + "<div style='background:#eff6ff;padding:14px 18px;border-radius:8px;border-left:4px solid #2563eb;margin:12px 0;'>"
                                 + "<div><b>Offer Code:</b> " + offerCode + "</div>"
                                 + "<div><b>Service:</b> " + serviceName + "</div>"
@@ -193,7 +193,7 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
                                 + ", choose this offer, and complete payment.</p>";
                         emailService.sendGenericHtmlEmailAsync(
                                 ownerEmail,
-                                "New Service Offer: " + serviceName + " (Rs." + String.format("%.2f", roundedAmount) + ") | Qunic",
+                                "New Service Offer: " + serviceName + " (Rs." + String.format("%.2f", roundedAmount) + ") | QunicApp",
                                 emailService.wrapBrandedEmail("Service Offer Received", "Offer Code: " + offerCode, bodyHtml));
                     } catch (Exception e) {
                         logger.warn("Failed to send custom offer email to ownerId={}: {}", ownerId, e.getMessage());
@@ -502,7 +502,7 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
                             + "</div>";
                     emailService.sendGenericHtmlEmailAsync(
                             ownerEmail,
-                            "Payment Confirmed: " + offer.getServiceName() + " | Qunic",
+                            "Payment Confirmed: " + offer.getServiceName() + " | QunicApp",
                             emailService.wrapBrandedEmail("Service Offer Payment Confirmed",
                                     "Offer Code: " + offer.getOfferCode(), bodyHtml));
                 } catch (Exception ignored) {}

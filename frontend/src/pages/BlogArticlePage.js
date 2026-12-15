@@ -31,7 +31,7 @@ export default function BlogArticlePage() {
               software and IMEI inventory guides instead.
             </p>
             <Link to="/blog" className="qn-seo-btn-primary">
-              Back to Qunic Blog
+              Back to QunicApp Blog
             </Link>
           </div>
         </section>

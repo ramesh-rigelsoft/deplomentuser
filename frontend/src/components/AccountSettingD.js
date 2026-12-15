@@ -9,7 +9,7 @@ import MobileInfo from "./MobileInfo";
 
 export default function Dashboards() {
 
-  let accountName="Qunic";
+  let accountName="QunicApp";
 
   return (
     <div className="container-fluid min-vh-100">

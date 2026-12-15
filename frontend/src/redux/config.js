@@ -41,6 +41,7 @@ export const ENDPOINT = {
    CUSTOM_OFFERS_LIST: `${BASE_URL}/user/custom-offers/list`,
    CUSTOM_OFFERS_PAY: `${BASE_URL}/user/custom-offers/pay`,
    CUSTOM_OFFERS_VERIFY: `${BASE_URL}/user/custom-offers/verify`,
+   COMPANY_BILLING_INFO: `${BASE_URL}/user/company-billing-info`,
 
    BRANCH_ADD: `${BASE_URL}/branch/save`,
    BRANCH_LIST: `${BASE_URL}/branch/search`,

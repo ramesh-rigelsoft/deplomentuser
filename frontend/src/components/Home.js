@@ -13,7 +13,7 @@ import {
 } from "../seo/seoHelpers";
 
 /* =========================================================
-   QUNIC APP — UNIQUE MODERN BENTO SAAS HOME PAGE
+   QUNICAPP — UNIQUE MODERN BENTO SAAS HOME PAGE
 ========================================================= */
 
 const CONTACT_EMAIL = "support@qunicapp.com";
@@ -334,7 +334,7 @@ const Home = () => {
                 </h1>
 
                 <p className="qn-hero-lead">
-                  QunicApp (Qunic App) is all-in-one mobile shop management software built for
+                  QunicApp is all-in-one mobile shop management software built for
                   smartphone stores, electronics showrooms, and service centers. Manage IMEI stock,
                   GST POS billing, barcode labels, and repair job cards without spreadsheets.
                 </p>

@@ -151,6 +151,22 @@ public class SuperAdminController {
         return ResponseEntity.ok(response);
     }
 
+    @PutMapping("/auth/gstin")
+    public ResponseEntity<Map<String, Object>> updateGstin(
+            @RequestBody Map<String, String> body,
+            HttpServletRequest request) {
+        String adminUser = authenticateSuperAdmin(request);
+        String gstin = body != null ? body.get("gstin") : null;
+        Map<String, Object> result = superAdminService.updateGstin(adminUser, gstin);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("message", "GSTIN updated successfully.");
+        response.put("data", result);
+        return ResponseEntity.ok(response);
+    }
+
     // ========================================================
     // 2. DASHBOARD
     // ========================================================

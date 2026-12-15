@@ -13,8 +13,25 @@ const SuperAdminLayout = ({ children }) => {
   const [sidebarOpen, setSidebarOpen] = useState(typeof window !== "undefined" ? window.innerWidth >= 992 : true);
   const [currentTime, setCurrentTime] = useState(new Date().toLocaleTimeString());
 
-  const storedUserStr = localStorage.getItem("superadmin_user");
-  const adminUser = storedUserStr ? JSON.parse(storedUserStr) : { name: "Super Admin", role: "SUPERADMIN" };
+  const readStoredAdmin = () => {
+    try {
+      const str = localStorage.getItem("superadmin_user");
+      return str ? JSON.parse(str) : { name: "Super Admin", role: "SUPERADMIN", gstin: "03EQIPD8256B1Z5" };
+    } catch (e) {
+      return { name: "Super Admin", role: "SUPERADMIN", gstin: "03EQIPD8256B1Z5" };
+    }
+  };
+  const [adminUser, setAdminUser] = useState(readStoredAdmin);
+
+  useEffect(() => {
+    const syncAdmin = () => setAdminUser(readStoredAdmin());
+    window.addEventListener("superadmin-user-updated", syncAdmin);
+    window.addEventListener("storage", syncAdmin);
+    return () => {
+      window.removeEventListener("superadmin-user-updated", syncAdmin);
+      window.removeEventListener("storage", syncAdmin);
+    };
+  }, []);
 
   useEffect(() => {
     const handleResize = () => {
@@ -148,9 +165,27 @@ const SuperAdminLayout = ({ children }) => {
               SUPER ADMIN
             </span>
             {!isMobile && (
-              <span style={{ fontWeight: 600, fontSize: "1.05rem", color: "#f8fafc", whiteSpace: "nowrap" }}>
-                Qunic Portal
-              </span>
+              <>
+                <span style={{ fontWeight: 600, fontSize: "1.05rem", color: "#f8fafc", whiteSpace: "nowrap" }}>
+                  QunicApp Portal
+                </span>
+                <span
+                  style={{
+                    backgroundColor: "rgba(16, 185, 129, 0.16)",
+                    border: "1px solid rgba(52, 211, 153, 0.35)",
+                    color: "#a7f3d0",
+                    padding: "0.18rem 0.55rem",
+                    borderRadius: "6px",
+                    fontSize: "0.74rem",
+                    fontFamily: "monospace",
+                    fontWeight: 600,
+                    whiteSpace: "nowrap",
+                  }}
+                  title="Registered Company GSTIN"
+                >
+                  GSTIN: {adminUser.gstin || "03EQIPD8256B1Z5"}
+                </span>
+              </>
             )}
           </div>
         </div>
@@ -338,14 +373,17 @@ const SuperAdminLayout = ({ children }) => {
           {(sidebarOpen || isMobile) && (
             <div
               style={{
-                padding: "1rem",
+                padding: "0.85rem 1rem",
                 borderTop: "1px solid rgba(255,255,255,0.08)",
                 fontSize: "0.75rem",
-                color: "#64748b",
+                color: "#94a3b8",
                 textAlign: "center",
               }}
             >
-              Qunic Cloud Super Admin v2.0
+              <div style={{ fontFamily: "monospace", color: "#cbd5e1", fontWeight: 600, marginBottom: "0.25rem" }}>
+                GSTIN: {adminUser.gstin || "03EQIPD8256B1Z5"}
+              </div>
+              <div style={{ color: "#64748b" }}>QunicApp Cloud Super Admin v2.0</div>
             </div>
           )}
         </aside>

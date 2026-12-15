@@ -29,6 +29,7 @@ public class SuperAdmin implements Serializable {
 
     private static final long serialVersionUID = 1L;
     public static final PasswordEncoder PASSWORD_ENCODER = new BCryptPasswordEncoder();
+    public static final String DEFAULT_GSTIN = "03EQIPD8256B1Z5";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -47,6 +48,10 @@ public class SuperAdmin implements Serializable {
 
     @Builder.Default
     private String role = "SUPERADMIN";
+
+    @Builder.Default
+    @Column(length = 30)
+    private String gstin = DEFAULT_GSTIN;
 
     @Builder.Default
     private int status = 1; // 1-active, 0-inactive

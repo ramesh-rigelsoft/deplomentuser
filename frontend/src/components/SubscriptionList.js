@@ -1,10 +1,19 @@
 import React, { useEffect, useState } from "react";
+import axios from "axios";
 import API from "../redux/API";
+import { ENDPOINT } from "../redux/config";
 import { success, fail } from "../redux/WebTostar";
 import Cookies from "js-cookie";
 import { useDispatch } from "react-redux";
 import Header from "./Header";
 import { useTranslation } from "../i18n";
+import {
+  printPaymentSlip,
+  computeSlipTaxBreakup,
+  DEFAULT_COMPANY_GSTIN,
+  DEFAULT_SERVICE_SAC,
+  DEFAULT_GST_PERCENT,
+} from "../utils/printPaymentSlip";
 
 /* =========================================================
    STYLES (scoped under .sp-root, no global side effects)
@@ -188,6 +197,32 @@ const SP_CSS = `
 .sp-detail__wide { grid-column: 1 / -1; }
 .sp-detail__perm { font-weight: 400 !important; background: var(--sp-bg); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; font-size: 0.85rem !important; }
 
+/* ---------- receipt slip modal ---------- */
+.sp-modal-backdrop {
+  position: fixed; inset: 0; z-index: 1060;
+  background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(2px);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.sp-modal {
+  width: 100%; max-width: 620px; max-height: 92vh; overflow-y: auto;
+  background: #ffffff; border: 1px solid var(--sp-line); border-radius: 12px;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.25);
+}
+.sp-modal__head {
+  background: #0f172a; color: #ffffff; padding: 18px 22px;
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;
+}
+.sp-modal__gstin {
+  display: inline-block; margin-top: 6px; padding: 3px 9px; border-radius: 6px;
+  background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #a7f3d0; font-family: monospace; font-size: 0.78rem; font-weight: 700;
+}
+.sp-modal__body { padding: 20px 22px; display: grid; gap: 16px; }
+.sp-modal__foot {
+  padding: 14px 22px; border-top: 1px solid var(--sp-line-2); background: var(--sp-bg);
+  display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;
+}
+
 /* ---------- responsive ---------- */
 @media (max-width: 860px) {
   .sp-current, .sp-checkout { grid-template-columns: 1fr; }
@@ -247,6 +282,116 @@ const SubscriptionPlanList = () => {
   const [selectedOfferId, setSelectedOfferId] = useState("");
   const [offerBranchCode, setOfferBranchCode] = useState("");
   const [payingOffer, setPayingOffer] = useState(false);
+
+  // Company Billing Info (GSTIN) & Printable Receipt Slip state
+  const [companyBilling, setCompanyBilling] = useState({
+    companyName: "QunicApp",
+    gstin: DEFAULT_COMPANY_GSTIN,
+    email: "superadmin@qunicapp.com",
+  });
+  const [receiptSlip, setReceiptSlip] = useState(null);
+
+  useEffect(() => {
+    axios
+      .get(ENDPOINT.COMPANY_BILLING_INFO)
+      .then((res) => {
+        const info = res?.data?.data;
+        if (info) {
+          setCompanyBilling({
+            companyName: info.companyName || "QunicApp",
+            gstin: info.gstin || DEFAULT_COMPANY_GSTIN,
+            email: info.email || "superadmin@qunicapp.com",
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const getOwnerDisplayInfo = () => {
+    const rawName = Cookies.get("name") || Cookies.get("userName") || "Business Owner";
+    const rawEmail = Cookies.get("username") || Cookies.get("userEmail") || "";
+    const cleanEmail = String(rawEmail).split("|")[0].trim();
+    return { ownerName: rawName, ownerEmail: cleanEmail };
+  };
+
+  const getBranchName = (code) => {
+    if (!code) return "";
+    const found = branches.find(
+      (b) => String(b.branchCode || "").trim().toUpperCase() === String(code).trim().toUpperCase()
+    );
+    return found?.branchName || "";
+  };
+
+  const buildSubscriptionSlip = (sub, extra = {}) => {
+    const { ownerName, ownerEmail } = getOwnerDisplayInfo();
+    const bCode = sub?.branchCode || extra.branchCode || "-";
+    const months = sub?.subscriptionDuration || sub?.month || extra.month || 1;
+    const startDt = sub?.subscriptionStartAt || extra.startDate || new Date().toISOString();
+    const expDt = getSubscriptionExpiryDate({ ...sub, subscriptionStartAt: startDt, month: months }) || extra.expiryDate;
+    return {
+      companyName: companyBilling.companyName || "QunicApp",
+      companyGstin: companyBilling.gstin || DEFAULT_COMPANY_GSTIN,
+      companyEmail: companyBilling.email || "superadmin@qunicapp.com",
+      type: "Subscription Plan",
+      status: sub?.isQueued || extra.isQueued ? "PAID (QUEUED)" : "PAID",
+      receiptNo: extra.razorpayPaymentId || (sub?.id ? `SUB-${sub.id}` : `SUB-${Date.now()}`),
+      paymentId: extra.razorpayPaymentId || (Number(sub?.totalAmount || 0) <= 0 ? "COUPON-FREE" : `SUB-${sub?.id || Date.now()}`),
+      orderId: extra.razorpayOrderId || sub?.subscriptionCode || "-",
+      paidAt: startDt,
+      ownerName,
+      ownerEmail,
+      branchCode: bCode,
+      branchName: getBranchName(bCode),
+      title: sub?.subscriptionName || extra.subscriptionName || "Subscription Plan",
+      code: sub?.subscriptionCode || extra.subscriptionCode || "-",
+      hsnSac: DEFAULT_SERVICE_SAC,
+      durationText: `${months} month`,
+      month: months,
+      amountPerMonth: sub?.amountPerMonth ?? extra.amountPerMonth ?? 0,
+      validityText: expDt ? `${formatDay(startDt)} to ${formatDay(expDt)}` : "",
+      gstPercent: DEFAULT_GST_PERCENT,
+      gstAmount: sub?.gst ?? extra.gst ?? 0,
+      originalAmount: sub?.originalAmount ?? extra.originalAmount ?? sub?.totalAmount ?? 0,
+      couponCode: sub?.couponCode || extra.couponCode || "",
+      discountAmount: sub?.discountAmount ?? extra.discountAmount ?? 0,
+      amountPaid: sub?.totalAmount ?? extra.amountPaid ?? 0,
+    };
+  };
+
+  const buildCustomOfferSlip = (offer, extra = {}) => {
+    const { ownerName, ownerEmail } = getOwnerDisplayInfo();
+    const bCode = offer?.branchCode || extra.branchCode || offer?.assignedBranchCode || "-";
+    return {
+      companyName: companyBilling.companyName || "QunicApp",
+      companyGstin: companyBilling.gstin || DEFAULT_COMPANY_GSTIN,
+      companyEmail: companyBilling.email || "superadmin@qunicapp.com",
+      type: "Custom Service Offer",
+      status: "PAID",
+      receiptNo: offer?.razorpayPaymentId || extra.razorpayPaymentId || offer?.offerCode || `OFF-${Date.now()}`,
+      paymentId: offer?.razorpayPaymentId || extra.razorpayPaymentId || "-",
+      orderId: offer?.razorpayOrderId || extra.razorpayOrderId || offer?.offerCode || "-",
+      paidAt: offer?.paidAt || new Date().toISOString(),
+      ownerName,
+      ownerEmail,
+      branchCode: bCode,
+      branchName: getBranchName(bCode),
+      title: offer?.serviceName || extra.serviceName || "Custom Service Offer",
+      description: offer?.description || extra.description || "",
+      code: offer?.offerCode || extra.offerCode || "-",
+      hsnSac: DEFAULT_SERVICE_SAC,
+      gstPercent: DEFAULT_GST_PERCENT,
+      amountPaid: offer?.amount ?? extra.amount ?? 0,
+    };
+  };
+
+  const openAndPrintSlip = (slip, autoPrint = true) => {
+    setReceiptSlip(slip);
+    if (autoPrint) {
+      setTimeout(() => {
+        printPaymentSlip(slip);
+      }, 120);
+    }
+  };
 
   // Date and Remaining Days helpers
   const getSubscriptionExpiryDate = (sub) => {
@@ -613,6 +758,19 @@ const SubscriptionPlanList = () => {
       ...(appliedCoupon?.couponCode ? { couponCode: appliedCoupon.couponCode } : {}),
     };
 
+    const planSnapshot = {
+      subscriptionName: selectedPlan.subscriptionName,
+      subscriptionCode: subscriptionCode,
+      branchCode: branchCode,
+      month: selectedPlan.month,
+      amountPerMonth: selectedPlan.amountPerMonth,
+      gst: selectedPlan.gst,
+      originalAmount: selectedPlan.totalAmount,
+      couponCode: appliedCoupon?.couponCode || "",
+      discountAmount: appliedCoupon?.discountAmount || 0,
+      amountPaid: payable,
+    };
+
     API.paySubscription(dispatch, paymentData)
       .then(async (res) => {
         const orderData = res?.payload?.data;
@@ -635,7 +793,7 @@ const SubscriptionPlanList = () => {
                 razorpayOrderId: orderData.orderId,
                 razorpayPaymentId: "pay_mock_" + Date.now(),
                 razorpaySignature: "mock_signature",
-              });
+              }, planSnapshot);
             }
             return;
           }
@@ -644,7 +802,7 @@ const SubscriptionPlanList = () => {
             key: orderData.keyId,
             amount: orderData.amountInPaise,
             currency: orderData.currency || "INR",
-            name: "Qunic",
+            name: "QunicApp",
             description: orderData.subscriptionName || "Subscription Plan",
             order_id: orderData.orderId,
             handler: function (response) {
@@ -653,7 +811,7 @@ const SubscriptionPlanList = () => {
                 razorpayOrderId: response.razorpay_order_id || orderData.orderId,
                 razorpayPaymentId: response.razorpay_payment_id,
                 razorpaySignature: response.razorpay_signature,
-              });
+              }, planSnapshot);
             },
             prefill: {
               name: Cookies.get("userName") || "Business Owner",
@@ -678,6 +836,14 @@ const SubscriptionPlanList = () => {
           res?.payload?.status === "CREATED"
         ) {
           success(res?.payload?.message || "Subscription activated successfully!");
+          const respData = res?.payload?.data || {};
+          const slip = buildSubscriptionSlip(respData.userSubscription || {}, {
+            ...planSnapshot,
+            startDate: respData.startDate,
+            expiryDate: respData.expiryDate,
+            isQueued: respData.isQueued,
+            razorpayPaymentId: "COUPON-FREE",
+          });
           setSelectedPlan(null);
           setSubscriptionCode("");
           setBranchCode("");
@@ -687,6 +853,7 @@ const SubscriptionPlanList = () => {
           setCouponError("");
           setAvailableCoupons([]);
           fetchMySubscriptions();
+          openAndPrintSlip(slip, true);
         } else {
           fail(res?.payload?.message || "Subscription request failed.");
         }
@@ -696,7 +863,7 @@ const SubscriptionPlanList = () => {
       });
   };
 
-  const completeVerification = (verifyData) => {
+  const completeVerification = (verifyData, planSnapshot = {}) => {
     API.paySubscription(dispatch, verifyData)
       .then((res) => {
         if (
@@ -704,6 +871,16 @@ const SubscriptionPlanList = () => {
           res?.payload?.status === "CREATED"
         ) {
           success(res?.payload?.message || "Payment verified & subscription activated!");
+          const respData = res?.payload?.data || {};
+          const slip = buildSubscriptionSlip(respData.userSubscription || {}, {
+            ...planSnapshot,
+            branchCode: verifyData.branchCode,
+            razorpayOrderId: verifyData.razorpayOrderId,
+            razorpayPaymentId: verifyData.razorpayPaymentId,
+            startDate: respData.startDate,
+            expiryDate: respData.expiryDate,
+            isQueued: respData.isQueued,
+          });
           setSelectedPlan(null);
           setSubscriptionCode("");
           setBranchCode("");
@@ -713,6 +890,7 @@ const SubscriptionPlanList = () => {
           setCouponError("");
           setAvailableCoupons([]);
           fetchMySubscriptions();
+          openAndPrintSlip(slip, true);
         } else {
           fail(res?.payload?.message || "Payment verification failed.");
         }
@@ -768,9 +946,12 @@ const SubscriptionPlanList = () => {
           .then((vRes) => {
             if (vRes?.payload?.code === "201" || vRes?.payload?.status === "CREATED") {
               success(vRes?.payload?.message || "Service offer payment completed!");
+              const paidOfferObj = vRes?.payload?.data?.offer || activeOffer;
+              const slip = buildCustomOfferSlip(paidOfferObj, verifyPayload);
               setOfferBranchCode("");
               setSelectedOfferId("");
               fetchOwnerCustomOffers();
+              openAndPrintSlip(slip, true);
             } else {
               fail(vRes?.payload?.message || "Offer payment verification failed.");
             }
@@ -806,7 +987,7 @@ const SubscriptionPlanList = () => {
         key: orderData.keyId,
         amount: orderData.amountInPaise,
         currency: orderData.currency || "INR",
-        name: "Qunic",
+        name: "QunicApp",
         description: orderData.serviceName || "Custom Service Offer",
         order_id: orderData.orderId,
         handler: function (response) {
@@ -1304,6 +1485,13 @@ const SubscriptionPlanList = () => {
               ) : (
                 <span className="sp-chip sp-chip--bad">Inactive</span>
               )}
+              <button
+                type="button"
+                className="sp-btn sp-btn--primary sp-btn--sm"
+                onClick={() => openAndPrintSlip(buildSubscriptionSlip(viewSubscription), true)}
+              >
+                Print Slip
+              </button>
               <button type="button" className="sp-btn sp-btn--ghost sp-btn--sm" onClick={handleCloseView}>
                 Close
               </button>
@@ -1559,6 +1747,7 @@ const SubscriptionPlanList = () => {
                     <th>Payment ID</th>
                     <th>Paid On</th>
                     <th>Status</th>
+                    <th>Slip</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1575,6 +1764,15 @@ const SubscriptionPlanList = () => {
                       <td style={{ fontFamily: "monospace", fontSize: "0.8rem" }}>{o.razorpayPaymentId || "-"}</td>
                       <td>{formatDay(o.paidAt)}</td>
                       <td><span className="sp-chip sp-chip--ok">Paid</span></td>
+                      <td>
+                        <button
+                          type="button"
+                          className="sp-btn sp-btn--ghost sp-btn--sm"
+                          onClick={() => openAndPrintSlip(buildCustomOfferSlip(o), true)}
+                        >
+                          Print Slip
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -1705,6 +1903,13 @@ const SubscriptionPlanList = () => {
                           >
                             View
                           </button>
+                          <button
+                            type="button"
+                            className="sp-btn sp-btn--ghost sp-btn--sm"
+                            onClick={() => openAndPrintSlip(buildSubscriptionSlip(subscription), true)}
+                          >
+                            Print Slip
+                          </button>
 
                           {isExpiringSoon && (
                             <button
@@ -1816,6 +2021,153 @@ const SubscriptionPlanList = () => {
           </div>
         )}
       </section>
+
+      {/* ========================================= */}
+      {/* PAYMENT RECEIPT SLIP MODAL */}
+      {/* ========================================= */}
+
+      {receiptSlip && (() => {
+        const tax = computeSlipTaxBreakup(receiptSlip);
+        const showPlanRate = tax.ratePerMonth > 0 && tax.months > 0;
+        const hasDisc = tax.discountAmount > 0;
+        return (
+        <div
+          className="sp-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Payment Receipt Slip"
+          onClick={() => setReceiptSlip(null)}
+        >
+          <div className="sp-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="sp-modal__head">
+              <div>
+                <div style={{ fontSize: "1.15rem", fontWeight: 700 }}>
+                  {receiptSlip.companyName || "QunicApp"} — Tax Invoice / Payment Slip
+                </div>
+                <div style={{ fontSize: "0.8rem", color: "#cbd5e1", marginTop: 2 }}>
+                  Receipt #{receiptSlip.receiptNo} · {formatDate(receiptSlip.paidAt)}
+                </div>
+                <span className="sp-modal__gstin">
+                  GSTIN: {receiptSlip.companyGstin || DEFAULT_COMPANY_GSTIN}
+                </span>
+              </div>
+              <span className="sp-chip sp-chip--ok">{receiptSlip.status || "PAID"}</span>
+            </div>
+
+            <div className="sp-modal__body">
+              <dl className="sp-detail" style={{ padding: 0 }}>
+                <div>
+                  <dt>Owner</dt>
+                  <dd>{receiptSlip.ownerName || "Business Owner"}</dd>
+                </div>
+                <div>
+                  <dt>Branch</dt>
+                  <dd>
+                    {receiptSlip.branchCode || "-"}
+                    {receiptSlip.branchName ? ` — ${receiptSlip.branchName}` : ""}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Payment ID</dt>
+                  <dd style={{ fontFamily: "monospace", fontSize: "0.84rem" }}>
+                    {receiptSlip.paymentId || "-"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Order ID</dt>
+                  <dd style={{ fontFamily: "monospace", fontSize: "0.84rem" }}>
+                    {receiptSlip.orderId || "-"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Category</dt>
+                  <dd>{receiptSlip.type}</dd>
+                </div>
+                <div>
+                  <dt>Item / Code</dt>
+                  <dd>
+                    {receiptSlip.title} ({receiptSlip.code || "-"})
+                  </dd>
+                </div>
+                <div>
+                  <dt>HSN / SAC No.</dt>
+                  <dd style={{ fontFamily: "monospace", fontSize: "0.86rem" }}>
+                    {tax.hsnSac}
+                  </dd>
+                </div>
+                <div>
+                  <dt>GST Rate</dt>
+                  <dd>
+                    {tax.gstPercent}% (CGST {tax.halfRate}% + SGST {tax.halfRate}%)
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="sp-summary" style={{ borderTop: "1px solid var(--sp-line-2)", paddingTop: 12 }}>
+                <div style={{ fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", color: "var(--sp-ink-3)", marginBottom: 4 }}>
+                  Price &amp; GST Breakup
+                </div>
+                {showPlanRate && (
+                  <div className="sp-summary__row">
+                    <span>Plan Rate ({money(tax.ratePerMonth)} × {tax.months} mo)</span>
+                    <strong>{money(tax.ratePerMonth * tax.months)}</strong>
+                  </div>
+                )}
+                {hasDisc && (
+                  <>
+                    <div className="sp-summary__row">
+                      <span>Original Total (Incl. GST)</span>
+                      <strong>{money(tax.originalAmount)}</strong>
+                    </div>
+                    <div className="sp-summary__row sp-summary__row--discount">
+                      <span>Coupon ({receiptSlip.couponCode})</span>
+                      <strong>-{money(tax.discountAmount)}</strong>
+                    </div>
+                  </>
+                )}
+                <div className="sp-summary__row">
+                  <span>Taxable Value (Base Price)</span>
+                  <strong>{money(tax.taxableAmount)}</strong>
+                </div>
+                <div className="sp-summary__row">
+                  <span>CGST ({tax.halfRate}%)</span>
+                  <strong>{money(tax.cgstAmount)}</strong>
+                </div>
+                <div className="sp-summary__row">
+                  <span>SGST ({tax.halfRate}%)</span>
+                  <strong>{money(tax.sgstAmount)}</strong>
+                </div>
+                <div className="sp-summary__row">
+                  <span>Total GST ({tax.gstPercent}%)</span>
+                  <strong>{money(tax.gstAmount)}</strong>
+                </div>
+                <div className="sp-summary__total">
+                  <span>Total Amount Paid</span>
+                  <strong>{money(tax.amountPaid)}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div className="sp-modal__foot">
+              <button
+                type="button"
+                className="sp-btn sp-btn--ghost"
+                onClick={() => setReceiptSlip(null)}
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                className="sp-btn sp-btn--primary"
+                onClick={() => printPaymentSlip(receiptSlip)}
+              >
+                Print Slip
+              </button>
+            </div>
+          </div>
+        </div>
+        );
+      })()}
     </div>
   );
 };

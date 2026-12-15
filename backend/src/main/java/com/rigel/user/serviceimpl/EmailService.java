@@ -34,7 +34,7 @@ public class EmailService {
         MimeMessageHelper helper = new MimeMessageHelper(message, true);
 
         helper.setTo(toEmail);
-        helper.setSubject("Qunic Team");
+        helper.setSubject("QunicApp Team");
 
         // 👇 HTML CONTENT HERE
         String htmlContent =
@@ -51,10 +51,10 @@ public class EmailService {
                 // Body
                 "<div style='padding:30px; color:#333;'>" +
 
-                "<h2 style='color:#0d6efd;'>Welcome to Qunic Family !!</h2>" +
+                "<h2 style='color:#0d6efd;'>Welcome to QunicApp Family !!</h2>" +
 
                 "<p style='font-size:15px; line-height:1.6;'>" +
-                "Our team is very happy to have you join the <b>Qunic Team</b>." +
+                "Our team is very happy to have you join the <b>QunicApp Team</b>." +
                 "</p>" +
 
                 "<hr style='border:none; border-top:1px solid #eee; margin:20px 0;'/>" +
@@ -75,7 +75,7 @@ public class EmailService {
 
                 // Footer
                 "<div style='background:#f1f1f1; text-align:center; padding:15px; font-size:13px; color:#666;'>" +
-                "Thanks & Regards<br/><b>Qunic Team</b>" +
+                "Thanks & Regards<br/><b>QunicApp Team</b>" +
                 "</div>" +
 
                 "</div>" +
@@ -133,7 +133,7 @@ public class EmailService {
 
                 // Footer
                 "<div style='background:#f1f1f1; text-align:center; padding:15px; font-size:13px; color:#666;'>" +
-                "Thanks & Regards<br/><b>Qunic Team</b>" +
+                "Thanks & Regards<br/><b>QunicApp Team</b>" +
                 "</div>" +
 
                 "</div>" +

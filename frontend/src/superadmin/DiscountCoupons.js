@@ -123,7 +123,7 @@ const DiscountCoupons = () => {
     for (let i = 0; i < 6; i++) {
       suffix += chars.charAt(Math.floor(Math.random() * chars.length));
     }
-    setFormData((prev) => ({ ...prev, code: `QUNIC-${suffix}` }));
+    setFormData((prev) => ({ ...prev, code: `QUNICAPP-${suffix}` }));
   };
 
   const toInputDateTime = (dt) => {

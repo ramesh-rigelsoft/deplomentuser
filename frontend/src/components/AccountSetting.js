@@ -6,7 +6,7 @@ import { Placeholder } from "react-bootstrap";
 
 export default function AccountSettings() {
 
-  let accountName="Qunic";
+  let accountName="QunicApp";
 
   return (
     <div className="container-fluid min-vh-100">

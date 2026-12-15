@@ -12,7 +12,7 @@ import {
 } from "../seo/seoHelpers";
 
 /**
- * Modular SEO landing page following Qunic's structured content layout:
+ * Modular SEO landing page following QunicApp's structured content layout:
  * H1 -> Intro -> Main Features -> How It Works -> Benefits -> Use Cases ->
  * WebP Screenshot -> FAQ -> Related Features -> CTA.
  */
@@ -162,7 +162,7 @@ export default function SolutionLandingPage({ slug }) {
           <section className="qn-seo-section alt">
             <div className="container">
               <div className="qn-seo-section-head">
-                <h2>How Qunic {page.shortName} Works</h2>
+                <h2>How QunicApp {page.shortName} Works</h2>
                 <p>
                   Go live on desktop, laptop, or showroom counter in three simple operational steps.
                 </p>
@@ -201,7 +201,7 @@ export default function SolutionLandingPage({ slug }) {
 
                 <div className="col-lg-6">
                   <div className="qn-seo-section-head mb-4">
-                    <h2>Who Uses Qunic {page.shortName}?</h2>
+                    <h2>Who Uses QunicApp {page.shortName}?</h2>
                     <p>Designed for single shops, multi-branch showrooms, and hybrid service stores.</p>
                   </div>
                   <ul className="qn-seo-check-list">
@@ -281,9 +281,9 @@ export default function SolutionLandingPage({ slug }) {
           <section className="qn-seo-section alt">
             <div className="container">
               <div className="qn-seo-section-head">
-                <h2>Explore Connected Qunic Modules</h2>
+                <h2>Explore Connected QunicApp Modules</h2>
                 <p>
-                  Pair {page.shortName} with other modules across the unified Qunic platform for
+                  Pair {page.shortName} with other modules across the unified QunicApp platform for
                   end-to-end mobile retail control.
                 </p>
               </div>

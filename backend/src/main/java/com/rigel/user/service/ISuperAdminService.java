@@ -15,6 +15,10 @@ public interface ISuperAdminService {
 
     Map<String, Object> getProfile(String username);
 
+    Map<String, Object> updateGstin(String username, String gstin);
+
+    Map<String, Object> getCompanyBillingInfo();
+
     Map<String, Object> getDashboardStats(String filterType, String startDate, String endDate);
 
     List<SubscriptionPlan> getAllPlans(String search, Boolean status);

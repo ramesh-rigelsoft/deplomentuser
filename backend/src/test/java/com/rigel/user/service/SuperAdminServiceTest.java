@@ -89,7 +89,7 @@ public class SuperAdminServiceTest {
         SuperAdmin admin = SuperAdmin.builder()
                 .id(1)
                 .username("superadmin")
-                .email("superadmin@qunic.com")
+                .email("superadmin@qunicapp.com")
                 .name("Super Admin")
                 .password(SuperAdmin.PASSWORD_ENCODER.encode("SuperAdmin@123"))
                 .role("SUPERADMIN")
@@ -189,5 +189,40 @@ public class SuperAdminServiceTest {
         assertEquals("QUEUED", queuedRes.get("status"));
         assertEquals(true, queuedRes.get("isQueued"));
         assertEquals(exp, queuedRes.get("startDate"));
+    }
+
+    @Test
+    public void testGstinProfileUpdateAndBillingInfo() {
+        SuperAdmin admin = SuperAdmin.builder()
+                .id(1)
+                .username("superadmin")
+                .email("superadmin@qunicapp.com")
+                .name("System Super Admin")
+                .password(SuperAdmin.PASSWORD_ENCODER.encode("SuperAdmin@123"))
+                .role("SUPERADMIN")
+                .status(1)
+                .createdAt(new Timestamp(System.currentTimeMillis()))
+                .build();
+        when(superAdminDao.findByUsername("superadmin")).thenReturn(admin);
+        when(jwtTokenUtil.generateToken(any(), any())).thenReturn("mock.jwt.token");
+
+        Map<String, Object> loginRes = superAdminService.login("superadmin", "SuperAdmin@123", null);
+        assertEquals("03EQIPD8256B1Z5", loginRes.get("gstin"));
+
+        Map<String, Object> profileRes = superAdminService.getProfile("superadmin");
+        assertEquals("03EQIPD8256B1Z5", profileRes.get("gstin"));
+
+        Map<String, Object> billingRes = superAdminService.getCompanyBillingInfo();
+        assertEquals("QunicApp", billingRes.get("companyName"));
+        assertEquals("03EQIPD8256B1Z5", billingRes.get("gstin"));
+
+        Map<String, Object> updatedRes = superAdminService.updateGstin("superadmin", "03eqipd8256b1z5");
+        assertEquals("03EQIPD8256B1Z5", updatedRes.get("gstin"));
+        assertEquals("03EQIPD8256B1Z5", admin.getGstin());
+        verify(superAdminDao, org.mockito.Mockito.atLeastOnce()).saveAuditLog(any());
+
+        assertThrows(BadGatewayRequest.class, () -> {
+            superAdminService.updateGstin("superadmin", "   ");
+        });
     }
 }

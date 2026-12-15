@@ -63,7 +63,7 @@ public class CustomPaymentOfferServiceTest {
         User owner1 = new User();
         owner1.setId(1);
         owner1.setName("Owner One");
-        owner1.setEmail_id("owner1@qunic.com|admin");
+        owner1.setEmail_id("owner1@qunicapp.com|admin");
         when(superAdminDao.getOwnerById(1)).thenReturn(owner1);
         when(offerDao.findByOfferCode(anyString())).thenReturn(null);
         when(offerDao.save(any(CustomPaymentOffer.class))).thenAnswer(inv -> {
