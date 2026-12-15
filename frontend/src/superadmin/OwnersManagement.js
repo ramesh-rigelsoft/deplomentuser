@@ -44,6 +44,7 @@ const OwnersManagement = () => {
   const [showCustomOfferModal, setShowCustomOfferModal] = useState(false);
   const [offerServiceName, setOfferServiceName] = useState("");
   const [offerAmount, setOfferAmount] = useState("");
+  const [offerBranchCode, setOfferBranchCode] = useState("");
   const [offerDescription, setOfferDescription] = useState("");
   const [offerValidUntil, setOfferValidUntil] = useState("");
   const [offerSendEmail, setOfferSendEmail] = useState(true);
@@ -303,6 +304,7 @@ const OwnersManagement = () => {
   const openQuickCustomOfferModal = () => {
     setOfferServiceName("");
     setOfferAmount("");
+    setOfferBranchCode("");
     setOfferDescription("");
     setOfferValidUntil("");
     setOfferSendEmail(true);
@@ -319,6 +321,7 @@ const OwnersManagement = () => {
     try {
       const res = await superadminApi.post("/custom-offers", {
         ownerId: selectedOwnerId,
+        branchCode: offerBranchCode || null,
         serviceName: offerServiceName.trim(),
         amount: Number(offerAmount),
         description: offerDescription.trim() || null,
@@ -1611,6 +1614,24 @@ const OwnersManagement = () => {
                   placeholder="e.g. 1000"
                   required
                 />
+              </div>
+
+              <div className="mb-3">
+                <label className="form-label small fw-bold mb-1">
+                  Target Branch (Optional)
+                </label>
+                <select
+                  className="form-select form-select-sm"
+                  value={offerBranchCode}
+                  onChange={(e) => setOfferBranchCode(e.target.value)}
+                >
+                  <option value="">All / Any Branch</option>
+                  {(ownerDetail?.branches || []).map((b) => (
+                    <option key={b.branchCode} value={b.branchCode}>
+                      {b.branchCode} - {b.branchName}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="mb-3">

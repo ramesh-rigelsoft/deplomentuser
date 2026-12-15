@@ -13,6 +13,7 @@ const CustomOffers = () => {
     totalPendingAmount: 0,
   });
   const [owners, setOwners] = useState([]);
+  const [allBranches, setAllBranches] = useState([]);
   const [loading, setLoading] = useState(false);
 
   const [search, setSearch] = useState("");
@@ -22,8 +23,11 @@ const CustomOffers = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editingId, setEditingId] = useState(0);
+  const [editOwnerId, setEditOwnerId] = useState(0);
+  const [editBranchCode, setEditBranchCode] = useState("");
   const [ownerSearch, setOwnerSearch] = useState("");
   const [selectedOwnerIds, setSelectedOwnerIds] = useState([]);
+  const [ownerBranchSelections, setOwnerBranchSelections] = useState({});
   const [serviceName, setServiceName] = useState("");
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
@@ -37,6 +41,7 @@ const CustomOffers = () => {
 
   useEffect(() => {
     fetchOwners();
+    fetchBranches();
   }, []);
 
   const fetchOffers = async () => {
@@ -74,6 +79,15 @@ const CustomOffers = () => {
     }
   };
 
+  const fetchBranches = async () => {
+    try {
+      const res = await superadminApi.get("/branches");
+      setAllBranches(res?.data?.data || []);
+    } catch (err) {
+      console.error("Error fetching branches:", err);
+    }
+  };
+
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     fetchOffers();
@@ -82,24 +96,31 @@ const CustomOffers = () => {
   const openCreateModal = () => {
     setIsEditing(false);
     setEditingId(0);
+    setEditOwnerId(0);
+    setEditBranchCode("");
     setOwnerSearch("");
     setSelectedOwnerIds([]);
+    setOwnerBranchSelections({});
     setServiceName("");
     setAmount("");
     setDescription("");
     setValidUntil("");
     setSendEmail(true);
     if (owners.length === 0) fetchOwners();
+    if (allBranches.length === 0) fetchBranches();
     setModalOpen(true);
   };
 
   const openEditModal = (offer) => {
     setIsEditing(true);
     setEditingId(offer.id);
+    setEditOwnerId(offer.ownerId || 0);
+    setEditBranchCode(offer.assignedBranchCode || "");
     setServiceName(offer.serviceName || "");
     setAmount(offer.amount ?? "");
     setDescription(offer.description || "");
     setValidUntil(offer.validUntil ? String(offer.validUntil).slice(0, 16) : "");
+    if (allBranches.length === 0) fetchBranches();
     setModalOpen(true);
   };
 
@@ -143,11 +164,16 @@ const CustomOffers = () => {
           amount: Number(amount),
           description: description.trim() || null,
           validUntil: validUntil || null,
+          assignedBranchCode: editBranchCode || null,
         });
         toast.success(res?.data?.message || "Offer updated successfully.");
       } else {
+        const targets = selectedOwnerIds.map((id) => ({
+          ownerId: id,
+          branchCode: ownerBranchSelections[id] || null,
+        }));
         const res = await superadminApi.post("/custom-offers", {
-          ownerIds: selectedOwnerIds,
+          targets,
           serviceName: serviceName.trim(),
           amount: Number(amount),
           description: description.trim() || null,
@@ -417,8 +443,25 @@ const CustomOffers = () => {
                     <td style={{ padding: "0.75rem 1rem", fontWeight: 700, color: "#059669", fontSize: "0.95rem" }}>
                       {formatCurrency(o.amount)}
                     </td>
-                    <td style={{ padding: "0.75rem 1rem", fontFamily: "monospace", fontSize: "0.8rem" }}>
-                      {o.branchCode || "-"}
+                    <td style={{ padding: "0.75rem 1rem", fontFamily: "monospace", fontSize: "0.78rem" }}>
+                      {o.assignedBranchCode ? (
+                        <span
+                          style={{
+                            backgroundColor: "#ede9fe",
+                            color: "#5b21b6",
+                            padding: "0.18rem 0.5rem",
+                            borderRadius: "6px",
+                            fontWeight: 700,
+                          }}
+                          title="Restricted to this assigned branch"
+                        >
+                          Assigned: {o.assignedBranchCode}
+                        </span>
+                      ) : o.branchCode ? (
+                        <span>{o.branchCode}</span>
+                      ) : (
+                        <span style={{ color: "#94a3b8" }}>Any Branch</span>
+                      )}
                     </td>
                     <td style={{ padding: "0.75rem 1rem", fontSize: "0.78rem", color: "#475569" }}>
                       {formatDate(o.validUntil)}
@@ -623,6 +666,28 @@ const CustomOffers = () => {
                   />
                 </div>
 
+                {isEditing && (
+                  <div className="col-12">
+                    <label className="form-label small fw-bold">
+                      Assigned Branch <span className="text-muted fw-normal">(Optional — lock offer to one branch)</span>
+                    </label>
+                    <select
+                      className="form-select form-select-sm"
+                      value={editBranchCode}
+                      onChange={(e) => setEditBranchCode(e.target.value)}
+                    >
+                      <option value="">All / Any Branch</option>
+                      {allBranches
+                        .filter((b) => b.ownerId === editOwnerId)
+                        .map((b) => (
+                          <option key={b.branchCode} value={b.branchCode}>
+                            {b.branchCode} - {b.branchName}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                )}
+
                 {!isEditing && (
                   <div className="col-12">
                     <div className="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
@@ -670,21 +735,33 @@ const CustomOffers = () => {
                       ) : (
                         filteredOwners.map((o) => {
                           const checked = selectedOwnerIds.includes(o.ownerId);
+                          const ownerBranches = allBranches.filter((b) => b.ownerId === o.ownerId);
                           return (
-                            <label
+                            <div
                               key={o.ownerId}
                               style={{
                                 display: "flex",
                                 justifyContent: "space-between",
                                 alignItems: "center",
-                                padding: "0.5rem 0.85rem",
+                                flexWrap: "wrap",
+                                gap: "0.5rem",
+                                padding: "0.55rem 0.85rem",
                                 borderBottom: "1px solid #f1f5f9",
                                 backgroundColor: checked ? "#eff6ff" : "#ffffff",
-                                cursor: "pointer",
                                 fontSize: "0.84rem",
                               }}
                             >
-                              <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+                              <label
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "0.6rem",
+                                  cursor: "pointer",
+                                  margin: 0,
+                                  flex: 1,
+                                  minWidth: "220px",
+                                }}
+                              >
                                 <input
                                   type="checkbox"
                                   checked={checked}
@@ -698,8 +775,34 @@ const CustomOffers = () => {
                                     {o.email} | {o.mobile}
                                   </div>
                                 </div>
-                              </div>
-                            </label>
+                              </label>
+
+                              {checked && (
+                                <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                                  <span style={{ fontSize: "0.74rem", fontWeight: 600, color: "#475569" }}>
+                                    Branch:
+                                  </span>
+                                  <select
+                                    className="form-select form-select-sm"
+                                    style={{ width: "210px", fontSize: "0.78rem" }}
+                                    value={ownerBranchSelections[o.ownerId] || ""}
+                                    onChange={(e) =>
+                                      setOwnerBranchSelections((prev) => ({
+                                        ...prev,
+                                        [o.ownerId]: e.target.value,
+                                      }))
+                                    }
+                                  >
+                                    <option value="">All / Any Branch</option>
+                                    {ownerBranches.map((b) => (
+                                      <option key={b.branchCode} value={b.branchCode}>
+                                        {b.branchCode} - {b.branchName}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              )}
+                            </div>
                           );
                         })
                       )}

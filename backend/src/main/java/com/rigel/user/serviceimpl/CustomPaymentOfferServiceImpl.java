@@ -6,10 +6,9 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -22,6 +21,7 @@ import com.rigel.user.dao.ISuperAdminDao;
 import com.rigel.user.exception.BadGatewayRequest;
 import com.rigel.user.exception.TaskTitleNotFound;
 import com.rigel.user.model.CustomPaymentOffer;
+import com.rigel.user.model.OfficeBranch;
 import com.rigel.user.model.PaymentTransaction;
 import com.rigel.user.model.SuperAdminAuditLog;
 import com.rigel.user.model.User;
@@ -87,33 +87,67 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
         LocalDateTime validUntil = parseDateTime(getString(payload, "validUntil"), true);
         boolean sendEmail = payload.get("sendEmail") == null || Boolean.parseBoolean(String.valueOf(payload.get("sendEmail")));
 
-        Set<Integer> ownerIds = new LinkedHashSet<>();
+        Map<Integer, String> targetBranchByOwner = new LinkedHashMap<>();
+        if (payload.get("targets") instanceof List<?>) {
+            for (Object item : (List<?>) payload.get("targets")) {
+                if (item instanceof Map<?, ?>) {
+                    Map<?, ?> tm = (Map<?, ?>) item;
+                    Integer id = parseIntOrNull(tm.get("ownerId"));
+                    if (id != null && id > 0) {
+                        Object bObj = tm.get("branchCode");
+                        String bCode = bObj != null ? trimOrNull(String.valueOf(bObj)) : null;
+                        targetBranchByOwner.put(id, bCode);
+                    }
+                }
+            }
+        }
+
+        Map<String, String> ownerBranchMap = new HashMap<>();
+        if (payload.get("ownerBranchMap") instanceof Map<?, ?>) {
+            for (Map.Entry<?, ?> entry : ((Map<?, ?>) payload.get("ownerBranchMap")).entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null) {
+                    ownerBranchMap.put(String.valueOf(entry.getKey()).trim(), trimOrNull(String.valueOf(entry.getValue())));
+                }
+            }
+        }
+
         if (payload.get("ownerIds") instanceof List<?>) {
             for (Object item : (List<?>) payload.get("ownerIds")) {
                 Integer id = parseIntOrNull(item);
-                if (id != null && id > 0) {
-                    ownerIds.add(id);
+                if (id != null && id > 0 && !targetBranchByOwner.containsKey(id)) {
+                    String mappedBranch = ownerBranchMap.get(String.valueOf(id));
+                    targetBranchByOwner.put(id, mappedBranch);
                 }
             }
         }
         Integer singleOwnerId = parseIntOrNull(payload.get("ownerId"));
         if (singleOwnerId != null && singleOwnerId > 0) {
-            ownerIds.add(singleOwnerId);
+            String singleBranch = trimOrNull(getString(payload, "branchCode"));
+            if (singleBranch == null) {
+                singleBranch = trimOrNull(getString(payload, "assignedBranchCode"));
+            }
+            if (singleBranch == null) {
+                singleBranch = ownerBranchMap.get(String.valueOf(singleOwnerId));
+            }
+            targetBranchByOwner.putIfAbsent(singleOwnerId, singleBranch);
         }
 
-        if (ownerIds.isEmpty()) {
+        if (targetBranchByOwner.isEmpty()) {
             throw new BadGatewayRequest("Please select at least one owner.");
         }
 
         LocalDateTime now = LocalDateTime.now();
         List<Map<String, Object>> createdOffers = new ArrayList<>();
 
-        for (Integer ownerId : ownerIds) {
+        for (Map.Entry<Integer, String> entry : targetBranchByOwner.entrySet()) {
+            Integer ownerId = entry.getKey();
+            String requestedBranch = entry.getValue();
             User owner = superAdminDao.getOwnerById(ownerId);
             if (owner == null) {
                 continue;
             }
 
+            String canonicalAssignedBranch = resolveOwnerBranch(ownerId, requestedBranch);
             String offerCode = generateUniqueOfferCode();
             CustomPaymentOffer offer = CustomPaymentOffer.builder()
                     .offerCode(offerCode)
@@ -123,6 +157,8 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
                     .amount(roundedAmount)
                     .currency("INR")
                     .status("PENDING")
+                    .assignedBranchCode(canonicalAssignedBranch)
+                    .branchCode(canonicalAssignedBranch)
                     .validUntil(validUntil)
                     .createdBy(adminUsername)
                     .createdAt(now)
@@ -134,7 +170,8 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
 
             saveAudit(adminUsername, "CREATE_CUSTOM_OFFER", String.valueOf(saved.getId()),
                     "Sent custom offer " + offerCode + " (" + serviceName + ", Rs." + roundedAmount
-                            + ") to Owner #" + ownerId);
+                            + ") to Owner #" + ownerId
+                            + (canonicalAssignedBranch != null ? " | Assigned Branch: " + canonicalAssignedBranch : ""));
 
             if (sendEmail && emailService != null) {
                 String ownerEmail = cleanEmail(owner.getEmail_id());
@@ -147,10 +184,13 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
                                 + "<div><b>Offer Code:</b> " + offerCode + "</div>"
                                 + "<div><b>Service:</b> " + serviceName + "</div>"
                                 + "<div><b>Amount:</b> Rs. " + String.format("%.2f", roundedAmount) + "</div>"
+                                + (canonicalAssignedBranch != null ? "<div><b>Assigned Branch:</b> " + canonicalAssignedBranch + "</div>" : "")
                                 + (description != null ? "<div><b>Notes:</b> " + description + "</div>" : "")
                                 + "<div><b>Valid Until:</b> " + validStr + "</div>"
                                 + "</div>"
-                                + "<p>Open your <b>Subscription Plans</b> page, select your branch, choose this offer, and complete payment.</p>";
+                                + "<p>Open your <b>Subscription Plans</b> page, select your branch"
+                                + (canonicalAssignedBranch != null ? " (<b>" + canonicalAssignedBranch + "</b>)" : "")
+                                + ", choose this offer, and complete payment.</p>";
                         emailService.sendGenericHtmlEmailAsync(
                                 ownerEmail,
                                 "New Service Offer: " + serviceName + " (Rs." + String.format("%.2f", roundedAmount) + ") | Qunic",
@@ -205,6 +245,14 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
         }
         if (payload.containsKey("validUntil")) {
             existing.setValidUntil(parseDateTime(getString(payload, "validUntil"), true));
+        }
+        if (payload.containsKey("assignedBranchCode") || payload.containsKey("branchCode")) {
+            String reqBranch = payload.containsKey("assignedBranchCode")
+                    ? trimOrNull(getString(payload, "assignedBranchCode"))
+                    : trimOrNull(getString(payload, "branchCode"));
+            String canonical = resolveOwnerBranch(existing.getOwnerId(), reqBranch);
+            existing.setAssignedBranchCode(canonical);
+            existing.setBranchCode(canonical);
         }
 
         existing.setUpdatedAt(LocalDateTime.now());
@@ -282,11 +330,19 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
         if (branchCode == null || branchCode.trim().isEmpty()) {
             throw new BadGatewayRequest("Please select a branch before paying.");
         }
+        String cleanBranch = branchCode.trim();
+        if (offer.getAssignedBranchCode() != null && !offer.getAssignedBranchCode().trim().isEmpty()) {
+            if (!offer.getAssignedBranchCode().trim().equalsIgnoreCase(cleanBranch)) {
+                throw new BadGatewayRequest("This offer is assigned only to branch '"
+                        + offer.getAssignedBranchCode() + "'. Please select branch '"
+                        + offer.getAssignedBranchCode() + "' to pay.");
+            }
+            cleanBranch = offer.getAssignedBranchCode().trim();
+        }
         if (offer.getAmount() == null || offer.getAmount() <= 0) {
             throw new BadGatewayRequest("Invalid offer amount.");
         }
 
-        String cleanBranch = branchCode.trim();
         double payableAmount = round2(offer.getAmount());
 
         Map<String, String> notes = new HashMap<>();
@@ -378,6 +434,13 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
         String finalBranch = (branchCode != null && !branchCode.trim().isEmpty())
                 ? branchCode.trim()
                 : offer.getBranchCode();
+        if (offer.getAssignedBranchCode() != null && !offer.getAssignedBranchCode().trim().isEmpty()) {
+            if (finalBranch == null || !offer.getAssignedBranchCode().trim().equalsIgnoreCase(finalBranch)) {
+                throw new BadGatewayRequest("This offer is assigned only to branch '"
+                        + offer.getAssignedBranchCode() + "'.");
+            }
+            finalBranch = offer.getAssignedBranchCode().trim();
+        }
 
         offer.setStatus("PAID");
         offer.setBranchCode(finalBranch);
@@ -472,6 +535,7 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
         m.put("currency", o.getCurrency());
         m.put("status", o.getStatus());
         m.put("isExpired", isExpired);
+        m.put("assignedBranchCode", o.getAssignedBranchCode());
         m.put("branchCode", o.getBranchCode());
         m.put("razorpayOrderId", o.getRazorpayOrderId());
         m.put("razorpayPaymentId", o.getRazorpayPaymentId());
@@ -481,6 +545,22 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
         m.put("createdAt", o.getCreatedAt());
         m.put("updatedAt", o.getUpdatedAt());
         return m;
+    }
+
+    private String resolveOwnerBranch(int ownerId, String requestedBranch) {
+        String clean = trimOrNull(requestedBranch);
+        if (clean == null) {
+            return null;
+        }
+        List<OfficeBranch> ownerBranches = superAdminDao.getBranchesByOwnerId(ownerId);
+        if (ownerBranches != null) {
+            for (OfficeBranch b : ownerBranches) {
+                if (b.getBranchCode() != null && b.getBranchCode().trim().equalsIgnoreCase(clean)) {
+                    return b.getBranchCode().trim();
+                }
+            }
+        }
+        throw new BadGatewayRequest("Branch '" + clean + "' does not belong to Owner #" + ownerId + ".");
     }
 
     private String generateUniqueOfferCode() {

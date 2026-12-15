@@ -59,6 +59,9 @@ public class CustomPaymentOffer implements Serializable {
     private String status = "PENDING";
 
     @Column(length = 80)
+    private String assignedBranchCode;
+
+    @Column(length = 80)
     private String branchCode;
 
     @Column(length = 100)

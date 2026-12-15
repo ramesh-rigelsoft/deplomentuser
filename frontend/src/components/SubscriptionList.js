@@ -732,6 +732,15 @@ const SubscriptionPlanList = () => {
       fail("Please select a branch.");
       return;
     }
+    if (
+      activeOffer.assignedBranchCode &&
+      activeOffer.assignedBranchCode.trim().toUpperCase() !== offerBranchCode.trim().toUpperCase()
+    ) {
+      fail(
+        `This offer is assigned only to branch ${activeOffer.assignedBranchCode}. Please select branch ${activeOffer.assignedBranchCode} to pay.`
+      );
+      return;
+    }
 
     setPayingOffer(true);
     try {
@@ -908,6 +917,26 @@ const SubscriptionPlanList = () => {
   const pendingOffers = customOffers.filter((o) => o.status === "PENDING" && !o.isExpired);
   const paidOffers = customOffers.filter((o) => o.status === "PAID");
   const selectedOffer = pendingOffers.find((o) => String(o.id) === String(selectedOfferId)) || null;
+  const assignedOfferBranch = selectedOffer?.assignedBranchCode ? String(selectedOffer.assignedBranchCode).trim() : "";
+  const offerBranchMismatch = Boolean(
+    assignedOfferBranch &&
+    offerBranchCode &&
+    offerBranchCode.trim().toUpperCase() !== assignedOfferBranch.toUpperCase()
+  );
+  const canPaySelectedOffer = Boolean(
+    selectedOffer &&
+    offerBranchCode &&
+    (!assignedOfferBranch || offerBranchCode.trim().toUpperCase() === assignedOfferBranch.toUpperCase())
+  );
+
+  const handleSelectCustomOffer = (nextOfferId) => {
+    setSelectedOfferId(String(nextOfferId));
+    const found = pendingOffers.find((o) => String(o.id) === String(nextOfferId));
+    const reqBranch = found?.assignedBranchCode ? String(found.assignedBranchCode).trim() : "";
+    if (reqBranch && offerBranchCode && offerBranchCode.trim().toUpperCase() !== reqBranch.toUpperCase()) {
+      setOfferBranchCode("");
+    }
+  };
 
   const renderPlanAction = (plan) => {
     if (queuedSub) {
@@ -1371,24 +1400,55 @@ const SubscriptionPlanList = () => {
             <div className="sp-checkout">
               <div className="sp-checkout__main">
                 <div className="sp-field">
-                  <label htmlFor="sp-offer-branch">Select Branch</label>
+                  <label htmlFor="sp-offer-branch">
+                    Select Branch{" "}
+                    {assignedOfferBranch && (
+                      <span className="sp-chip sp-chip--warn" style={{ marginLeft: 6 }}>
+                        Assigned: {assignedOfferBranch}
+                      </span>
+                    )}
+                  </label>
                   <select
                     id="sp-offer-branch"
                     className="sp-select"
                     value={offerBranchCode}
                     onChange={(e) => setOfferBranchCode(e.target.value)}
                   >
-                    <option value="">Select a branch</option>
+                    <option value="">
+                      {assignedOfferBranch
+                        ? `Select assigned branch (${assignedOfferBranch})`
+                        : "Select a branch"}
+                    </option>
                     {branchLoading ? (
                       <option disabled>Loading branches...</option>
                     ) : (
-                      branches.map((branch) => (
-                        <option key={branch.id} value={branch.branchCode}>
-                          {branch.branchCode} - {branch.branchName}
-                        </option>
-                      ))
+                      branches.map((branch) => {
+                        const isDisallowed = Boolean(
+                          assignedOfferBranch &&
+                          String(branch.branchCode || "").trim().toUpperCase() !== assignedOfferBranch.toUpperCase()
+                        );
+                        return (
+                          <option
+                            key={branch.id}
+                            value={branch.branchCode}
+                            disabled={isDisallowed}
+                          >
+                            {branch.branchCode} - {branch.branchName}
+                            {isDisallowed ? " (Not assigned to this offer)" : ""}
+                          </option>
+                        );
+                      })
                     )}
                   </select>
+                  {offerBranchMismatch ? (
+                    <p className="sp-hint sp-hint--bad">
+                      This offer is assigned only to branch <strong>{assignedOfferBranch}</strong>. Please select that branch to pay.
+                    </p>
+                  ) : assignedOfferBranch && !offerBranchCode ? (
+                    <p className="sp-hint" style={{ color: "var(--sp-ink-2)" }}>
+                      Only assigned branch <strong>{assignedOfferBranch}</strong> can be selected for this offer.
+                    </p>
+                  ) : null}
                 </div>
 
                 <div className="sp-field">
@@ -1397,12 +1457,13 @@ const SubscriptionPlanList = () => {
                     id="sp-offer-select"
                     className="sp-select"
                     value={selectedOfferId}
-                    onChange={(e) => setSelectedOfferId(e.target.value)}
+                    onChange={(e) => handleSelectCustomOffer(e.target.value)}
                   >
                     <option value="">Choose an offer</option>
                     {pendingOffers.map((o) => (
                       <option key={o.id} value={o.id}>
                         {o.serviceName} ({o.offerCode}) — {money(o.amount)}
+                        {o.assignedBranchCode ? ` [Branch: ${o.assignedBranchCode}]` : ""}
                       </option>
                     ))}
                   </select>
@@ -1414,7 +1475,7 @@ const SubscriptionPlanList = () => {
                         <button
                           key={o.id}
                           type="button"
-                          onClick={() => setSelectedOfferId(String(o.id))}
+                          onClick={() => handleSelectCustomOffer(o.id)}
                           className={`sp-coupon ${isSel ? "sp-coupon--applied" : ""}`}
                           style={{ textAlign: "left" }}
                         >
@@ -1422,6 +1483,7 @@ const SubscriptionPlanList = () => {
                             <strong>{o.serviceName}</strong>
                             <span style={{ display: "block", fontSize: "0.74rem", opacity: 0.85 }}>
                               {o.offerCode}
+                              {o.assignedBranchCode ? ` · Branch: ${o.assignedBranchCode}` : " · Any Branch"}
                               {o.validUntil ? ` · Valid till ${formatDay(o.validUntil)}` : ""}
                             </span>
                             {o.description && (
@@ -1453,8 +1515,14 @@ const SubscriptionPlanList = () => {
                         <span>Offer Code</span>
                         <strong>{selectedOffer.offerCode}</strong>
                       </div>
+                      {assignedOfferBranch && (
+                        <div className="sp-summary__row">
+                          <span>Assigned Branch</span>
+                          <strong>{assignedOfferBranch}</strong>
+                        </div>
+                      )}
                       <div className="sp-summary__row">
-                        <span>Branch</span>
+                        <span>Selected Branch</span>
                         <strong>{offerBranchCode || "Not selected"}</strong>
                       </div>
                     </div>
@@ -1465,7 +1533,7 @@ const SubscriptionPlanList = () => {
                     <button
                       type="button"
                       className="sp-btn sp-btn--success sp-btn--block"
-                      disabled={payingOffer || !offerBranchCode}
+                      disabled={payingOffer || !canPaySelectedOffer}
                       onClick={handlePayCustomOffer}
                     >
                       {payingOffer ? "Processing..." : `Pay ${money(selectedOffer.amount)}`}

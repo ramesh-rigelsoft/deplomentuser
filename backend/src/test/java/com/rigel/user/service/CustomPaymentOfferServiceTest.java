@@ -24,6 +24,7 @@ import com.rigel.user.dao.ICustomPaymentOfferDao;
 import com.rigel.user.dao.ISuperAdminDao;
 import com.rigel.user.exception.BadGatewayRequest;
 import com.rigel.user.model.CustomPaymentOffer;
+import com.rigel.user.model.OfficeBranch;
 import com.rigel.user.model.PaymentTransaction;
 import com.rigel.user.model.User;
 import com.rigel.user.serviceimpl.CustomPaymentOfferServiceImpl;
@@ -156,5 +157,76 @@ public class CustomPaymentOfferServiceTest {
         assertEquals("pay_1", offer.getRazorpayPaymentId());
         assertEquals("SUCCESS", existingTx.getStatus());
         verify(superAdminDao).savePaymentTransaction(existingTx);
+    }
+
+    @Test
+    public void testAssignedBranchValidationOnCreateAndPay() {
+        User owner1 = new User();
+        owner1.setId(1);
+        owner1.setName("Owner One");
+        OfficeBranch br1 = new OfficeBranch();
+        br1.setOwnerId(1);
+        br1.setBranchCode("BR01");
+
+        when(superAdminDao.getOwnerById(1)).thenReturn(owner1);
+        when(superAdminDao.getBranchesByOwnerId(1)).thenReturn(Arrays.asList(br1));
+        when(offerDao.findByOfferCode(anyString())).thenReturn(null);
+        when(offerDao.save(any(CustomPaymentOffer.class))).thenAnswer(inv -> {
+            CustomPaymentOffer o = inv.getArgument(0);
+            if (o.getId() == 0) o.setId(30);
+            return o;
+        });
+
+        // Foreign branch rejected on create
+        Map<String, Object> badTarget = new HashMap<>();
+        badTarget.put("ownerId", 1);
+        badTarget.put("branchCode", "OTHER_BR");
+        Map<String, Object> badReq = new HashMap<>();
+        badReq.put("targets", Arrays.asList(badTarget));
+        badReq.put("serviceName", "Branch Add-on");
+        badReq.put("amount", 1000);
+        badReq.put("sendEmail", false);
+        assertThrows(BadGatewayRequest.class, () -> offerService.createOffersForOwners(badReq, "superadmin"));
+
+        // Valid owner branch accepted
+        Map<String, Object> goodTarget = new HashMap<>();
+        goodTarget.put("ownerId", 1);
+        goodTarget.put("branchCode", "br01");
+        Map<String, Object> goodReq = new HashMap<>();
+        goodReq.put("targets", Arrays.asList(goodTarget));
+        goodReq.put("serviceName", "Branch Add-on");
+        goodReq.put("amount", 1000);
+        goodReq.put("sendEmail", false);
+        Map<String, Object> created = offerService.createOffersForOwners(goodReq, "superadmin");
+        List<?> list = (List<?>) created.get("offers");
+        Map<?, ?> first = (Map<?, ?>) list.get(0);
+        assertEquals("BR01", first.get("assignedBranchCode"));
+
+        // Enforce assigned branch on payment initiation
+        CustomPaymentOffer assignedOffer = CustomPaymentOffer.builder()
+                .id(30)
+                .offerCode("QOFF-BR01")
+                .ownerId(1)
+                .serviceName("Branch Add-on")
+                .amount(1000.0)
+                .currency("INR")
+                .status("PENDING")
+                .assignedBranchCode("BR01")
+                .build();
+        when(offerDao.findById(30)).thenReturn(assignedOffer);
+
+        assertThrows(BadGatewayRequest.class, () -> offerService.initiateOfferPayment(1, 30, "BR02"));
+
+        Map<String, Object> orderMock = new HashMap<>();
+        orderMock.put("orderId", "order_mock_br01");
+        orderMock.put("amount", 100000L);
+        orderMock.put("currency", "INR");
+        orderMock.put("mockMode", true);
+        when(razorpayService.createOrder(anyDouble(), anyString(), anyString(), any())).thenReturn(orderMock);
+        when(razorpayService.getKeyId()).thenReturn("rzp_test_123");
+
+        Map<String, Object> payOk = offerService.initiateOfferPayment(1, 30, "BR01");
+        assertEquals("BR01", payOk.get("branchCode"));
+        assertEquals("order_mock_br01", payOk.get("orderId"));
     }
 }
