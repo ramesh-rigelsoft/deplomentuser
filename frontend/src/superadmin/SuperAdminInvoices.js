@@ -61,32 +61,61 @@ const SuperAdminInvoices = () => {
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
+  const [exporting, setExporting] = useState(false);
+  const [pagination, setPagination] = useState({
+    page: 0,
+    size: 10,
+    totalElements: 0,
+    totalPages: 0,
+    hasNext: false,
+    hasPrevious: false,
+    from: 0,
+    to: 0,
+  });
 
   useEffect(() => {
-    fetchInvoices();
-  }, [categoryFilter]);
+    fetchInvoices({ page: 0 });
+  }, [categoryFilter, pageSize]);
+
+  const buildFilterParams = (overrides = {}) => {
+    const qSearch = overrides.search !== undefined ? overrides.search : search;
+    const qCat = overrides.category !== undefined ? overrides.category : categoryFilter;
+    const qStart = overrides.startDate !== undefined ? overrides.startDate : startDate;
+    const qEnd = overrides.endDate !== undefined ? overrides.endDate : endDate;
+
+    const params = new URLSearchParams();
+    if (qSearch && qSearch.trim()) params.set("search", qSearch.trim());
+    if (qCat && qCat !== "ALL") params.set("category", qCat);
+    if (qStart) params.set("startDate", qStart);
+    if (qEnd) params.set("endDate", qEnd);
+    return params;
+  };
 
   const fetchInvoices = async (overrides = {}) => {
     setLoading(true);
     try {
-      const qSearch = overrides.search !== undefined ? overrides.search : search;
-      const qCat = overrides.category !== undefined ? overrides.category : categoryFilter;
-      const qStart = overrides.startDate !== undefined ? overrides.startDate : startDate;
-      const qEnd = overrides.endDate !== undefined ? overrides.endDate : endDate;
+      const targetPage = overrides.page !== undefined ? overrides.page : page;
+      const targetSize = overrides.size !== undefined ? overrides.size : pageSize;
 
-      const params = new URLSearchParams();
-      if (qSearch && qSearch.trim()) params.set("search", qSearch.trim());
-      if (qCat && qCat !== "ALL") params.set("category", qCat);
-      if (qStart) params.set("startDate", qStart);
-      if (qEnd) params.set("endDate", qEnd);
+      const params = buildFilterParams(overrides);
+      params.set("page", String(targetPage));
+      params.set("size", String(targetSize));
 
-      const url = `/invoices${params.toString() ? `?${params.toString()}` : ""}`;
+      const url = `/invoices?${params.toString()}`;
       const res = await superadminApi.get(url);
       const data = res?.data?.data || {};
       setInvoices(Array.isArray(data.invoices) ? data.invoices : []);
       if (data.summary) setSummary(data.summary);
       if (data.supplier) setSupplier({ ...DEFAULT_SUPPLIER, ...data.supplier });
       if (data.invoiceSequence) setInvoiceSeq(data.invoiceSequence);
+      if (data.pagination) {
+        setPagination(data.pagination);
+        setPage(data.pagination.page || 0);
+      } else {
+        setPage(targetPage);
+      }
     } catch (err) {
       console.error("Error fetching invoices:", err);
       toast.error(err?.response?.data?.message || "Failed to load invoices.");
@@ -97,7 +126,7 @@ const SuperAdminInvoices = () => {
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    fetchInvoices();
+    fetchInvoices({ page: 0 });
   };
 
   const handleReset = () => {
@@ -105,7 +134,8 @@ const SuperAdminInvoices = () => {
     setCategoryFilter("ALL");
     setStartDate("");
     setEndDate("");
-    fetchInvoices({ search: "", category: "ALL", startDate: "", endDate: "" });
+    setPage(0);
+    fetchInvoices({ search: "", category: "ALL", startDate: "", endDate: "", page: 0 });
   };
 
   const computeNextPreview = (inputVal, seqInfo) => {
@@ -192,112 +222,144 @@ const SuperAdminInvoices = () => {
     });
   };
 
-  const handleDownloadExcel = () => {
-    if (!invoices || invoices.length === 0) {
-      toast.warning("No invoices available to export.");
-      return;
+  const handleDownloadExcel = async () => {
+    setExporting(true);
+    try {
+      const params = buildFilterParams();
+      params.set("exportAll", "true");
+      const res = await superadminApi.get(`/invoices?${params.toString()}`);
+      const data = res?.data?.data || {};
+      const exportRows = Array.isArray(data.invoices) ? data.invoices : invoices;
+      const exportSummary = data.summary || summary;
+      const exportSupplier = data.supplier ? { ...DEFAULT_SUPPLIER, ...data.supplier } : supplier;
+
+      if (!exportRows || exportRows.length === 0) {
+        toast.warning("No invoices available to export.");
+        return;
+      }
+
+      const rows = exportRows.map((inv, idx) => ({
+        "Sr No": idx + 1,
+        "Invoice No": inv.invoiceNo || "-",
+        "Invoice Date": formatDateOnly(inv.invoiceDate),
+        "Shop Name": inv.shopName || "-",
+        "Branch Code": inv.branchCode || "-",
+        "Owner Name": inv.ownerName || "-",
+        "Owner Email": inv.ownerEmail || "-",
+        "Owner Mobile": inv.ownerMobile || "-",
+        "Customer GSTIN": inv.customerGstin || "Unregistered",
+        "Place of Supply": inv.placeOfSupply || "-",
+        "Category Type": inv.categoryType || "-",
+        "Plan / Service": inv.itemTitle || "-",
+        "Item Code": inv.itemCode || "-",
+        "HSN / SAC": inv.hsnSac || "998314",
+        "Tax Type": inv.taxType || "-",
+        "Original Amount (INR)": Number(inv.originalAmount || 0),
+        "Discount (INR)": Number(inv.discountAmount || 0),
+        "Coupon Code": inv.couponCode || "",
+        "Taxable Value (INR)": Number(inv.taxableValue || 0),
+        "GST %": Number(inv.gstRate || 18),
+        "CGST (INR)": Number(inv.cgstAmount || 0),
+        "SGST (INR)": Number(inv.sgstAmount || 0),
+        "IGST (INR)": Number(inv.igstAmount || 0),
+        "Total GST (INR)": Number(inv.gstAmount || 0),
+        "Payable Amount (INR)": Number(inv.payableAmount || 0),
+        "Gateway": inv.gateway || "-",
+        "Payment Ref": inv.paymentRef || "-",
+        "Order Ref": inv.orderRef || "-",
+        "Status": inv.status || "PAID",
+      }));
+
+      rows.push({
+        "Sr No": "",
+        "Invoice No": "TOTAL",
+        "Invoice Date": "",
+        "Shop Name": `${exportSummary.totalInvoices || exportRows.length} Invoices`,
+        "Branch Code": "",
+        "Owner Name": "",
+        "Owner Email": "",
+        "Owner Mobile": "",
+        "Customer GSTIN": "",
+        "Place of Supply": "",
+        "Category Type": "",
+        "Plan / Service": "",
+        "Item Code": "",
+        "HSN / SAC": "",
+        "Tax Type": "",
+        "Original Amount (INR)": "",
+        "Discount (INR)": Number(exportSummary.totalDiscount || 0),
+        "Coupon Code": "",
+        "Taxable Value (INR)": Number(exportSummary.totalTaxableValue || 0),
+        "GST %": "",
+        "CGST (INR)": Number(exportSummary.totalCgst || 0),
+        "SGST (INR)": Number(exportSummary.totalSgst || 0),
+        "IGST (INR)": Number(exportSummary.totalIgst || 0),
+        "Total GST (INR)": Number(exportSummary.totalGst || 0),
+        "Payable Amount (INR)": Number(exportSummary.totalPayableAmount || 0),
+        "Gateway": "",
+        "Payment Ref": "",
+        "Order Ref": "",
+        "Status": "",
+      });
+
+      const wsInvoices = XLSX.utils.json_to_sheet(rows);
+      wsInvoices["!cols"] = [
+        { wch: 7 }, { wch: 18 }, { wch: 14 }, { wch: 24 }, { wch: 13 },
+        { wch: 22 }, { wch: 24 }, { wch: 14 }, { wch: 18 }, { wch: 20 },
+        { wch: 21 }, { wch: 24 }, { wch: 16 }, { wch: 11 }, { wch: 18 },
+        { wch: 18 }, { wch: 14 }, { wch: 16 }, { wch: 18 }, { wch: 8 },
+        { wch: 13 }, { wch: 13 }, { wch: 13 }, { wch: 15 }, { wch: 18 },
+        { wch: 11 }, { wch: 22 }, { wch: 22 }, { wch: 10 },
+      ];
+
+      const summaryRows = [
+        { Field: "Supplier Legal Name", Value: exportSupplier.legalName || "Rigel Automation" },
+        { Field: "Brand", Value: exportSupplier.brandLine || "QunicApp - a product of Rigel Automation" },
+        { Field: "Supplier GSTIN", Value: exportSupplier.gstin || "03EQIPD8256B1Z5" },
+        { Field: "Supplier State", Value: `${exportSupplier.state || "Punjab"} (${exportSupplier.stateCode || "03"})` },
+        { Field: "Category Filter", Value: categoryFilter },
+        { Field: "Date Filter", Value: startDate && endDate ? `${startDate} to ${endDate}` : "All Dates" },
+        { Field: "Total Invoices", Value: Number(exportSummary.totalInvoices || exportRows.length) },
+        { Field: "Total Taxable Value (INR)", Value: Number(exportSummary.totalTaxableValue || 0) },
+        { Field: "Total CGST (INR)", Value: Number(exportSummary.totalCgst || 0) },
+        { Field: "Total SGST (INR)", Value: Number(exportSummary.totalSgst || 0) },
+        { Field: "Total IGST (INR)", Value: Number(exportSummary.totalIgst || 0) },
+        { Field: "Total GST (INR)", Value: Number(exportSummary.totalGst || 0) },
+        { Field: "Total Discount (INR)", Value: Number(exportSummary.totalDiscount || 0) },
+        { Field: "Total Payable Amount (INR)", Value: Number(exportSummary.totalPayableAmount || 0) },
+      ];
+      const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+      wsSummary["!cols"] = [{ wch: 28 }, { wch: 44 }];
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, wsInvoices, "All Invoices");
+      XLSX.utils.book_append_sheet(wb, wsSummary, "GST Summary");
+
+      const stamp = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `Rigel_Automation_Invoices_${stamp}.xlsx`);
+      toast.success(`Exported ${exportRows.length} invoice(s) to Excel.`);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to export Excel report.");
+    } finally {
+      setExporting(false);
     }
+  };
 
-    const rows = invoices.map((inv, idx) => ({
-      "Sr No": idx + 1,
-      "Invoice No": inv.invoiceNo || "-",
-      "Invoice Date": formatDateOnly(inv.invoiceDate),
-      "Shop Name": inv.shopName || "-",
-      "Branch Code": inv.branchCode || "-",
-      "Owner Name": inv.ownerName || "-",
-      "Owner Email": inv.ownerEmail || "-",
-      "Owner Mobile": inv.ownerMobile || "-",
-      "Customer GSTIN": inv.customerGstin || "Unregistered",
-      "Place of Supply": inv.placeOfSupply || "-",
-      "Category Type": inv.categoryType || "-",
-      "Plan / Service": inv.itemTitle || "-",
-      "Item Code": inv.itemCode || "-",
-      "HSN / SAC": inv.hsnSac || "998314",
-      "Tax Type": inv.taxType || "-",
-      "Original Amount (INR)": Number(inv.originalAmount || 0),
-      "Discount (INR)": Number(inv.discountAmount || 0),
-      "Coupon Code": inv.couponCode || "",
-      "Taxable Value (INR)": Number(inv.taxableValue || 0),
-      "GST %": Number(inv.gstRate || 18),
-      "CGST (INR)": Number(inv.cgstAmount || 0),
-      "SGST (INR)": Number(inv.sgstAmount || 0),
-      "IGST (INR)": Number(inv.igstAmount || 0),
-      "Total GST (INR)": Number(inv.gstAmount || 0),
-      "Payable Amount (INR)": Number(inv.payableAmount || 0),
-      "Gateway": inv.gateway || "-",
-      "Payment Ref": inv.paymentRef || "-",
-      "Order Ref": inv.orderRef || "-",
-      "Status": inv.status || "PAID",
-    }));
-
-    rows.push({
-      "Sr No": "",
-      "Invoice No": "TOTAL",
-      "Invoice Date": "",
-      "Shop Name": `${summary.totalInvoices || invoices.length} Invoices`,
-      "Branch Code": "",
-      "Owner Name": "",
-      "Owner Email": "",
-      "Owner Mobile": "",
-      "Customer GSTIN": "",
-      "Place of Supply": "",
-      "Category Type": "",
-      "Plan / Service": "",
-      "Item Code": "",
-      "HSN / SAC": "",
-      "Tax Type": "",
-      "Original Amount (INR)": "",
-      "Discount (INR)": Number(summary.totalDiscount || 0),
-      "Coupon Code": "",
-      "Taxable Value (INR)": Number(summary.totalTaxableValue || 0),
-      "GST %": "",
-      "CGST (INR)": Number(summary.totalCgst || 0),
-      "SGST (INR)": Number(summary.totalSgst || 0),
-      "IGST (INR)": Number(summary.totalIgst || 0),
-      "Total GST (INR)": Number(summary.totalGst || 0),
-      "Payable Amount (INR)": Number(summary.totalPayableAmount || 0),
-      "Gateway": "",
-      "Payment Ref": "",
-      "Order Ref": "",
-      "Status": "",
-    });
-
-    const wsInvoices = XLSX.utils.json_to_sheet(rows);
-    wsInvoices["!cols"] = [
-      { wch: 7 }, { wch: 18 }, { wch: 14 }, { wch: 24 }, { wch: 13 },
-      { wch: 22 }, { wch: 24 }, { wch: 14 }, { wch: 18 }, { wch: 20 },
-      { wch: 21 }, { wch: 24 }, { wch: 16 }, { wch: 11 }, { wch: 18 },
-      { wch: 18 }, { wch: 14 }, { wch: 16 }, { wch: 18 }, { wch: 8 },
-      { wch: 13 }, { wch: 13 }, { wch: 13 }, { wch: 15 }, { wch: 18 },
-      { wch: 11 }, { wch: 22 }, { wch: 22 }, { wch: 10 },
-    ];
-
-    const summaryRows = [
-      { Field: "Supplier Legal Name", Value: supplier.legalName || "Rigel Automation" },
-      { Field: "Brand", Value: supplier.brandLine || "QunicApp - a product of Rigel Automation" },
-      { Field: "Supplier GSTIN", Value: supplier.gstin || "03EQIPD8256B1Z5" },
-      { Field: "Supplier State", Value: `${supplier.state || "Punjab"} (${supplier.stateCode || "03"})` },
-      { Field: "Category Filter", Value: categoryFilter },
-      { Field: "Date Filter", Value: startDate && endDate ? `${startDate} to ${endDate}` : "All Dates" },
-      { Field: "Total Invoices", Value: Number(summary.totalInvoices || invoices.length) },
-      { Field: "Total Taxable Value (INR)", Value: Number(summary.totalTaxableValue || 0) },
-      { Field: "Total CGST (INR)", Value: Number(summary.totalCgst || 0) },
-      { Field: "Total SGST (INR)", Value: Number(summary.totalSgst || 0) },
-      { Field: "Total IGST (INR)", Value: Number(summary.totalIgst || 0) },
-      { Field: "Total GST (INR)", Value: Number(summary.totalGst || 0) },
-      { Field: "Total Discount (INR)", Value: Number(summary.totalDiscount || 0) },
-      { Field: "Total Payable Amount (INR)", Value: Number(summary.totalPayableAmount || 0) },
-    ];
-    const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
-    wsSummary["!cols"] = [{ wch: 28 }, { wch: 44 }];
-
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, wsInvoices, "All Invoices");
-    XLSX.utils.book_append_sheet(wb, wsSummary, "GST Summary");
-
-    const stamp = new Date().toISOString().slice(0, 10);
-    XLSX.writeFile(wb, `Rigel_Automation_Invoices_${stamp}.xlsx`);
-    toast.success(`Exported ${invoices.length} invoice(s) to Excel.`);
+  const getPageNumbers = () => {
+    const totalPages = pagination.totalPages || 0;
+    if (totalPages <= 1) return [];
+    const current = pagination.page || 0;
+    const windowSize = 5;
+    let startPage = Math.max(0, current - Math.floor(windowSize / 2));
+    let endPage = Math.min(totalPages - 1, startPage + windowSize - 1);
+    if (endPage - startPage + 1 < windowSize) {
+      startPage = Math.max(0, endPage - windowSize + 1);
+    }
+    const pages = [];
+    for (let p = startPage; p <= endPage; p++) {
+      pages.push(p);
+    }
+    return pages;
   };
 
   const getCategoryBadgeStyle = (category) => {
@@ -338,7 +400,7 @@ const SuperAdminInvoices = () => {
           <button
             type="button"
             onClick={handleDownloadExcel}
-            disabled={loading || invoices.length === 0}
+            disabled={loading || exporting || invoices.length === 0}
             style={{
               backgroundColor: "#047857",
               color: "#ffffff",
@@ -350,12 +412,12 @@ const SuperAdminInvoices = () => {
               display: "flex",
               alignItems: "center",
               gap: "0.45rem",
-              cursor: loading || invoices.length === 0 ? "not-allowed" : "pointer",
-              opacity: loading || invoices.length === 0 ? 0.6 : 1,
+              cursor: loading || exporting || invoices.length === 0 ? "not-allowed" : "pointer",
+              opacity: loading || exporting || invoices.length === 0 ? 0.6 : 1,
             }}
           >
-            <i className="fa fa-file-excel-o" />
-            <span>Download Excel Report (.xlsx)</span>
+            <i className={`fa ${exporting ? "fa-spinner fa-spin" : "fa-file-excel-o"}`} />
+            <span>{exporting ? "Exporting..." : "Download Excel Report (.xlsx)"}</span>
           </button>
 
           <button
@@ -765,7 +827,9 @@ const SuperAdminInvoices = () => {
               <tbody>
                 {invoices.map((inv, idx) => (
                   <tr key={inv.id || inv.invoiceNo || idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                    <td style={{ padding: "0.8rem 0.75rem", color: "#64748b" }}>{idx + 1}</td>
+                    <td style={{ padding: "0.8rem 0.75rem", color: "#64748b" }}>
+                      {(pagination.page || 0) * (pagination.size || pageSize) + idx + 1}
+                    </td>
 
                     <td style={{ padding: "0.8rem 0.75rem", whiteSpace: "nowrap" }}>
                       <div style={{ fontFamily: "monospace", fontWeight: 700, color: "#0f172a" }}>
@@ -868,6 +932,148 @@ const SuperAdminInvoices = () => {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {/* Server-Side Pagination Footer */}
+        {!loading && (pagination.totalElements || 0) > 0 && (
+          <div
+            style={{
+              padding: "0.85rem 1rem",
+              borderTop: "1px solid #e2e8f0",
+              backgroundColor: "#f8fafc",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: "0.75rem",
+              flexWrap: "wrap",
+              fontSize: "0.82rem",
+              color: "#475569",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
+              <span>
+                Showing <strong>{pagination.from}</strong>–<strong>{pagination.to}</strong> of{" "}
+                <strong>{pagination.totalElements}</strong> invoices (Page{" "}
+                <strong>{(pagination.page || 0) + 1}</strong> of{" "}
+                <strong>{Math.max(1, pagination.totalPages || 1)}</strong>)
+              </span>
+              <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", margin: 0 }}>
+                <span>Rows:</span>
+                <select
+                  value={pageSize}
+                  onChange={(e) => setPageSize(Number(e.target.value))}
+                  style={{
+                    padding: "0.25rem 0.45rem",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "6px",
+                    backgroundColor: "#ffffff",
+                    fontSize: "0.8rem",
+                    color: "#0f172a",
+                  }}
+                >
+                  {[10, 20, 50, 100].map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                disabled={!pagination.hasPrevious}
+                onClick={() => fetchInvoices({ page: 0 })}
+                style={{
+                  padding: "0.32rem 0.65rem",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  backgroundColor: "#ffffff",
+                  color: "#1e293b",
+                  fontWeight: 600,
+                  cursor: pagination.hasPrevious ? "pointer" : "not-allowed",
+                  opacity: pagination.hasPrevious ? 1 : 0.45,
+                }}
+              >
+                First
+              </button>
+              <button
+                type="button"
+                disabled={!pagination.hasPrevious}
+                onClick={() => fetchInvoices({ page: Math.max(0, (pagination.page || 0) - 1) })}
+                style={{
+                  padding: "0.32rem 0.65rem",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  backgroundColor: "#ffffff",
+                  color: "#1e293b",
+                  fontWeight: 600,
+                  cursor: pagination.hasPrevious ? "pointer" : "not-allowed",
+                  opacity: pagination.hasPrevious ? 1 : 0.45,
+                }}
+              >
+                Prev
+              </button>
+
+              {getPageNumbers().map((p) => {
+                const isCurrent = p === (pagination.page || 0);
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => fetchInvoices({ page: p })}
+                    style={{
+                      padding: "0.32rem 0.65rem",
+                      borderRadius: "6px",
+                      border: isCurrent ? "1px solid #2563eb" : "1px solid #cbd5e1",
+                      backgroundColor: isCurrent ? "#2563eb" : "#ffffff",
+                      color: isCurrent ? "#ffffff" : "#1e293b",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {p + 1}
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                disabled={!pagination.hasNext}
+                onClick={() => fetchInvoices({ page: (pagination.page || 0) + 1 })}
+                style={{
+                  padding: "0.32rem 0.65rem",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  backgroundColor: "#ffffff",
+                  color: "#1e293b",
+                  fontWeight: 600,
+                  cursor: pagination.hasNext ? "pointer" : "not-allowed",
+                  opacity: pagination.hasNext ? 1 : 0.45,
+                }}
+              >
+                Next
+              </button>
+              <button
+                type="button"
+                disabled={!pagination.hasNext}
+                onClick={() => fetchInvoices({ page: Math.max(0, (pagination.totalPages || 1) - 1) })}
+                style={{
+                  padding: "0.32rem 0.65rem",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  backgroundColor: "#ffffff",
+                  color: "#1e293b",
+                  fontWeight: 600,
+                  cursor: pagination.hasNext ? "pointer" : "not-allowed",
+                  opacity: pagination.hasNext ? 1 : 0.45,
+                }}
+              >
+                Last
+              </button>
+            </div>
           </div>
         )}
       </div>

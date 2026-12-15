@@ -1274,6 +1274,12 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
 
     @Override
     public Map<String, Object> getAllInvoices(String search, String category, String startDate, String endDate) {
+        return getAllInvoices(search, category, startDate, endDate, 0, 10, true);
+    }
+
+    @Override
+    public Map<String, Object> getAllInvoices(String search, String category, String startDate, String endDate,
+            int page, int size, boolean exportAll) {
         LocalDateTime start = null;
         LocalDateTime end = null;
         if (startDate != null && endDate != null && !startDate.isEmpty() && !endDate.isEmpty()) {
@@ -1528,8 +1534,44 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                 : "superadmin@qunicapp.com");
         supplier.put("phone", "+91 98729 04782");
 
+        int totalElements = invoices.size();
+        List<Map<String, Object>> pageRows;
+        Map<String, Object> pagination = new HashMap<>();
+
+        if (exportAll) {
+            pageRows = invoices;
+            pagination.put("page", 0);
+            pagination.put("size", totalElements > 0 ? totalElements : 10);
+            pagination.put("totalElements", totalElements);
+            pagination.put("totalPages", totalElements > 0 ? 1 : 0);
+            pagination.put("hasNext", false);
+            pagination.put("hasPrevious", false);
+            pagination.put("from", totalElements > 0 ? 1 : 0);
+            pagination.put("to", totalElements);
+        } else {
+            int safeSize = Math.max(1, Math.min(size > 0 ? size : 10, 100));
+            int totalPages = totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / safeSize);
+            int safePage = Math.max(0, page);
+            if (totalPages > 0 && safePage >= totalPages) {
+                safePage = totalPages - 1;
+            }
+            int fromIndex = Math.min(safePage * safeSize, totalElements);
+            int toIndex = Math.min(fromIndex + safeSize, totalElements);
+            pageRows = new ArrayList<>(invoices.subList(fromIndex, toIndex));
+
+            pagination.put("page", safePage);
+            pagination.put("size", safeSize);
+            pagination.put("totalElements", totalElements);
+            pagination.put("totalPages", totalPages);
+            pagination.put("hasNext", (safePage + 1) < totalPages);
+            pagination.put("hasPrevious", safePage > 0);
+            pagination.put("from", totalElements == 0 ? 0 : (fromIndex + 1));
+            pagination.put("to", toIndex);
+        }
+
         Map<String, Object> result = new HashMap<>();
-        result.put("invoices", invoices);
+        result.put("invoices", pageRows);
+        result.put("pagination", pagination);
         result.put("summary", summary);
         result.put("supplier", supplier);
         try {

@@ -49,6 +49,9 @@ public interface ISuperAdminService {
 
     Map<String, Object> getAllInvoices(String search, String category, String startDate, String endDate);
 
+    Map<String, Object> getAllInvoices(String search, String category, String startDate, String endDate,
+            int page, int size, boolean exportAll);
+
     Map<String, Object> getInvoiceSequenceInfo();
 
     Map<String, Object> updateInvoiceSequence(String lastInvoiceOrNumber, String adminUsername);

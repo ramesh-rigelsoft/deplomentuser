@@ -317,6 +317,34 @@ public class SuperAdminServiceTest {
 
         Map<String, Object> filtered = superAdminService.getAllInvoices(null, "Custom Service Offer", null, null);
         assertEquals(1, ((List<?>) filtered.get("invoices")).size());
+
+        // Paginated query: page 0 size 1 -> 1 row of 2 total
+        Map<String, Object> page0 = superAdminService.getAllInvoices(null, "ALL", null, null, 0, 1, false);
+        assertEquals(1, ((List<?>) page0.get("invoices")).size());
+        Map<String, Object> p0Meta = (Map<String, Object>) page0.get("pagination");
+        assertEquals(0, p0Meta.get("page"));
+        assertEquals(1, p0Meta.get("size"));
+        assertEquals(2, p0Meta.get("totalElements"));
+        assertEquals(2, p0Meta.get("totalPages"));
+        assertEquals(true, p0Meta.get("hasNext"));
+        assertEquals(false, p0Meta.get("hasPrevious"));
+        assertEquals(1, p0Meta.get("from"));
+        assertEquals(1, p0Meta.get("to"));
+
+        // Page 1 size 1 -> 2nd row
+        Map<String, Object> page1 = superAdminService.getAllInvoices(null, "ALL", null, null, 1, 1, false);
+        List<Map<String, Object>> page1Rows = (List<Map<String, Object>>) page1.get("invoices");
+        assertEquals(1, page1Rows.size());
+        assertEquals("RA/26-27/00002", page1Rows.get(0).get("invoiceNo"));
+        Map<String, Object> p1Meta = (Map<String, Object>) page1.get("pagination");
+        assertEquals(false, p1Meta.get("hasNext"));
+        assertEquals(true, p1Meta.get("hasPrevious"));
+        assertEquals(2, p1Meta.get("from"));
+        assertEquals(2, p1Meta.get("to"));
+
+        // Export all -> returns all 2 rows regardless of page/size
+        Map<String, Object> expAll = superAdminService.getAllInvoices(null, "ALL", null, null, 0, 1, true);
+        assertEquals(2, ((List<?>) expAll.get("invoices")).size());
     }
 
     @Test
