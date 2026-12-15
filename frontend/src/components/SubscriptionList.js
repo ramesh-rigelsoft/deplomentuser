@@ -6,6 +6,201 @@ import { useDispatch } from "react-redux";
 import Header from "./Header";
 import { useTranslation } from "../i18n";
 
+/* =========================================================
+   STYLES (scoped under .sp-root, no global side effects)
+   ========================================================= */
+const SP_CSS = `
+.sp-root {
+  --sp-ink: #12263a;
+  --sp-ink-2: #4a5b6d;
+  --sp-ink-3: #7b8a9a;
+  --sp-line: #dce3ea;
+  --sp-line-2: #eaeff4;
+  --sp-surface: #ffffff;
+  --sp-bg: #f4f6f9;
+  --sp-brand: #1f4e79;
+  --sp-brand-dark: #173c5e;
+  --sp-brand-soft: #e8f0f8;
+  --sp-ok: #0f766e;
+  --sp-ok-soft: #e3f4f1;
+  --sp-warn: #b45309;
+  --sp-warn-soft: #fdf1dc;
+  --sp-bad: #b42318;
+  --sp-bad-soft: #fdecea;
+  --sp-info: #1d4ed8;
+  --sp-info-soft: #e8eefc;
+  color: var(--sp-ink);
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  padding-bottom: 48px;
+}
+.sp-root * { box-sizing: border-box; }
+
+/* ---------- panels ---------- */
+.sp-panel {
+  background: var(--sp-surface);
+  border: 1px solid var(--sp-line);
+  border-radius: 10px;
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+.sp-panel__head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--sp-line-2);
+}
+.sp-panel__title { margin: 0; font-size: 1.05rem; font-weight: 650; color: var(--sp-ink); }
+.sp-panel__sub { margin: 2px 0 0; font-size: 0.82rem; color: var(--sp-ink-3); }
+.sp-panel__body { padding: 20px; }
+
+/* ---------- buttons ---------- */
+.sp-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 8px 16px; border-radius: 7px; border: 1px solid transparent;
+  font-size: 0.86rem; font-weight: 600; line-height: 1.2; cursor: pointer;
+  transition: background-color .15s, border-color .15s, color .15s;
+  white-space: nowrap;
+}
+.sp-btn:focus-visible { outline: 3px solid rgba(31,78,121,.35); outline-offset: 2px; }
+.sp-btn:disabled { cursor: not-allowed; opacity: .6; }
+.sp-btn--primary { background: var(--sp-brand); color: #fff; }
+.sp-btn--primary:hover:not(:disabled) { background: var(--sp-brand-dark); }
+.sp-btn--success { background: var(--sp-ok); color: #fff; }
+.sp-btn--success:hover:not(:disabled) { background: #0b5f59; }
+.sp-btn--warn { background: var(--sp-warn); color: #fff; }
+.sp-btn--warn:hover:not(:disabled) { background: #92400e; }
+.sp-btn--ghost { background: #fff; color: var(--sp-ink); border-color: var(--sp-line); }
+.sp-btn--ghost:hover:not(:disabled) { background: var(--sp-bg); }
+.sp-btn--muted { background: var(--sp-bg); color: var(--sp-ink-3); border-color: var(--sp-line); }
+.sp-btn--block { width: 100%; padding: 11px 16px; font-size: 0.95rem; }
+.sp-btn--sm { padding: 5px 11px; font-size: 0.8rem; }
+
+/* ---------- chips ---------- */
+.sp-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 10px; border-radius: 999px;
+  font-size: 0.76rem; font-weight: 600; white-space: nowrap;
+}
+.sp-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.sp-chip--ok { background: var(--sp-ok-soft); color: var(--sp-ok); }
+.sp-chip--warn { background: var(--sp-warn-soft); color: var(--sp-warn); }
+.sp-chip--bad { background: var(--sp-bad-soft); color: var(--sp-bad); }
+.sp-chip--info { background: var(--sp-info-soft); color: var(--sp-info); }
+.sp-chip--plain { background: var(--sp-bg); color: var(--sp-ink-2); }
+.sp-chip--plain::before { display: none; }
+
+/* ---------- current plan (validity meter) ---------- */
+.sp-current { display: grid; grid-template-columns: 1.1fr 1.4fr; gap: 0; }
+.sp-current__id { padding: 22px 24px; border-right: 1px solid var(--sp-line-2); }
+.sp-current__name { margin: 8px 0 4px; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+.sp-current__meta { margin: 0; font-size: 0.85rem; color: var(--sp-ink-2); }
+.sp-current__meter { padding: 22px 24px; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.sp-meter__top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.sp-meter__days { font-size: 2rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+.sp-meter__days small { font-size: 0.85rem; font-weight: 500; color: var(--sp-ink-2); margin-left: 6px; letter-spacing: 0; }
+.sp-meter__track { height: 10px; border-radius: 999px; background: var(--sp-line-2); overflow: hidden; }
+.sp-meter__fill { height: 100%; border-radius: 999px; background: var(--sp-ok); transition: width .6s ease; }
+.sp-meter__fill--warn { background: var(--sp-warn); }
+.sp-meter__fill--bad { background: var(--sp-bad); }
+.sp-meter__dates { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--sp-ink-3); gap: 12px; }
+.sp-notice {
+  display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap;
+  padding: 14px 20px; border-top: 1px solid var(--sp-line-2); font-size: 0.85rem;
+}
+.sp-notice--ok { background: var(--sp-ok-soft); color: #0b4f4a; }
+.sp-notice--bad { background: var(--sp-bad-soft); color: #7a1a12; border: 1px solid #f4c7c2; border-radius: 10px; margin-bottom: 20px; }
+.sp-notice strong { font-weight: 650; }
+
+/* ---------- plan cards ---------- */
+.sp-plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; padding: 20px; }
+.sp-plan {
+  display: flex; flex-direction: column;
+  border: 1px solid var(--sp-line); border-radius: 10px; padding: 20px; background: #fff;
+}
+.sp-plan--current { border-color: var(--sp-brand); box-shadow: 0 0 0 1px var(--sp-brand); }
+.sp-plan__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.sp-plan__name { margin: 0; font-size: 1.05rem; font-weight: 650; }
+.sp-plan__code { margin: 2px 0 0; font-size: 0.78rem; color: var(--sp-ink-3); }
+.sp-plan__price { margin: 18px 0 2px; font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+.sp-plan__price small { font-size: 0.85rem; font-weight: 500; color: var(--sp-ink-2); letter-spacing: 0; }
+.sp-plan__gst { margin: 0; font-size: 0.82rem; color: var(--sp-ink-2); }
+.sp-plan__facts { list-style: none; margin: 18px 0; padding: 14px 0 0; border-top: 1px solid var(--sp-line-2); display: grid; gap: 9px; flex: 1; }
+.sp-plan__facts li { display: flex; justify-content: space-between; gap: 12px; font-size: 0.86rem; }
+.sp-plan__facts span:first-child { color: var(--sp-ink-2); }
+.sp-plan__facts span:last-child { font-weight: 600; text-align: right; }
+
+/* ---------- tables ---------- */
+.sp-table-wrap { overflow-x: auto; }
+.sp-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.sp-table th {
+  text-align: left; padding: 11px 16px; font-size: 0.78rem; font-weight: 600;
+  color: var(--sp-ink-2); background: var(--sp-bg); border-bottom: 1px solid var(--sp-line); white-space: nowrap;
+}
+.sp-table td { padding: 13px 16px; border-bottom: 1px solid var(--sp-line-2); vertical-align: middle; }
+.sp-table tr:last-child td { border-bottom: 0; }
+.sp-table__strong { font-weight: 650; }
+.sp-table__sub { display: block; font-size: 0.76rem; color: var(--sp-ink-3); margin-top: 2px; }
+.sp-table__coupon { display: block; font-size: 0.76rem; color: var(--sp-ok); font-weight: 600; margin-top: 2px; }
+.sp-empty { padding: 36px 20px; text-align: center; color: var(--sp-ink-3); font-size: 0.9rem; }
+
+/* ---------- checkout ---------- */
+.sp-checkout { display: grid; grid-template-columns: 1.5fr 1fr; }
+.sp-checkout__main { padding: 22px 24px; border-right: 1px solid var(--sp-line-2); display: grid; gap: 22px; align-content: start; }
+.sp-checkout__side { padding: 22px 24px; background: var(--sp-bg); display: flex; flex-direction: column; gap: 14px; }
+.sp-field label, .sp-label { display: block; margin-bottom: 6px; font-size: 0.84rem; font-weight: 600; color: var(--sp-ink); }
+.sp-input, .sp-select {
+  width: 100%; padding: 9px 12px; border-radius: 7px; border: 1px solid var(--sp-line);
+  background: #fff; color: var(--sp-ink); font-size: 0.9rem;
+}
+.sp-input:focus, .sp-select:focus { outline: 3px solid rgba(31,78,121,.25); border-color: var(--sp-brand); }
+.sp-input:disabled { background: var(--sp-bg); color: var(--sp-ink-2); }
+.sp-input--code { text-transform: uppercase; letter-spacing: .04em; }
+.sp-inline { display: flex; gap: 8px; }
+.sp-hint { margin: 6px 0 0; font-size: 0.8rem; }
+.sp-hint--bad { color: var(--sp-bad); }
+.sp-hint--ok { color: var(--sp-ok); font-weight: 600; }
+.sp-coupons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.sp-coupon {
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 8px;
+  border: 1px dashed var(--sp-brand); background: var(--sp-brand-soft); color: var(--sp-brand-dark);
+  font-size: 0.8rem; cursor: pointer;
+}
+.sp-coupon:hover:not(:disabled) { background: #d8e6f4; }
+.sp-coupon:disabled { cursor: default; opacity: .75; }
+.sp-coupon--applied { border-style: solid; border-color: var(--sp-ok); background: var(--sp-ok-soft); color: var(--sp-ok); }
+.sp-coupon:focus-visible { outline: 3px solid rgba(31,78,121,.35); outline-offset: 2px; }
+.sp-summary { display: grid; gap: 10px; }
+.sp-summary__row { display: flex; justify-content: space-between; gap: 12px; font-size: 0.88rem; color: var(--sp-ink-2); }
+.sp-summary__row strong { color: var(--sp-ink); font-weight: 600; }
+.sp-summary__row--discount strong { color: var(--sp-ok); }
+.sp-summary__total {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  padding-top: 14px; margin-top: 4px; border-top: 1px solid var(--sp-line);
+}
+.sp-summary__total span { font-size: 0.9rem; font-weight: 600; }
+.sp-summary__total strong { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.02em; }
+.sp-fineprint { margin: 0; font-size: 0.78rem; color: var(--sp-ink-3); line-height: 1.5; }
+
+/* ---------- detail ---------- */
+.sp-detail { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 20px 24px; padding: 20px; }
+.sp-detail dt { font-size: 0.78rem; color: var(--sp-ink-3); font-weight: 500; margin-bottom: 3px; }
+.sp-detail dd { margin: 0; font-size: 0.92rem; font-weight: 600; word-break: break-word; }
+.sp-detail__wide { grid-column: 1 / -1; }
+.sp-detail__perm { font-weight: 400 !important; background: var(--sp-bg); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; font-size: 0.85rem !important; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 860px) {
+  .sp-current, .sp-checkout { grid-template-columns: 1fr; }
+  .sp-current__id, .sp-checkout__main { border-right: 0; border-bottom: 1px solid var(--sp-line-2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-meter__fill, .sp-btn { transition: none; }
+}
+`;
+
+const money = (v) =>
+  `₹${Number(v || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
 const SubscriptionPlanList = () => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
@@ -75,6 +270,17 @@ const SubscriptionPlanList = () => {
     const days = getDaysLeft(sub);
     if (days !== null && days <= 0) return true;
     return sub.active === false || sub.status === false;
+  };
+
+  // Percentage of the subscription period still remaining (for the meter)
+  const getRemainingPercent = (sub) => {
+    const expiry = getSubscriptionExpiryDate(sub);
+    const start = sub?.subscriptionStartAt ? new Date(sub.subscriptionStartAt) : null;
+    if (!expiry || !start || isNaN(expiry.getTime()) || isNaN(start.getTime())) return 0;
+    const total = expiry.getTime() - start.getTime();
+    if (total <= 0) return 0;
+    const left = expiry.getTime() - Date.now();
+    return Math.min(100, Math.max(0, (left / total) * 100));
   };
 
   // =========================================
@@ -424,7 +630,7 @@ const SubscriptionPlanList = () => {
               contact: Cookies.get("userMobile") || "",
             },
             theme: {
-              color: "#2563eb",
+              color: "#1f4e79",
             },
           };
 
@@ -501,6 +707,17 @@ const SubscriptionPlanList = () => {
     }
   };
 
+  const formatDay = (date) => {
+    if (!date) return "-";
+    try {
+      const d = new Date(date);
+      if (isNaN(d.getTime())) return "-";
+      return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    } catch (error) {
+      return "-";
+    }
+  };
+
   // =========================================
   // BOOLEAN HELPER
   // =========================================
@@ -519,8 +736,89 @@ const SubscriptionPlanList = () => {
     );
   };
 
+  // =========================================
+  // DERIVED VALUES
+  // =========================================
+
+  const isQueuedSub = (s) => s.isQueued || s.queueStatus === "QUEUED";
+
+  const activeSub = mySubscriptions.find(
+    (s) => !isSubscriptionExpired(s) && !isQueuedSub(s)
+  );
+  const queuedSub = mySubscriptions.find(
+    (s) => s.status !== false && isQueuedSub(s)
+  );
+  const activeList = mySubscriptions.filter((s) => !isSubscriptionExpired(s));
+  const visiblePlans = plans.filter((p) => p.status !== false);
+
+  const activeDays = activeSub ? getDaysLeft(activeSub) : null;
+  const activeExpiringSoon = activeDays !== null && activeDays <= 30;
+  const activeRemaining = activeSub ? getRemainingPercent(activeSub) : 0;
+
+  const planTotal = selectedPlan?.totalAmount || 0;
+  const payable = appliedCoupon ? appliedCoupon.finalAmount : planTotal;
+  const payableIsFree = appliedCoupon && Number(appliedCoupon.finalAmount) <= 0;
+
+  const renderPlanAction = (plan) => {
+    if (queuedSub) {
+      return (
+        <button
+          type="button"
+          className="sp-btn sp-btn--muted sp-btn--block"
+          disabled
+          title="Renewal already queued for this account"
+        >
+          Renewal queued
+        </button>
+      );
+    }
+
+    if (activeSub) {
+      if (activeExpiringSoon) {
+        return (
+          <button
+            type="button"
+            className="sp-btn sp-btn--warn sp-btn--block"
+            onClick={() => handleSubscribe(plan)}
+          >
+            Renew
+          </button>
+        );
+      }
+      return (
+        <button
+          type="button"
+          className="sp-btn sp-btn--muted sp-btn--block"
+          disabled
+          title="Plan currently active. Renewal opens 30 days before expiry."
+        >
+          Plan active
+        </button>
+      );
+    }
+
+    if (plan.status) {
+      return (
+        <button
+          type="button"
+          className="sp-btn sp-btn--primary sp-btn--block"
+          onClick={() => handleSubscribe(plan)}
+        >
+          Subscribe
+        </button>
+      );
+    }
+
+    return (
+      <button type="button" className="sp-btn sp-btn--muted sp-btn--block" disabled>
+        Inactive
+      </button>
+    );
+  };
+
   return (
-    <div className="container-fluid px-2 px-sm-3 px-md-4 py-3 page-scroll">
+    <div className="container-fluid px-2 px-sm-3 px-md-4 py-3 page-scroll sp-root">
+      <style>{SP_CSS}</style>
 
       <Header
         title="Subscription Plans"
@@ -528,1293 +826,606 @@ const SubscriptionPlanList = () => {
         dashboard="1"
       />
 
-      {/* ACTIVE SUBSCRIPTION OVERVIEW BANNER */}
-      {(() => {
-        const activeSub = mySubscriptions.find(
-          (s) => !isSubscriptionExpired(s) && !s.isQueued && s.queueStatus !== "QUEUED"
-        );
-        const queuedSub = mySubscriptions.find(
-          (s) => s.status !== false && (s.isQueued || s.queueStatus === "QUEUED")
-        );
+      {/* ========================================= */}
+      {/* CURRENT PLAN OVERVIEW */}
+      {/* ========================================= */}
 
-        if (queuedSub) {
-          return (
-            <div className="alert alert-success border-success shadow-sm mb-4">
-              <div className="d-flex flex-wrap justify-content-between align-items-center">
-                <div>
-                  <h6 className="mb-1 fw-bold text-success">
-                    ✅ {t("Subscription Renewal Queued", "Subscription Renewal Queued")}: {queuedSub.subscriptionName}
-                  </h6>
-                  <div className="small text-muted">
-                    {t("Your renewal is already confirmed. It will automatically activate on", "Your renewal is already confirmed. It will automatically activate on")}{" "}
-                    <strong>{formatDate(queuedSub.subscriptionStartAt)}</strong>. {t("Multiple renewals or duplicate subscriptions are not allowed.", "Multiple renewals or duplicate subscriptions are not allowed.")}
-                  </div>
+      {activeSub && (
+        <section className="sp-panel" aria-label="Current plan">
+          <div className="sp-current">
+            <div className="sp-current__id">
+              <span className={`sp-chip ${activeExpiringSoon ? "sp-chip--warn" : "sp-chip--ok"}`}>
+                {activeExpiringSoon ? "Expiring soon" : "Active"}
+              </span>
+              <h2 className="sp-current__name">{activeSub.subscriptionName}</h2>
+              <p className="sp-current__meta">
+                {activeSub.subscriptionType || "Subscription"} · Branch{" "}
+                {activeSub.branchCode || "Primary"}
+              </p>
+              {activeExpiringSoon && (
+                <div style={{ marginTop: 16 }}>
+                  <button
+                    type="button"
+                    className="sp-btn sp-btn--warn"
+                    onClick={() => {
+                      const p =
+                        plans.find((x) => x.subscriptionCode === activeSub.subscriptionCode) ||
+                        plans[0];
+                      if (p) handleSubscribe(p);
+                    }}
+                  >
+                    Renew now
+                  </button>
                 </div>
-                <div className="mt-2 mt-md-0">
-                  <span className="badge bg-success fs-6">{t("Renewal Confirmed (1 Max)", "Renewal Confirmed (1 Max)")}</span>
+              )}
+            </div>
+
+            <div className="sp-current__meter">
+              <div className="sp-meter__top">
+                <div className="sp-meter__days">
+                  {activeDays !== null ? activeDays : "-"}
+                  <small>days left</small>
                 </div>
               </div>
+              <div
+                className="sp-meter__track"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(activeRemaining)}
+                aria-label="Subscription time remaining"
+              >
+                <div
+                  className={`sp-meter__fill ${activeExpiringSoon ? "sp-meter__fill--warn" : ""}`}
+                  style={{ width: `${activeRemaining}%` }}
+                />
+              </div>
+              <div className="sp-meter__dates">
+                <span>Started {formatDay(activeSub.subscriptionStartAt)}</span>
+                <span>Expires {formatDay(getSubscriptionExpiryDate(activeSub))}</span>
+              </div>
             </div>
-          );
-        }
+          </div>
 
-        if (activeSub) {
-          const days = getDaysLeft(activeSub);
-          const isExpiringSoon = days !== null && days <= 30;
-          return (
-            <div className={`alert ${isExpiringSoon ? "alert-warning border-warning" : "alert-info border-info"} shadow-sm mb-4`}>
-              <div className="d-flex flex-wrap justify-content-between align-items-center">
+          {queuedSub && (
+            <div className="sp-notice sp-notice--ok">
+              <div>
+                <strong>
+                  {t("Subscription Renewal Queued", "Subscription Renewal Queued")}:{" "}
+                  {queuedSub.subscriptionName}
+                </strong>
                 <div>
-                  <h6 className="mb-1 fw-bold text-dark">
-                    🌟 Active Plan: {activeSub.subscriptionName} ({activeSub.subscriptionType || "Active"})
-                  </h6>
-                  <div className="small text-muted">
-                    Branch: <strong>{activeSub.branchCode || "Primary"}</strong> |
-                    Valid From: <strong>{formatDate(activeSub.subscriptionStartAt)}</strong> |
-                    Expiry: <strong>{formatDate(getSubscriptionExpiryDate(activeSub))}</strong>
-                  </div>
-                </div>
-                <div className="mt-2 mt-md-0 d-flex align-items-center gap-2">
-                  <span className={`badge ${isExpiringSoon ? "bg-warning text-dark" : "bg-success"} fs-6`}>
-                    {days !== null ? `${days} Days Left` : "Active"}
-                  </span>
-                  {isExpiringSoon && (
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-primary"
-                      onClick={() => {
-                        const p = plans.find((x) => x.subscriptionCode === activeSub.subscriptionCode) || plans[0];
-                        if (p) handleSubscribe(p);
-                      }}
-                    >
-                      Renew Now
-                    </button>
+                  {t(
+                    "Your renewal is already confirmed. It will automatically activate on",
+                    "Your renewal is already confirmed. It will automatically activate on"
+                  )}{" "}
+                  <strong>{formatDay(queuedSub.subscriptionStartAt)}</strong>.{" "}
+                  {t(
+                    "Multiple renewals or duplicate subscriptions are not allowed.",
+                    "Multiple renewals or duplicate subscriptions are not allowed."
                   )}
                 </div>
               </div>
+              <span className="sp-chip sp-chip--ok">
+                {t("Renewal Confirmed (1 Max)", "Renewal Confirmed (1 Max)")}
+              </span>
             </div>
-          );
-        } else if (mySubscriptions.length > 0) {
-          return (
-            <div className="alert alert-danger border-danger shadow-sm mb-4 d-flex justify-content-between align-items-center flex-wrap">
-              <div>
-                <h6 className="mb-1 fw-bold text-danger">⚠ Your subscription has expired!</h6>
-                <small className="text-muted">Please renew your plan or choose an active plan below to continue full access.</small>
-              </div>
-              <button
-                type="button"
-                className="btn btn-sm btn-danger mt-2 mt-md-0"
-                onClick={() => {
-                  const p = plans.find((x) => x.status !== false);
-                  if (p) handleSubscribe(p);
-                }}
-              >
-                Subscribe Now
-              </button>
+          )}
+        </section>
+      )}
+
+      {!activeSub && queuedSub && (
+        <div className="sp-notice sp-notice--ok" style={{ borderRadius: 10, marginBottom: 20 }}>
+          <div>
+            <strong>
+              {t("Subscription Renewal Queued", "Subscription Renewal Queued")}:{" "}
+              {queuedSub.subscriptionName}
+            </strong>
+            <div>
+              {t(
+                "Your renewal is already confirmed. It will automatically activate on",
+                "Your renewal is already confirmed. It will automatically activate on"
+              )}{" "}
+              <strong>{formatDay(queuedSub.subscriptionStartAt)}</strong>.{" "}
+              {t(
+                "Multiple renewals or duplicate subscriptions are not allowed.",
+                "Multiple renewals or duplicate subscriptions are not allowed."
+              )}
             </div>
-          );
-        }
-        return null;
-      })()}
+          </div>
+          <span className="sp-chip sp-chip--ok">
+            {t("Renewal Confirmed (1 Max)", "Renewal Confirmed (1 Max)")}
+          </span>
+        </div>
+      )}
+
+      {!activeSub && !queuedSub && mySubscriptions.length > 0 && (
+        <div className="sp-notice sp-notice--bad" role="alert">
+          <div>
+            <strong>Your subscription has expired</strong>
+            <div>Renew your plan or choose a new one below to restore full access.</div>
+          </div>
+          <button
+            type="button"
+            className="sp-btn sp-btn--primary"
+            onClick={() => {
+              const p = plans.find((x) => x.status !== false);
+              if (p) handleSubscribe(p);
+            }}
+          >
+            Subscribe now
+          </button>
+        </div>
+      )}
 
       {/* ========================================= */}
-      {/* SELECTED SUBSCRIPTION SECTION */}
+      {/* CHECKOUT */}
       {/* ========================================= */}
 
       {selectedPlan && (
-        <div
-          id="subscription-section"
-          className="card shadow p-3 mb-4 border-primary"
-        >
-
-          <div className="d-flex justify-content-between align-items-center mb-3">
-
-            <h5 className="mb-0 text-primary">
-              Subscribe to Plan
-            </h5>
-
-            <button
-              type="button"
-              className="btn btn-outline-danger btn-sm"
-              onClick={handleCancel}
-            >
+        <section id="subscription-section" className="sp-panel" aria-label="Checkout">
+          <div className="sp-panel__head">
+            <div>
+              <h2 className="sp-panel__title">Complete your subscription</h2>
+              <p className="sp-panel__sub">
+                {selectedPlan.subscriptionName} · {subscriptionCode}
+              </p>
+            </div>
+            <button type="button" className="sp-btn sp-btn--ghost sp-btn--sm" onClick={handleCancel}>
               Cancel
             </button>
-
           </div>
 
-          <div className="row g-3 align-items-end">
-
-            {/* PLAN NAME */}
-            <div className="col-12 col-sm-6 col-lg-3">
-              <label className="form-label">
-                Subscription Plan
-              </label>
-              <input
-                type="text"
-                className="form-control"
-                value={
-                  selectedPlan.subscriptionName ||
-                  ""
-                }
-                readOnly
-              />
-            </div>
-
-            {/* SUBSCRIPTION CODE */}
-            <div className="col-12 col-sm-6 col-lg-3">
-              <label className="form-label">
-                Subscription Code
-              </label>
-              <input
-                type="text"
-                className="form-control"
-                value={subscriptionCode}
-                readOnly
-              />
-            </div>
-
-            {/* BRANCH CODE */}
-            <div className="col-12 col-sm-6 col-lg-3">
-              <label className="form-label">
-                Branch Code
-              </label>
-              <select
-                className="form-select"
-                value={branchCode}
-                onChange={(e) =>
-                  setBranchCode(
-                    e.target.value
-                  )
-                }
-              >
-                <option value="">
-                  Select Branch
-                </option>
-                {branchLoading ? (
-                  <option disabled>
-                    Loading branches...
-                  </option>
-                ) : (
-                  branches.map(
-                    (branch) => (
-                      <option
-                        key={branch.id}
-                        value={
-                          branch.branchCode
-                        }
-                      >
-                        {
-                          branch.branchCode
-                        }{" "}
-                        -{" "}
-                        {
-                          branch.branchName
-                        }
+          <div className="sp-checkout">
+            <div className="sp-checkout__main">
+              <div className="sp-field">
+                <label htmlFor="sp-branch">Branch</label>
+                <select
+                  id="sp-branch"
+                  className="sp-select"
+                  value={branchCode}
+                  onChange={(e) => setBranchCode(e.target.value)}
+                >
+                  <option value="">Select a branch</option>
+                  {branchLoading ? (
+                    <option disabled>Loading branches...</option>
+                  ) : (
+                    branches.map((branch) => (
+                      <option key={branch.id} value={branch.branchCode}>
+                        {branch.branchCode} - {branch.branchName}
                       </option>
-                    )
-                  )
-                )}
-              </select>
-            </div>
+                    ))
+                  )}
+                </select>
+              </div>
 
-            {/* AMOUNT */}
-            <div className="col-12 col-sm-6 col-lg-2">
-              <label className="form-label">
-                Payable Amount
-              </label>
-              <input
-                type="text"
-                className="form-control fw-bold text-success"
-                value={`₹${appliedCoupon
-                  ? appliedCoupon.finalAmount
-                  : (selectedPlan.totalAmount || 0)
-                  }`}
-                readOnly
-              />
-            </div>
-
-            {/* PAY */}
-            <div className="col-12 col-sm-12 col-lg-1">
-              <button
-                type="button"
-                className="btn btn-success w-100 py-2 fw-bold"
-                onClick={handlePay}
-              >
-                {appliedCoupon && Number(appliedCoupon.finalAmount) <= 0
-                  ? "Activate"
-                  : "Pay"}
-              </button>
-            </div>
-
-            {/* DISCOUNT COUPON SECTION */}
-            <div className="col-12 mt-3">
-              <div className="p-3 rounded border bg-light">
-                <div className="row g-2 align-items-center">
-                  <div className="col-12 col-md-5">
-                    <label className="form-label small fw-bold mb-1">
-                      <i className="fa fa-ticket text-primary me-1"></i>
-                      Have a Discount Coupon?
-                    </label>
-                    <div className="input-group input-group-sm">
-                      <input
-                        type="text"
-                        className="form-control text-uppercase"
-                        placeholder="Enter coupon code"
-                        value={couponInput}
-                        onChange={(e) => {
-                          setCouponInput(e.target.value.toUpperCase());
-                          if (couponError) setCouponError("");
-                        }}
-                        disabled={Boolean(appliedCoupon)}
-                      />
-                      {appliedCoupon ? (
-                        <button
-                          type="button"
-                          className="btn btn-outline-danger"
-                          onClick={handleRemoveCoupon}
-                        >
-                          Remove
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn btn-primary"
-                          disabled={couponLoading || !couponInput.trim()}
-                          onClick={() => handleApplyCoupon()}
-                        >
-                          {couponLoading ? "Applying..." : "Apply"}
-                        </button>
-                      )}
-                    </div>
-                    {couponError && (
-                      <div className="text-danger small mt-1">{couponError}</div>
-                    )}
-                    {appliedCoupon && (
-                      <div className="text-success small mt-1 fw-semibold">
-                        ✓ {appliedCoupon.message}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="col-12 col-md-7">
-                    <div className="d-flex flex-wrap gap-3 justify-content-md-end align-items-center">
-                      <div>
-                        <small className="text-muted d-block">Plan Total</small>
-                        <span className={appliedCoupon ? "text-decoration-line-through text-muted" : "fw-bold"}>
-                          ₹{selectedPlan.totalAmount || 0}
-                        </span>
-                      </div>
-                      {appliedCoupon && (
-                        <div>
-                          <small className="text-success d-block">Coupon Discount ({appliedCoupon.couponCode})</small>
-                          <span className="fw-bold text-success">-₹{appliedCoupon.discountAmount || 0}</span>
-                        </div>
-                      )}
-                      <div>
-                        <small className="text-muted d-block">Final Payable</small>
-                        <span className="fw-bold fs-5 text-primary">
-                          ₹{appliedCoupon ? appliedCoupon.finalAmount : (selectedPlan.totalAmount || 0)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+              <div className="sp-field">
+                <label htmlFor="sp-coupon">Discount coupon</label>
+                <div className="sp-inline">
+                  <input
+                    id="sp-coupon"
+                    type="text"
+                    className="sp-input sp-input--code"
+                    placeholder="Enter coupon code"
+                    value={couponInput}
+                    onChange={(e) => {
+                      setCouponInput(e.target.value.toUpperCase());
+                      if (couponError) setCouponError("");
+                    }}
+                    disabled={Boolean(appliedCoupon)}
+                  />
+                  {appliedCoupon ? (
+                    <button type="button" className="sp-btn sp-btn--ghost" onClick={handleRemoveCoupon}>
+                      Remove
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="sp-btn sp-btn--primary"
+                      disabled={couponLoading || !couponInput.trim()}
+                      onClick={() => handleApplyCoupon()}
+                    >
+                      {couponLoading ? "Applying..." : "Apply"}
+                    </button>
+                  )}
                 </div>
+                {couponError && <p className="sp-hint sp-hint--bad">{couponError}</p>}
+                {appliedCoupon && <p className="sp-hint sp-hint--ok">{appliedCoupon.message}</p>}
 
                 {availableCoupons.length > 0 && (
-                  <div className="mt-2 pt-2 border-top">
-                    <small className="text-muted fw-semibold d-block mb-1">
-                      Available Coupons for You:
-                    </small>
-                    <div className="d-flex flex-wrap gap-2">
-                      {availableCoupons.map((c) => {
-                        const isApplied = appliedCoupon?.couponCode === c.couponCode;
-                        return (
-                          <button
-                            key={c.couponId || c.couponCode}
-                            type="button"
-                            onClick={() => handleApplyCoupon(c.couponCode)}
-                            disabled={couponLoading || isApplied}
-                            className={`btn btn-sm ${isApplied ? "btn-success" : "btn-outline-primary"}`}
-                            style={{ fontSize: "0.78rem" }}
-                          >
-                            <strong>{c.couponCode}</strong>{" "}
-                            ({c.discountType === "PERCENTAGE" ? `${c.discountValue}% OFF` : `₹${c.discountValue} OFF`})
-                            {c.estimatedDiscount !== undefined && (
-                              <span className="ms-1">— Save ₹{c.estimatedDiscount}</span>
-                            )}
-                            {c.isAssigned && (
-                              <span className="badge bg-warning text-dark ms-1">Assigned</span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
+                  <div className="sp-coupons" aria-label="Available coupons">
+                    {availableCoupons.map((c) => {
+                      const isApplied = appliedCoupon?.couponCode === c.couponCode;
+                      return (
+                        <button
+                          key={c.couponId || c.couponCode}
+                          type="button"
+                          onClick={() => handleApplyCoupon(c.couponCode)}
+                          disabled={couponLoading || isApplied}
+                          className={`sp-coupon ${isApplied ? "sp-coupon--applied" : ""}`}
+                        >
+                          <strong>{c.couponCode}</strong>
+                          <span>
+                            {c.discountType === "PERCENTAGE"
+                              ? `${c.discountValue}% off`
+                              : `₹${c.discountValue} off`}
+                          </span>
+                          {c.estimatedDiscount !== undefined && (
+                            <span>Save ₹{c.estimatedDiscount}</span>
+                          )}
+                          {c.isAssigned && <span className="sp-chip sp-chip--warn">Assigned</span>}
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
+
+              <p className="sp-fineprint">
+                <strong>Note:</strong> Only 1 active subscription and 1 renewal can be held at a
+                time. When you renew an active plan, the new plan is queued and starts automatically
+                at expiry, so no days are lost.
+              </p>
             </div>
 
-            {/* AUTOMATED RENEWAL NOTE */}
-            <div className="col-12 mt-2">
-              <small className="text-muted">
-                <i className="fa fa-info-circle text-primary me-1"></i>
-                <strong>Notice:</strong> Only 1 active subscription and 1 renewal cycle can be held at any time. When renewing an active plan, the new plan automatically queues and activates seamlessly at expiry without losing any days.
-              </small>
+            <div className="sp-checkout__side">
+              <h3 className="sp-label" style={{ margin: 0, fontSize: "0.95rem" }}>
+                Order summary
+              </h3>
+              <div className="sp-summary">
+                <div className="sp-summary__row">
+                  <span>Plan</span>
+                  <strong>{selectedPlan.subscriptionName}</strong>
+                </div>
+                <div className="sp-summary__row">
+                  <span>Duration</span>
+                  <strong>{selectedPlan.month} month</strong>
+                </div>
+                <div className="sp-summary__row">
+                  <span>Plan total (incl. GST)</span>
+                  <strong>{money(planTotal)}</strong>
+                </div>
+                {appliedCoupon && (
+                  <div className="sp-summary__row sp-summary__row--discount">
+                    <span>Coupon {appliedCoupon.couponCode}</span>
+                    <strong>-{money(appliedCoupon.discountAmount)}</strong>
+                  </div>
+                )}
+              </div>
+              <div className="sp-summary__total">
+                <span>Payable now</span>
+                <strong>{money(payable)}</strong>
+              </div>
+              <button
+                type="button"
+                className="sp-btn sp-btn--success sp-btn--block"
+                onClick={handlePay}
+              >
+                {payableIsFree ? "Activate plan" : `Pay ${money(payable)}`}
+              </button>
             </div>
-
           </div>
-
-        </div>
+        </section>
       )}
 
       {/* ========================================= */}
-      {/* MY SUBSCRIBED PLAN DETAIL */}
+      {/* SUBSCRIPTION DETAIL */}
       {/* ========================================= */}
 
       {viewSubscription && (
-        <div
-          id="my-subscription-detail"
-          className="card shadow p-3 mb-4 border-info"
-        >
-
-          <div className="d-flex justify-content-between align-items-center mb-3">
-
+        <section id="my-subscription-detail" className="sp-panel" aria-label="Subscription details">
+          <div className="sp-panel__head">
             <div>
-              <h5 className="mb-0 text-info">
-                My Subscribed Plan
-              </h5>
-
-              <small className="text-muted">
-                Subscription Details
-              </small>
+              <h2 className="sp-panel__title">{viewSubscription.subscriptionName || "Subscription"}</h2>
+              <p className="sp-panel__sub">Subscription details</p>
             </div>
-
-            <button
-              type="button"
-              className="btn btn-outline-danger btn-sm"
-              onClick={handleCloseView}
-            >
-              Close
-            </button>
-
+            <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+              {viewSubscription.status && viewSubscription.active ? (
+                <span className="sp-chip sp-chip--ok">Active</span>
+              ) : (
+                <span className="sp-chip sp-chip--bad">Inactive</span>
+              )}
+              <button type="button" className="sp-btn sp-btn--ghost sp-btn--sm" onClick={handleCloseView}>
+                Close
+              </button>
+            </div>
           </div>
 
-          <div className="row g-3">
-
-            {/* PLAN NAME */}
-
-            <div className="col-12 col-sm-6 col-lg-3">
-
-              <label className="form-label">
-                Plan Name
-              </label>
-
-              <input
-                className="form-control"
-                value={
-                  viewSubscription.subscriptionName ||
-                  ""
-                }
-                readOnly
-              />
-
+          <dl className="sp-detail">
+            <div>
+              <dt>Subscription code</dt>
+              <dd>{viewSubscription.subscriptionCode || "-"}</dd>
             </div>
-
-            {/* CODE */}
-
-            <div className="col-12 col-sm-6 col-lg-3">
-
-              <label className="form-label">
-                Subscription Code
-              </label>
-
-              <input
-                className="form-control"
-                value={
-                  viewSubscription.subscriptionCode ||
-                  ""
-                }
-                readOnly
-              />
-
+            <div>
+              <dt>Type</dt>
+              <dd>{viewSubscription.subscriptionType || "-"}</dd>
             </div>
-
-            {/* TYPE */}
-
-            <div className="col-12 col-sm-6 col-lg-3">
-
-              <label className="form-label">
-                Subscription Type
-              </label>
-
-              <input
-                className="form-control"
-                value={
-                  viewSubscription.subscriptionType ||
-                  ""
-                }
-                readOnly
-              />
-
+            <div>
+              <dt>Branch</dt>
+              <dd>{viewSubscription.branchCode || "-"}</dd>
             </div>
-
-            {/* BRANCH */}
-
-            <div className="col-12 col-sm-6 col-lg-3">
-
-              <label className="form-label">
-                Branch Code
-              </label>
-
-              <input
-                className="form-control"
-                value={
-                  viewSubscription.branchCode ||
-                  ""
-                }
-                readOnly
-              />
-
+            <div>
+              <dt>Duration</dt>
+              <dd>
+                {viewSubscription.subscriptionDuration || viewSubscription.month || 0} month
+              </dd>
             </div>
-
-            {/* AMOUNT */}
-
-            <div className="col-12 col-sm-6 col-lg-3">
-
-              <label className="form-label">
-                Amount / Month
-              </label>
-
-              <input
-                className="form-control"
-                value={`₹${viewSubscription.amountPerMonth ||
-                  0
-                  }`}
-                readOnly
-              />
-
+            <div>
+              <dt>Amount per month</dt>
+              <dd>{money(viewSubscription.amountPerMonth)}</dd>
             </div>
-
-            {/* GST */}
-
-            <div className="col-12 col-sm-6 col-lg-3">
-
-              <label className="form-label">
-                GST
-              </label>
-
-              <input
-                className="form-control"
-                value={`${viewSubscription.gst ||
-                  0
-                  }%`}
-                readOnly
-              />
-
+            <div>
+              <dt>GST</dt>
+              <dd>{viewSubscription.gst || 0}%</dd>
             </div>
-
-            {/* TOTAL */}
-
-            <div className="col-12 col-sm-6 col-lg-3">
-
-              <label className="form-label">
-                Total Amount
-              </label>
-
-              <input
-                className="form-control"
-                value={`₹${viewSubscription.totalAmount ||
-                  0
-                  }${viewSubscription.couponCode ? ` (Coupon: ${viewSubscription.couponCode}, Saved ₹${viewSubscription.discountAmount || 0})` : ""}`}
-                readOnly
-              />
-
-            </div>
-
-            {/* DURATION */}
-
-            <div className="col-12 col-sm-6 col-lg-3">
-
-              <label className="form-label">
-                Duration
-              </label>
-
-              <input
-                className="form-control"
-                value={`${viewSubscription.subscriptionDuration ||
-                  viewSubscription.month ||
-                  0
-                  } Month`}
-                readOnly
-              />
-
-            </div>
-
-            {/* START DATE */}
-
-            <div className="col-12 col-sm-6 col-lg-3">
-
-              <label className="form-label">
-                Subscription Start
-              </label>
-
-              <input
-                className="form-control"
-                value={formatDate(
-                  viewSubscription.subscriptionStartAt
-                )}
-                readOnly
-              />
-
-            </div>
-
-            {/* STATUS */}
-
-            <div className="col-12 col-sm-6 col-lg-3">
-
-              <label className="form-label">
-                Status
-              </label>
-
-              <div className="mt-2">
-
-                {viewSubscription.status &&
-                  viewSubscription.active ? (
-                  <span className="badge bg-success fs-6">
-                    Active
-                  </span>
-                ) : (
-                  <span className="badge bg-danger fs-6">
-                    Inactive
+            <div>
+              <dt>Total amount</dt>
+              <dd>
+                {money(viewSubscription.totalAmount)}
+                {viewSubscription.couponCode && (
+                  <span className="sp-table__coupon">
+                    Coupon {viewSubscription.couponCode}, saved{" "}
+                    {money(viewSubscription.discountAmount)}
                   </span>
                 )}
-
-              </div>
-
+              </dd>
             </div>
-
-            {/* MULTIPLE BRANCH */}
-
-            {/* <div className="col-md-3">
-
-              <label className="form-label">
-                Multiple Branch
-              </label>
-
-              <div>
-
-                {isMultipleBranch(
-                  viewSubscription
-                ) ? (
-                  <span className="badge bg-success">
-                    Yes
-                  </span>
-                ) : (
-                  <span className="badge bg-secondary">
-                    No
-                  </span>
-                )}
-
-              </div>
-
-            </div> */}
-
-            {/* BRANCH COUNT */}
-
-            {/* <div className="col-md-3">
-
-              <label className="form-label">
-                Branch Count
-              </label>
-
-              <input
-                className="form-control"
-                value={
-                  viewSubscription.branchCount ||
-                  0
-                }
-                readOnly
-              />
-
-            </div> */}
-
-            {/* PER BRANCH USER */}
-
-            <div className="col-12 col-sm-6 col-lg-3">
-
-              <label className="form-label">
-                Per Branch User
-              </label>
-
-              <input
-                className="form-control"
-                value={
-                  viewSubscription.perBranchUser ||
-                  0
-                }
-                readOnly
-              />
-
+            <div>
+              <dt>Started</dt>
+              <dd>{formatDate(viewSubscription.subscriptionStartAt)}</dd>
             </div>
-
-            {/* MULTIPLE USER */}
-
-            <div className="col-12 col-sm-6 col-lg-3">
-
-              <label className="form-label">
-                Multiple User
-              </label>
-
-              <div>
-
-                {isMultipleUser(
-                  viewSubscription
-                ) ? (
-                  <span className="badge bg-success">
-                    Yes
-                  </span>
-                ) : (
-                  <span className="badge bg-secondary">
-                    No
-                  </span>
-                )}
-
-              </div>
-
+            <div>
+              <dt>Per branch users</dt>
+              <dd>{viewSubscription.perBranchUser || 0}</dd>
             </div>
-
-            {/* USER COUNT */}
-
-            <div className="col-12 col-sm-6 col-lg-3">
-
-              <label className="form-label">
-                User Count
-              </label>
-
-              <input
-                className="form-control"
-                value={
-                  viewSubscription.userCount ||
-                  0
-                }
-                readOnly
-              />
-
+            <div>
+              <dt>Multiple users</dt>
+              <dd>{isMultipleUser(viewSubscription) ? "Yes" : "No"}</dd>
             </div>
-
-            {/* SUK COUNT */}
-
-            {/* <div className="col-md-3">
-
-              <label className="form-label">
-                SUK Count
-              </label>
-
-              <input
-                className="form-control"
-                value={
-                  viewSubscription.SUKCount ||
-                  0
-                }
-                readOnly
-              />
-
-            </div> */}
-
-            {/* PERMISSIONS */}
-
-            <div className="col-12">
-
-              <label className="form-label">
-                Permissions
-              </label>
-
-              <textarea
-                className="form-control"
-                rows="3"
-                value={
-                  viewSubscription.permissions ||
-                  ""
-                }
-                readOnly
-              />
-
+            <div>
+              <dt>User count</dt>
+              <dd>{viewSubscription.userCount || 0}</dd>
             </div>
-
-          </div>
-
-        </div>
+            <div className="sp-detail__wide">
+              <dt>Permissions</dt>
+              <dd className="sp-detail__perm">{viewSubscription.permissions || "-"}</dd>
+            </div>
+          </dl>
+        </section>
       )}
 
       {/* ========================================= */}
-      {/* MY ACTIVE SUBSCRIPTION */}
+      {/* MY SUBSCRIPTIONS */}
       {/* ========================================= */}
 
-      <div className="card shadow p-2 p-md-3 mb-4">
-
-        <div className="d-flex justify-content-between align-items-center mb-3">
-
+      <section className="sp-panel" aria-label="My subscriptions">
+        <div className="sp-panel__head">
           <div>
-            <h5 className="mb-0 text-success">
+            <h2 className="sp-panel__title">
               {t("My Active Subscriptions", "My Active Subscriptions")}
-            </h5>
-
-            <small className="text-muted">
+            </h2>
+            <p className="sp-panel__sub">
               {t("Active & queued subscription details", "Active & queued subscription details")}
-            </small>
+            </p>
           </div>
-
           <button
             type="button"
-            className="btn btn-info btn-sm text-white"
+            className="sp-btn sp-btn--ghost sp-btn--sm"
             onClick={fetchMySubscriptions}
             disabled={subscriptionLoading}
           >
             {subscriptionLoading ? "Loading..." : "Refresh"}
           </button>
-
         </div>
 
-        <div className="table-responsive">
-
-          <table className="table table-bordered table-sm align-middle">
-
+        <div className="sp-table-wrap">
+          <table className="sp-table">
             <thead>
-
-              <tr className="table-light text-nowrap">
-
+              <tr>
                 <th>#</th>
-
-                <th>Plan Name</th>
-
-                <th>Plan Code</th>
-
-                <th>Type</th>
-
+                <th>Plan</th>
                 <th>Branch</th>
-
                 <th>Amount</th>
-
-                <th>Duration</th>
-
-                <th>Start Date</th>
-
-                <th>Expiry Date</th>
-
-                <th>Days Left</th>
-
+                <th>Validity</th>
+                <th>Days left</th>
                 <th>Status</th>
-
                 <th>Action</th>
-
               </tr>
-
             </thead>
-
             <tbody>
-
               {subscriptionLoading ? (
-
                 <tr>
-
-                  <td
-                    colSpan="12"
-                    className="text-center py-3 text-muted"
-                  >
-                    Loading Subscriptions...
+                  <td colSpan="8" className="sp-empty">
+                    Loading subscriptions...
                   </td>
-
                 </tr>
-
-              ) : mySubscriptions.filter((s) => !isSubscriptionExpired(s)).length === 0 ? (
-
+              ) : activeList.length === 0 ? (
                 <tr>
-
-                  <td
-                    colSpan="12"
-                    className="text-center py-3 text-muted"
-                  >
-                    No Active Subscription Found. Please subscribe to an active plan below.
+                  <td colSpan="8" className="sp-empty">
+                    You have no active subscription. Choose a plan below to get started.
                   </td>
-
                 </tr>
-
               ) : (
+                activeList.map((subscription, index) => {
+                  const expiryDate = getSubscriptionExpiryDate(subscription);
+                  const daysLeft = getDaysLeft(subscription);
+                  const isQueued = isQueuedSub(subscription);
+                  const hasAnyQueued = mySubscriptions.some(
+                    (s) => s.status !== false && isQueuedSub(s)
+                  );
+                  const isExpiringSoon =
+                    !isQueued && !hasAnyQueued && daysLeft !== null && daysLeft <= 30;
 
-                mySubscriptions
-                  .filter((sub) => !isSubscriptionExpired(sub))
-                  .map(
-                    (subscription, index) => {
-                      const expiryDate = getSubscriptionExpiryDate(subscription);
-                      const daysLeft = getDaysLeft(subscription);
-                      const isQueued = subscription.isQueued || subscription.queueStatus === "QUEUED";
-                      const hasAnyQueued = mySubscriptions.some((s) => s.status !== false && (s.isQueued || s.queueStatus === "QUEUED"));
-                      const isExpiringSoon = !isQueued && !hasAnyQueued && daysLeft !== null && daysLeft <= 30;
-
-                      return (
-                        <tr
-                          key={
-                            subscription.id ||
-                            index
-                          }
-                        >
-
-                          <td>
-                            {index + 1}
-                          </td>
-
-                          <td>
-                            <strong>
-                              {
-                                subscription.subscriptionName
-                              }
-                            </strong>
-                          </td>
-
-                          <td>
-                            {
-                              subscription.subscriptionCode
-                            }
-                          </td>
-
-                          <td>
-                            {
-                              subscription.subscriptionType
-                            }
-                          </td>
-
-                          <td>
-                            {
-                              subscription.branchCode ||
-                              "-"
-                            }
-                          </td>
-
-                          <td>
-                            <div>
-                              ₹
-                              {
-                                subscription.totalAmount ||
-                                0
-                              }
-                            </div>
-                            {subscription.couponCode && (
-                              <small className="text-success fw-semibold d-block">
-                                {subscription.couponCode} (-₹{subscription.discountAmount || 0})
-                              </small>
-                            )}
-                          </td>
-
-                          <td>
-                            {
-                              subscription.subscriptionDuration ||
-                              subscription.month ||
-                              0
-                            }{" "}
-                            Month
-                          </td>
-
-                          <td>
-                            {formatDate(
-                              subscription.subscriptionStartAt
-                            )}
-                          </td>
-
-                          <td>
-                            {formatDate(expiryDate)}
-                          </td>
-
-                          {/* DAYS LEFT */}
-                          <td>
-                            {isQueued ? (
-                              <span className="badge bg-info text-white">
-                                Queued Plan
-                              </span>
-                            ) : isExpiringSoon ? (
-                              <span className="badge bg-warning text-dark fw-bold">
-                                ⚠ {daysLeft} Days Left
-                              </span>
-                            ) : (
-                              <span className="badge bg-success">
-                                {daysLeft !== null ? `${daysLeft} Days Left` : "Active"}
-                              </span>
-                            )}
-                          </td>
-
-                          {/* STATUS */}
-                          <td>
-                            {isQueued ? (
-                              <span className="badge bg-info text-white">
-                                Queued
-                              </span>
-                            ) : (
-                              <span className="badge bg-success">
-                                Active
-                              </span>
-                            )}
-                          </td>
-
-                          {/* ACTION */}
-                          <td>
-                            <div className="d-flex gap-1 flex-wrap">
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-info text-white"
-                                onClick={() =>
-                                  handleViewSubscription(
-                                    subscription
-                                  )
-                                }
-                              >
-                                View
-                              </button>
-
-                              {isExpiringSoon && (
-                                <button
-                                  type="button"
-                                  className="btn btn-sm btn-warning text-dark fw-bold"
-                                  onClick={() => {
-                                    const matchingPlan = plans.find((p) => p.subscriptionCode === subscription.subscriptionCode && p.status !== false) || plans.find((p) => p.status !== false);
-                                    if (matchingPlan) handleSubscribe(matchingPlan);
-                                  }}
-                                >
-                                  Renew Now
-                                </button>
-                              )}
-                            </div>
-                          </td>
-
-                        </tr>
-                      );
-                    }
-                  )
-
-              )}
-
-            </tbody>
-
-          </table>
-
-        </div>
-
-      </div>
-
-      {/* ========================================= */}
-      {/* AVAILABLE PLAN LIST */}
-      {/* ========================================= */}
-
-      <div className="card shadow p-2 p-md-3">
-
-        <div className="d-flex justify-content-between align-items-center mb-3">
-
-          <div>
-            <h5 className="mb-0">
-              {t("Subscription Plan List", "Subscription Plan List")}
-            </h5>
-            <small className="text-muted">
-              {t("Active plans available to purchase", "Active plans available to purchase")}
-            </small>
-          </div>
-
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={subscriptionPlanList}
-          >
-            Refresh
-          </button>
-
-        </div>
-
-        <div className="table-responsive">
-
-          <table className="table table-bordered table-sm align-middle">
-
-            <thead>
-
-              <tr className="table-light text-nowrap">
-
-                <th>#</th>
-
-                <th>Plan Name</th>
-
-                <th>Plan Code</th>
-
-                <th>Type</th>
-
-                <th>Amount / Month</th>
-
-                <th>GST</th>
-
-                <th>Total Amount</th>
-
-                <th>Duration</th>
-
-                {/* <th>Multiple Branch</th>
-
-                <th>Branch Count</th> */}
-
-                <th>Multiple User</th>
-
-                <th>User Count</th>
-
-                <th>Status</th>
-
-                <th>Action</th>
-
-              </tr>
-
-            </thead>
-
-            <tbody>
-
-              {loading ? (
-
-                <tr>
-
-                  <td
-                    colSpan="14"
-                    className="text-center py-3 text-muted"
-                  >
-                    Loading...
-                  </td>
-
-                </tr>
-
-              ) : plans.filter((p) => p.status !== false).length === 0 ? (
-
-                <tr>
-
-                  <td
-                    colSpan="14"
-                    className="text-center py-3 text-muted"
-                  >
-                    No Active Subscription Plans Found
-                  </td>
-
-                </tr>
-
-              ) : (
-
-                plans.filter((p) => p.status !== false).map(
-                  (plan, index) => (
-
-                    <tr
-                      key={
-                        plan.id ||
-                        index
-                      }
-                    >
+                  return (
+                    <tr key={subscription.id || index}>
+                      <td>{index + 1}</td>
 
                       <td>
-                        {index + 1}
+                        <span className="sp-table__strong">{subscription.subscriptionName}</span>
+                        <span className="sp-table__sub">
+                          {subscription.subscriptionCode}
+                          {subscription.subscriptionType ? ` · ${subscription.subscriptionType}` : ""}
+                          {" · "}
+                          {subscription.subscriptionDuration || subscription.month || 0} month
+                        </span>
                       </td>
+
+                      <td>{subscription.branchCode || "-"}</td>
 
                       <td>
-                        <strong>
-                          {
-                            plan.subscriptionName
-                          }
-                        </strong>
-                      </td>
-
-                      <td>
-                        {
-                          plan.subscriptionCode
-                        }
-                      </td>
-
-                      <td>
-                        {
-                          plan.subscriptionType
-                        }
-                      </td>
-
-                      <td>
-                        ₹
-                        {
-                          plan.amountPerMonth
-                        }
-                      </td>
-
-                      <td>
-                        {plan.gst}%
-                      </td>
-
-                      <td>
-                        ₹
-                        {
-                          plan.totalAmount
-                        }
-                      </td>
-
-                      <td>
-                        {
-                          plan.month
-                        }{" "}
-                        Month
-                      </td>
-
-                      {/* <td>
-
-                        {isMultipleBranch(
-                          plan
-                        ) ? (
-
-                          <span className="badge bg-success">
-                            Yes
+                        {money(subscription.totalAmount)}
+                        {subscription.couponCode && (
+                          <span className="sp-table__coupon">
+                            {subscription.couponCode} (-{money(subscription.discountAmount)})
                           </span>
-
-                        ) : (
-
-                          <span className="badge bg-secondary">
-                            No
-                          </span>
-
                         )}
-
-                      </td> */}
-
-                      {/* <td>
-                        {
-                          plan.branchCount
-                        }
-                      </td> */}
+                      </td>
 
                       <td>
+                        {formatDay(subscription.subscriptionStartAt)}
+                        <span className="sp-table__sub">to {formatDay(expiryDate)}</span>
+                      </td>
 
-                        {isMultipleUser(
-                          plan
-                        ) ? (
-
-                          <span className="badge bg-success">
-                            Yes
-                          </span>
-
+                      <td>
+                        {isQueued ? (
+                          <span className="sp-chip sp-chip--info">Queued</span>
+                        ) : isExpiringSoon ? (
+                          <span className="sp-chip sp-chip--warn">{daysLeft} days</span>
                         ) : (
-
-                          <span className="badge bg-secondary">
-                            No
+                          <span className="sp-chip sp-chip--plain">
+                            {daysLeft !== null ? `${daysLeft} days` : "Active"}
                           </span>
-
                         )}
-
                       </td>
 
                       <td>
-                        {
-                          plan.userCount
-                        }
-                      </td>
-
-                      <td>
-
-                        {plan.status ? (
-
-                          <span className="badge bg-success">
-                            Active
-                          </span>
-
+                        {isQueued ? (
+                          <span className="sp-chip sp-chip--info">Queued</span>
                         ) : (
-
-                          <span className="badge bg-danger">
-                            InActive
-                          </span>
-
+                          <span className="sp-chip sp-chip--ok">Active</span>
                         )}
-
                       </td>
 
-                      {/* ACTION */}
                       <td>
-                        {(() => {
-                          const activeSub = mySubscriptions.find(
-                            (s) => !isSubscriptionExpired(s) && !s.isQueued && s.queueStatus !== "QUEUED"
-                          );
-                          const queuedSub = mySubscriptions.find(
-                            (s) => s.status !== false && (s.isQueued || s.queueStatus === "QUEUED")
-                          );
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                          <button
+                            type="button"
+                            className="sp-btn sp-btn--ghost sp-btn--sm"
+                            onClick={() => handleViewSubscription(subscription)}
+                          >
+                            View
+                          </button>
 
-                          if (queuedSub) {
-                            return (
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-secondary"
-                                disabled
-                                title="Renewal already queued for this account"
-                              >
-                                Renewal Queued
-                              </button>
-                            );
-                          }
-
-                          if (activeSub) {
-                            const days = getDaysLeft(activeSub);
-                            const isExpiringSoon = days !== null && days <= 30;
-                            if (isExpiringSoon) {
-                              return (
-                                <button
-                                  type="button"
-                                  className="btn btn-sm btn-warning text-dark fw-bold"
-                                  onClick={() => handleSubscribe(plan)}
-                                >
-                                  Renew
-                                </button>
-                              );
-                            } else {
-                              return (
-                                <button
-                                  type="button"
-                                  className="btn btn-sm btn-outline-secondary"
-                                  disabled
-                                  title="Plan currently active. Renewal opens 30 days before expiry."
-                                >
-                                  Plan Active
-                                </button>
-                              );
-                            }
-                          }
-
-                          if (plan.status) {
-                            return (
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-success"
-                                onClick={() => handleSubscribe(plan)}
-                              >
-                                Subscribe
-                              </button>
-                            );
-                          }
-
-                          return (
+                          {isExpiringSoon && (
                             <button
                               type="button"
-                              className="btn btn-sm btn-secondary"
-                              disabled
+                              className="sp-btn sp-btn--warn sp-btn--sm"
+                              onClick={() => {
+                                const matchingPlan =
+                                  plans.find(
+                                    (p) =>
+                                      p.subscriptionCode === subscription.subscriptionCode &&
+                                      p.status !== false
+                                  ) || plans.find((p) => p.status !== false);
+                                if (matchingPlan) handleSubscribe(matchingPlan);
+                              }}
                             >
-                              Inactive
+                              Renew
                             </button>
-                          );
-                        })()}
+                          )}
+                        </div>
                       </td>
-
                     </tr>
-
-                  )
-                )
-
+                  );
+                })
               )}
-
             </tbody>
-
           </table>
+        </div>
+      </section>
 
+      {/* ========================================= */}
+      {/* AVAILABLE PLANS */}
+      {/* ========================================= */}
+
+      <section className="sp-panel" aria-label="Available plans">
+        <div className="sp-panel__head">
+          <div>
+            <h2 className="sp-panel__title">
+              {t("Subscription Plan List", "Subscription Plan List")}
+            </h2>
+            <p className="sp-panel__sub">
+              {t("Active plans available to purchase", "Active plans available to purchase")}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="sp-btn sp-btn--ghost sp-btn--sm"
+            onClick={subscriptionPlanList}
+            disabled={loading}
+          >
+            {loading ? "Loading..." : "Refresh"}
+          </button>
         </div>
 
-      </div>
+        {loading ? (
+          <div className="sp-empty">Loading plans...</div>
+        ) : visiblePlans.length === 0 ? (
+          <div className="sp-empty">No active subscription plans found.</div>
+        ) : (
+          <div className="sp-plans">
+            {visiblePlans.map((plan, index) => {
+              const isCurrent =
+                activeSub && activeSub.subscriptionCode === plan.subscriptionCode;
+              return (
+                <article
+                  key={plan.id || index}
+                  className={`sp-plan ${isCurrent ? "sp-plan--current" : ""}`}
+                >
+                  <div className="sp-plan__top">
+                    <div>
+                      <h3 className="sp-plan__name">{plan.subscriptionName}</h3>
+                      <p className="sp-plan__code">{plan.subscriptionCode}</p>
+                    </div>
+                    {isCurrent ? (
+                      <span className="sp-chip sp-chip--ok">Your plan</span>
+                    ) : plan.subscriptionType ? (
+                      <span className="sp-chip sp-chip--plain">{plan.subscriptionType}</span>
+                    ) : null}
+                  </div>
 
+                  <p className="sp-plan__price">
+                    {money(plan.amountPerMonth)}
+                    <small> / month</small>
+                  </p>
+                  <p className="sp-plan__gst">+ {plan.gst || 0}% GST</p>
+
+                  <ul className="sp-plan__facts">
+                    <li>
+                      <span>Duration</span>
+                      <span>{plan.month} month</span>
+                    </li>
+                    <li>
+                      <span>Total payable</span>
+                      <span>{money(plan.totalAmount)}</span>
+                    </li>
+                    <li>
+                      <span>Multiple users</span>
+                      <span>{isMultipleUser(plan) ? "Yes" : "No"}</span>
+                    </li>
+                    <li>
+                      <span>User count</span>
+                      <span>{plan.userCount ?? 0}</span>
+                    </li>
+                  </ul>
+
+                  {renderPlanAction(plan)}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 };
