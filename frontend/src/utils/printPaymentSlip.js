@@ -565,7 +565,7 @@ export const printPaymentSlip = (slip) => {
           <div class="sup-meta">
             <div>${escapeHtml(supplier.address)}</div>
             <div>State: ${escapeHtml(tax.supplierState)} (State Code: ${escapeHtml(tax.supplierStateCode)})</div>
-            <div>Email: ${escapeHtml(supplier.email)} &middot; Phone: ${escapeHtml(supplier.phone)}</div>
+            <div>Email: ${escapeHtml(supplier.email)}</div>
           </div>
           <div class="sup-gstin">GSTIN: ${escapeHtml(supplier.gstin)}</div>
         </div>
