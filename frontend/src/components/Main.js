@@ -11,12 +11,12 @@ import ResetPassword from './ResetPassword';
 import RolePermissionManager from './RolePermissionManager';
 import AddSubUser from './AddSubUser';
 import OfficeBranch from './OfficeBranch';
-import ItemsInventory from '../pages/ItemsInventory';
-import BranchExpense from '../pages/BranchExpense';
-import BranchSalesDashboar from '../pages/BranchSalesDashboard';
-import SalesReport from '../pages/SalesReport';
-import EntryReport from '../pages/EntryReport';
-import GarbageItem from '../pages/GarbageItem';
+import InventoryDashboardAdvanced from './branchLive/InventoryDashboardAdvanced';
+import LiveInventory from './branchLive/LiveInventory';
+import BranchSalesReport from './branchLive/BranchSalesReport';
+import BranchEntryReport from './branchLive/BranchEntryReport';
+import ShopExpense from './branchLive/ShopExpense';
+import GarbageList from './branchLive/GarbageList';
 import BranchDashboard from '../pages/BranchDashboard';
 import LowStockAlert from '../pages/LowStockAlert';
 import BranchCategoryManager from '../pages/BranchCategoryManager';
@@ -134,12 +134,12 @@ export default function Main() {
           <Route path="/branchCategory" element={<ProtectedRoute><BranchCategoryManager /></ProtectedRoute>} />
 
           {/* Branch Routes */}
-          <Route path="/branchDashboard" element={<BranchSalesDashboar />} />
-          <Route path="/branchInventory" element={<ItemsInventory />} />
-          <Route path="/branchSalesReport" element={<SalesReport />} />
-          <Route path="/branchEntryReport" element={<EntryReport />} />
-          <Route path="/branchExpense" element={<BranchExpense />} />
-          <Route path="/branchGarbage" element={<GarbageItem />} />
+          <Route path="/branchDashboard" element={<InventoryDashboardAdvanced />} />
+          <Route path="/branchInventory" element={<LiveInventory />} />
+          <Route path="/branchSalesReport" element={<BranchSalesReport />} />
+          <Route path="/branchEntryReport" element={<BranchEntryReport />} />
+          <Route path="/branchExpense" element={<ShopExpense />} />
+          <Route path="/branchGarbage" element={<GarbageList />} />
 
           {/* Super Admin Routes */}
           <Route path="/superadmin/login" element={<SuperAdminLogin />} />
