@@ -65,89 +65,96 @@ const HOME_STYLES = `
 /* ---------- Header ---------- */
 .qns-header {
   position: sticky; top: 0; z-index: 1000;
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid rgba(223, 229, 238, 0.78);
-  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
-}
-.qns-header::before {
-  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
-  background: linear-gradient(90deg, var(--brand) 0%, #38bdf8 50%, var(--brand) 100%);
-  pointer-events: none;
+  background: #ffffff;
+  border-bottom: 1px solid #eef2f7;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 .qns-header.scrolled {
-  background: rgba(255, 255, 255, 0.98);
   border-color: var(--line);
-  box-shadow: 0 12px 32px -18px rgba(14, 26, 43, 0.24);
+  box-shadow: 0 10px 28px -18px rgba(14, 26, 43, 0.22);
 }
-.qns-navbar { display: flex; align-items: center; justify-content: space-between; height: 74px; gap: 16px; }
-.qns-brand { display: flex; align-items: center; gap: 11px; flex-shrink: 0; }
-.qns-brand-mark {
-  width: 42px; height: 42px; flex-shrink: 0;
-  padding: 3px; border-radius: 12px;
-  background: linear-gradient(145deg, #ffffff 0%, #e8eeff 100%);
-  border: 1px solid #d4dfff;
-  box-shadow: 0 6px 14px -8px rgba(23, 64, 216, 0.45);
-}
-.qns-brand-name { font-family: var(--font-head); font-weight: 800; font-size: 1.24rem; line-height: 1.08; letter-spacing: -0.02em; color: var(--ink); }
-.qns-brand-name span { color: var(--brand); }
-.qns-brand-tag { font-size: 0.71rem; color: var(--ink-3); font-weight: 600; letter-spacing: 0.01em; margin-top: 1px; }
+.qns-navbar { display: flex; align-items: center; justify-content: space-between; height: 78px; gap: 20px; }
+.qns-brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.qns-brand-mark { width: 38px; height: 38px; flex-shrink: 0; }
+.qns-brand-name { font-family: var(--font-head); font-weight: 800; font-size: 1.45rem; line-height: 1; letter-spacing: -0.03em; color: #0a58ca; }
+.qns-brand-name span { color: #0a3e8c; }
+.qns-brand-tag { font-size: 0.68rem; color: var(--ink-2); font-weight: 500; letter-spacing: 0.01em; margin-top: 3px; }
 
-.qns-nav {
-  align-items: center; gap: 2px;
-  padding: 4px;
-  background: #f2f5fb;
-  border: 1px solid #e2e8f2;
-  border-radius: 999px;
-}
+.qns-nav { align-items: center; gap: 26px; }
+@media (max-width: 1199px) { .qns-nav { gap: 16px; } }
+.qns-nav-item { position: relative; display: flex; align-items: center; }
 .qns-nav-link {
   position: relative;
-  padding: 7px 14px;
-  font-size: 0.88rem; font-weight: 600; color: var(--ink-2);
-  border-radius: 999px; white-space: nowrap;
-  transition: color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 8px 2px;
+  font-size: 0.95rem; font-weight: 500; color: #182334;
+  white-space: nowrap; background: transparent; border: 0;
+  transition: color 0.16s ease;
 }
-@media (max-width: 1199px) {
-  .qns-nav-link { padding: 7px 10px; font-size: 0.84rem; }
+@media (max-width: 1199px) { .qns-nav-link { font-size: 0.89rem; } }
+.qns-nav-link:hover, .qns-nav-link.active { color: #0a4ca8; }
+.qns-nav-link.active { font-weight: 600; }
+
+.qns-dropdown-panel {
+  position: absolute; top: calc(100% + 14px); left: 50%; transform: translateX(-50%);
+  width: 320px; padding: 10px;
+  background: #ffffff; border: 1px solid #e2e8f2; border-radius: 14px;
+  box-shadow: 0 22px 48px -18px rgba(14, 26, 43, 0.25);
+  z-index: 1100;
 }
-.qns-nav-link:hover { color: var(--ink); background: rgba(255, 255, 255, 0.72); }
-.qns-nav-link.active {
-  color: var(--brand); font-weight: 700; background: #ffffff;
-  box-shadow: 0 2px 10px -2px rgba(14, 26, 43, 0.14), 0 0 0 1px rgba(23, 64, 216, 0.08);
+.qns-dropdown-panel::before {
+  content: ""; position: absolute; top: -16px; left: 0; right: 0; height: 16px;
+}
+.qns-dropdown-link {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 9px 12px; border-radius: 9px; font-size: 0.88rem; font-weight: 500; color: var(--ink);
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.qns-dropdown-link:hover { background: #f2f6ff; color: #0a4ca8; }
+.qns-dropdown-divider { height: 1px; background: #eef2f7; margin: 6px 8px; }
+
+.qns-nav-actions { display: flex; align-items: center; gap: 18px; flex-shrink: 0; }
+.qns-nav-store {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 0.93rem; font-weight: 500; color: #182334; white-space: nowrap;
+  transition: color 0.16s ease;
+}
+.qns-nav-store:hover { color: #0a4ca8; }
+.qns-nav-cta {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 11px 28px; min-height: 44px; border-radius: 999px;
+  background: #0a4395; color: #ffffff !important; border: 0;
+  font-size: 0.94rem; font-weight: 700; white-space: nowrap;
+  box-shadow: 0 8px 20px -10px rgba(10, 67, 149, 0.75);
+  transition: background 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+.qns-nav-cta:hover {
+  background: #083578; transform: translateY(-1px);
+  box-shadow: 0 12px 24px -10px rgba(10, 67, 149, 0.85);
 }
 
-.qns-nav-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 .qns-btn-outline-sm, .qns-btn-primary-sm {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  padding: 8px 16px; min-height: 40px; border-radius: 999px;
+  padding: 8px 16px; min-height: 40px; border-radius: var(--radius-s);
   font-size: 0.88rem; font-weight: 700; white-space: nowrap;
-  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 .qns-btn-outline-sm { border: 1.5px solid var(--line); color: var(--ink); background: #fff; }
-.qns-btn-outline-sm:hover { border-color: #93b4ff; color: var(--brand); background: var(--brand-tint); transform: translateY(-1px); }
-.qns-btn-primary-sm {
-  background: linear-gradient(135deg, var(--brand) 0%, #2556f0 100%);
-  color: #fff !important; border: 1.5px solid var(--brand);
-  box-shadow: 0 8px 18px -10px rgba(23, 64, 216, 0.85);
-}
-.qns-btn-primary-sm:hover {
-  background: linear-gradient(135deg, var(--brand-dark) 0%, var(--brand) 100%);
-  border-color: var(--brand-dark); transform: translateY(-1px);
-  box-shadow: 0 12px 22px -10px rgba(23, 64, 216, 0.9);
-}
+.qns-btn-outline-sm:hover { border-color: #93b4ff; color: var(--brand); background: var(--brand-tint); }
+.qns-btn-primary-sm { background: #0a4395; color: #fff !important; border: 1.5px solid #0a4395; border-radius: 999px; }
+.qns-btn-primary-sm:hover { background: #083578; border-color: #083578; }
 
 .qns-hamburger {
   width: 42px; height: 42px; border: 1.5px solid var(--line); background: #fff;
-  border-radius: 11px; color: var(--ink);
+  border-radius: 10px; color: var(--ink);
   display: inline-flex; align-items: center; justify-content: center;
   transition: border-color 0.15s, background 0.15s;
 }
-.qns-hamburger:hover { border-color: var(--brand); background: var(--brand-tint); color: var(--brand); }
+.qns-hamburger:hover { border-color: #0a4ca8; background: #f2f6ff; color: #0a4ca8; }
 .qns-mobile-menu { max-height: 0; overflow: hidden; background: #fff; transition: max-height 0.25s ease; }
 .qns-mobile-menu.open { max-height: 540px; border-top: 1px solid var(--line); box-shadow: 0 16px 32px -18px rgba(14, 26, 43, 0.2); }
 .qns-mobile-link { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; font-weight: 600; color: var(--ink-2); border-radius: 10px; }
-.qns-mobile-link.active { color: var(--brand); font-weight: 700; background: var(--brand-tint); }
+.qns-mobile-link.active { color: #0a4ca8; font-weight: 700; background: #f2f6ff; }
 .qns-mobile-actions { border-top: 1px solid var(--line); }
 
 /* ---------- Hero (Full-Bleed Cinematic Slider) ---------- */
@@ -834,6 +841,11 @@ const UI_ICON_PATHS = {
       <path d="M9 6l6 6-6 6" />
     </>
   ),
+  chevronDown: (
+    <>
+      <path d="M6 9l6 6 6-6" />
+    </>
+  ),
   bag: (
     <>
       <path d="M6 8h12l1 12H5L6 8z" />
@@ -920,6 +932,7 @@ const INITIAL_CONTACT = { name: "", email: "", phone: "", subject: "", message: 
 const Home = () => {
   const [demoModalOpen, setDemoModalOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [productsMenuOpen, setProductsMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeNav, setActiveNav] = useState("home");
 
@@ -1133,29 +1146,79 @@ const Home = () => {
             </a>
 
             <nav className="qns-nav d-none d-lg-flex" aria-label="Primary Navigation">
-              {NAV_ITEMS.map((item) => (
-                <a
-                  key={item.id}
-                  href={`#${item.id}`}
-                  className={`qns-nav-link ${activeNav === item.id ? "active" : ""}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    scrollToSection(item.id);
-                  }}
-                >
-                  {item.label}
-                </a>
-              ))}
+              {NAV_ITEMS.map((item) => {
+                if (item.id === "products") {
+                  return (
+                    <div
+                      key={item.id}
+                      className="qns-nav-item"
+                      onMouseEnter={() => setProductsMenuOpen(true)}
+                      onMouseLeave={() => setProductsMenuOpen(false)}
+                    >
+                      <button
+                        type="button"
+                        className={`qns-nav-link ${activeNav === item.id ? "active" : ""}`}
+                        aria-expanded={productsMenuOpen}
+                        onClick={() => setProductsMenuOpen((prev) => !prev)}
+                      >
+                        <span>{item.label}</span>
+                        <UiIcon name="chevronDown" size={14} />
+                      </button>
+                      {productsMenuOpen && (
+                        <div className="qns-dropdown-panel" role="menu">
+                          <a
+                            href="#products"
+                            className="qns-dropdown-link"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setProductsMenuOpen(false);
+                              scrollToSection("products");
+                            }}
+                          >
+                            <span>All Products Overview</span>
+                            <UiIcon name="chevronRight" size={14} />
+                          </a>
+                          <div className="qns-dropdown-divider" />
+                          {SOLUTION_PAGES.slice(0, 6).map((sol) => (
+                            <Link
+                              key={sol.slug}
+                              to={sol.slug}
+                              className="qns-dropdown-link"
+                              onClick={() => setProductsMenuOpen(false)}
+                            >
+                              <span>{sol.shortName}</span>
+                              <UiIcon name="chevronRight" size={14} />
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+                return (
+                  <a
+                    key={item.id}
+                    href={`#${item.id}`}
+                    className={`qns-nav-link ${activeNav === item.id ? "active" : ""}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setProductsMenuOpen(false);
+                      scrollToSection(item.id);
+                    }}
+                  >
+                    {item.label}
+                  </a>
+                );
+              })}
             </nav>
 
             <div className="qns-nav-actions">
-              <Link to="/book-order" className="qns-btn-outline-sm d-none d-sm-inline-flex">
+              <Link to="/book-order" className="qns-nav-store d-none d-sm-inline-flex">
                 <UiIcon name="bag" size={15} />
                 <span>Store</span>
               </Link>
-              <Link to="/login" className="qns-btn-primary-sm d-none d-sm-inline-flex">
-                <span>Login</span>
-                <UiIcon name="arrowRight" size={15} />
+              <Link to="/login" className="qns-nav-cta d-none d-sm-inline-flex">
+                Login
               </Link>
               <button
                 type="button"
