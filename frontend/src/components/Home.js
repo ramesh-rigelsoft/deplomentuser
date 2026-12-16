@@ -400,14 +400,128 @@ const HOME_STYLES = `
 .qns-step h3 { font-size: 1.15rem; font-weight: 700; margin-bottom: 6px; }
 .qns-step p { color: var(--ink-2); font-size: 0.95rem; margin: 0; max-width: 34ch; }
 
-/* Gallery */
-.qns-gallery-card { display: block; width: 100%; text-align: left; padding: 0; border: 1px solid var(--line); background: #fff; border-radius: var(--radius-m); overflow: hidden; transition: border-color 0.2s; }
-.qns-gallery-card:hover { border-color: var(--brand); }
-.qns-gallery-media { aspect-ratio: 16 / 10; overflow: hidden; background: #eef1f6; }
-.qns-gallery-img { width: 100%; height: 100%; object-fit: cover; }
-.qns-gallery-meta { padding: 12px 14px 14px; }
-.qns-gallery-meta strong { display: block; font-size: 0.95rem; color: var(--ink); }
-.qns-gallery-meta span { display: block; font-size: 0.8rem; color: var(--ink-3); }
+/* Videos */
+.qns-video-toprow { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 34px; }
+.qns-video-toprow .qns-section-head { margin-bottom: 0; }
+.qns-video-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.qns-video-filter-btn {
+  padding: 8px 15px; border-radius: 999px; border: 1px solid var(--line);
+  background: #ffffff; color: var(--ink-2); font-size: 0.84rem; font-weight: 600;
+  transition: border-color 0.16s, background 0.16s, color 0.16s, box-shadow 0.16s;
+}
+.qns-video-filter-btn:hover { border-color: #93b4ff; color: var(--brand); }
+.qns-video-filter-btn.active {
+  background: var(--brand); border-color: var(--brand); color: #ffffff;
+  box-shadow: 0 8px 18px -10px rgba(23, 64, 216, 0.75);
+}
+
+.qns-video-card {
+  display: flex; flex-direction: column; width: 100%; height: 100%; text-align: left;
+  padding: 0; border: 1px solid var(--line); background: #ffffff;
+  border-radius: 16px; overflow: hidden;
+  box-shadow: 0 6px 20px -14px rgba(14, 26, 43, 0.2);
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.qns-video-card:hover {
+  border-color: #93b4ff; transform: translateY(-4px);
+  box-shadow: 0 22px 38px -20px rgba(23, 64, 216, 0.35);
+}
+.qns-video-thumb {
+  position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #0b1526;
+}
+.qns-video-img {
+  width: 100%; height: 100%; object-fit: cover;
+  transition: transform 0.4s ease;
+}
+.qns-video-card:hover .qns-video-img { transform: scale(1.06); }
+.qns-video-scrim {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(6, 14, 29, 0.24) 0%, rgba(6, 14, 29, 0.68) 100%);
+  transition: background 0.2s ease;
+}
+.qns-video-card:hover .qns-video-scrim {
+  background: linear-gradient(180deg, rgba(6, 14, 29, 0.3) 0%, rgba(15, 47, 168, 0.72) 100%);
+}
+.qns-video-num {
+  position: absolute; top: 10px; left: 10px; z-index: 2;
+  padding: 3px 9px; border-radius: 999px;
+  background: rgba(6, 14, 29, 0.72); backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff; font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.qns-video-cat {
+  position: absolute; top: 10px; right: 10px; z-index: 2;
+  padding: 3px 9px; border-radius: 999px;
+  background: rgba(232, 238, 255, 0.92); color: var(--brand);
+  font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.qns-video-duration {
+  position: absolute; right: 10px; bottom: 10px; z-index: 2;
+  padding: 2px 8px; border-radius: 6px;
+  background: rgba(6, 14, 29, 0.84); color: #e2e8f0;
+  font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.qns-video-play {
+  position: absolute; left: 50%; top: 50%; z-index: 2;
+  transform: translate(-50%, -50%);
+  width: 52px; height: 52px; border-radius: 50%;
+  background: rgba(23, 64, 216, 0.94); color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 10px 26px rgba(6, 14, 29, 0.5);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+.qns-video-card:hover .qns-video-play {
+  transform: translate(-50%, -50%) scale(1.08);
+  background: #2563eb;
+}
+.qns-video-body {
+  padding: 16px 18px 18px; flex: 1 1 auto;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+}
+.qns-video-title { font-size: 1rem; font-weight: 700; color: var(--ink); line-height: 1.35; margin: 0 0 6px; }
+.qns-video-desc { font-size: 0.84rem; color: var(--ink-2); line-height: 1.5; margin: 0; }
+.qns-video-cta {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 0.85rem; font-weight: 700; color: var(--brand);
+}
+.qns-video-card:hover .qns-video-cta span { text-decoration: underline; }
+
+/* Cinema Video Player Modal */
+.qns-video-modal {
+  width: 100%; max-width: 920px; background: #0b1526; color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14); border-radius: var(--radius-l);
+  overflow: hidden; box-shadow: var(--shadow-l);
+}
+.qns-video-modal-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 16px 22px; border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.qns-video-modal-head strong { display: block; font-size: 1.05rem; color: #ffffff; }
+.qns-video-modal-head small { color: #7dd3fc; font-weight: 600; }
+.qns-video-stage { position: relative; aspect-ratio: 16 / 9; background: #050b16; }
+.qns-video-stage video, .qns-video-stage iframe { width: 100%; height: 100%; border: 0; display: block; }
+.qns-video-preview {
+  position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+}
+.qns-video-preview-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.25; }
+.qns-video-walkthrough {
+  position: relative; z-index: 2; width: min(680px, 92%);
+  background: rgba(11, 21, 38, 0.9); backdrop-filter: blur(8px);
+  border: 1px solid rgba(125, 211, 252, 0.25); border-radius: 16px; padding: 22px 24px;
+}
+.qns-video-walkthrough h4 { color: #ffffff !important; font-size: 1.05rem; margin-bottom: 12px; }
+.qns-video-steps-list { display: grid; gap: 8px; margin-bottom: 18px; }
+.qns-video-steps-list li { display: flex; align-items: flex-start; gap: 10px; font-size: 0.88rem; color: #dbeafe; }
+.qns-video-step-dot {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+  background: var(--brand); color: #ffffff; font-size: 0.72rem; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center; margin-top: 1px;
+}
+.qns-video-modal-foot {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 22px; border-top: 1px solid rgba(255, 255, 255, 0.12); font-size: 0.88rem; color: #b6c2d4;
+}
 
 /* FAQ */
 .qns-faq-wrap { max-width: 800px; }
@@ -523,7 +637,7 @@ const NAV_ITEMS = [
   { id: "about", label: "About Us" },
   { id: "products", label: "Products" },
   { id: "how", label: "How It Works" },
-  { id: "gallery", label: "Gallery" },
+  { id: "videos", label: "Videos" },
   { id: "contact", label: "Contact Us" },
 ];
 
@@ -663,15 +777,142 @@ const STEPS = [
   },
 ];
 
-const GALLERY_ITEMS = [
-  { title: "Dashboard", category: "Business Overview", src: "/images/mobile-shop-software-og.webp", alt: "Qunic App unified business dashboard" },
-  { title: "Mobile Inventory", category: "IMEI & Variant Stock", src: "/images/mobile-inventory-dashboard.webp", alt: "Qunic App mobile inventory management screen" },
-  { title: "Laptop Inventory", category: "Specs & Serial Control", src: "/images/laptop-inventory-management.webp", alt: "Qunic App laptop inventory management screen" },
-  { title: "Home Appliance Inventory", category: "Showroom & Godown", src: "/images/home-appliance-inventory.webp", alt: "Qunic App home appliance inventory screen" },
-  { title: "Sales Screen", category: "Fast GST POS Billing", src: "/images/mobile-shop-billing-invoice.webp", alt: "Qunic App fast GST sales billing screen" },
-  { title: "Employee Management", category: "Staff & Role Permissions", src: "/images/employee-attendance-management.webp", alt: "Qunic App employee management screen" },
-  { title: "Attendance", category: "Check-In & Shift Register", src: "/images/attendance-tracking-register.webp", alt: "Qunic App staff attendance tracking screen" },
-  { title: "Reports", category: "Revenue, GST & Margin", src: "/images/business-reports-analytics.webp", alt: "Qunic App business reports and analytics screen" },
+const VIDEO_FILTERS = [
+  { key: "all", label: "All Videos (8)" },
+  { key: "setup", label: "Setup & Admin" },
+  { key: "operations", label: "Inventory & Sales" },
+  { key: "controls", label: "Plans & Alerts" },
+];
+
+const VIDEO_TUTORIALS = [
+  {
+    num: "01",
+    title: "How to Install Desktop App",
+    category: "Setup",
+    group: "setup",
+    duration: "2:40",
+    thumb: "/images/mobile-shop-software-og.webp",
+    alt: "How to install Qunic App desktop software tutorial",
+    desc: "Download, install, and activate QunicApp Desktop on Windows PC for fast counter billing.",
+    videoUrl: "",
+    steps: [
+      "Open qunicapp.com/book-order or your welcome email to download the Qunic Desktop setup installer.",
+      "Run the installer on Windows, allow firewall access, and sign in with your store credentials.",
+      "Connect your thermal/barcode printer and start billing with real-time cloud sync.",
+    ],
+  },
+  {
+    num: "02",
+    title: "How to Entry Item",
+    category: "Inventory",
+    group: "operations",
+    duration: "3:15",
+    thumb: "/images/mobile-inventory-dashboard.webp",
+    alt: "How to entry item in Qunic App inventory tutorial",
+    desc: "Add mobile, laptop, or appliance stock with dual IMEI, serial numbers, and GST purchase rates.",
+    videoUrl: "",
+    steps: [
+      "Navigate to Purchase / Stock Entry from the left dashboard menu.",
+      "Select brand, model, variant, HSN code, and scan IMEI-1 / IMEI-2 or laptop serial numbers.",
+      "Review purchase tax calculation and save to add units live across your branch inventory.",
+    ],
+  },
+  {
+    num: "03",
+    title: "How to Sales Items",
+    category: "Sales & POS",
+    group: "operations",
+    duration: "2:55",
+    thumb: "/images/mobile-shop-billing-invoice.webp",
+    alt: "How to sell items and generate GST invoice in Qunic App",
+    desc: "Scan IMEI or barcode at the counter, apply GST automatically, and print invoices in seconds.",
+    videoUrl: "",
+    steps: [
+      "Open POS Billing / New Sale and enter customer mobile number or walk-in billing details.",
+      "Scan item barcode or IMEI number to auto-fill price, warranty, and CGST/SGST rates.",
+      "Select Cash, UPI, or Card split payment and generate or print the GST invoice immediately.",
+    ],
+  },
+  {
+    num: "04",
+    title: "How to Return / Replace Item",
+    category: "Returns",
+    group: "operations",
+    duration: "3:10",
+    thumb: "/images/mobile-repair-job-card.webp",
+    alt: "How to process item return or replacement in Qunic App",
+    desc: "Handle customer returns, IMEI swaps, credit adjustments, and clean inventory restocking.",
+    videoUrl: "",
+    steps: [
+      "Open Sales Return / Replacement and search by customer invoice number or scanned IMEI.",
+      "Choose Return to Stock or Exchange with a replacement unit from your live branch stock.",
+      "Confirm GST adjustment and issue a clean replacement receipt with full audit history.",
+    ],
+  },
+  {
+    num: "05",
+    title: "How to Subscribe Plan",
+    category: "Subscription",
+    group: "controls",
+    duration: "2:15",
+    thumb: "/images/barcode-inventory-printing.webp",
+    alt: "How to subscribe Qunic App plan tutorial",
+    desc: "Select your store plan, add multi-branch or hardware bundles, and activate billing access.",
+    videoUrl: "",
+    steps: [
+      "Visit Billing & Subscription inside your Admin panel or open Store (/book-order).",
+      "Select monthly/annual software licenses and any optional barcode or thermal printers.",
+      "Complete secure checkout to activate licenses immediately on your store account.",
+    ],
+  },
+  {
+    num: "06",
+    title: "How Admin Login and Add Office / User",
+    category: "Admin Setup",
+    group: "setup",
+    duration: "3:40",
+    thumb: "/images/employee-attendance-management.webp",
+    alt: "How admin logs in and adds office branches and users in Qunic App",
+    desc: "Log in with the Owner Admin account to create branches/offices and onboard cashier or technician users.",
+    videoUrl: "",
+    steps: [
+      "Sign in via Login with your Admin email/username and password.",
+      "Open Offices / Branches to create showroom locations with GSTIN and address details.",
+      "Go to Staff & Users, enter employee contact details, assign a branch, and generate login access.",
+    ],
+  },
+  {
+    num: "07",
+    title: "How to Give Permission to User for Page Access",
+    category: "Permissions",
+    group: "setup",
+    duration: "2:50",
+    thumb: "/images/attendance-tracking-register.webp",
+    alt: "How to give page access permissions to users in Qunic App",
+    desc: "Control exactly which modules, reports, discounts, and pages each staff role can open.",
+    videoUrl: "",
+    steps: [
+      "Open User Roles & Page Permissions inside the Admin dashboard.",
+      "Select the staff user or role (Cashier, Branch Manager, Technician) to configure.",
+      "Toggle View, Create, Edit, or Export access per page and save changes cleanly.",
+    ],
+  },
+  {
+    num: "08",
+    title: "How to Add Low Stock Alert",
+    category: "Stock Alerts",
+    group: "controls",
+    duration: "2:20",
+    thumb: "/images/business-reports-analytics.webp",
+    alt: "How to configure low stock alerts in Qunic App",
+    desc: "Set minimum stock thresholds per model or category so fast-moving phones never run out silently.",
+    videoUrl: "",
+    steps: [
+      "Open Inventory Settings -> Low Stock Thresholds from your dashboard.",
+      "Choose a product, brand, or branch and enter the minimum quantity alert limit.",
+      "Enable dashboard and report alerts so reorder notifications trigger automatically.",
+    ],
+  },
 ];
 
 const FAQS = [
@@ -939,8 +1180,13 @@ const Home = () => {
   const [sliderPaused, setSliderPaused] = useState(false);
   const touchStartX = useRef(null);
 
-  const [lightboxIdx, setLightboxIdx] = useState(null);
+  const [activeVideoIdx, setActiveVideoIdx] = useState(null);
+  const [videoFilter, setVideoFilter] = useState("all");
   const [legalDoc, setLegalDoc] = useState(null);
+
+  const filteredVideos = videoFilter === "all"
+    ? VIDEO_TUTORIALS
+    : VIDEO_TUTORIALS.filter((v) => v.group === videoFilter);
 
   const [contactForm, setContactForm] = useState(INITIAL_CONTACT);
   const [contactErrors, setContactErrors] = useState({});
@@ -987,22 +1233,22 @@ const Home = () => {
     return () => clearInterval(timer);
   }, [sliderPaused]);
 
-  // Lightbox / modal keyboard
+  // Video modal / legal modal keyboard
   useEffect(() => {
-    if (lightboxIdx === null && !legalDoc) return;
+    if (activeVideoIdx === null && !legalDoc) return;
     const onKey = (e) => {
       if (e.key === "Escape") {
-        setLightboxIdx(null);
+        setActiveVideoIdx(null);
         setLegalDoc(null);
-      } else if (lightboxIdx !== null && e.key === "ArrowRight") {
-        setLightboxIdx((prev) => (prev + 1) % GALLERY_ITEMS.length);
-      } else if (lightboxIdx !== null && e.key === "ArrowLeft") {
-        setLightboxIdx((prev) => (prev - 1 + GALLERY_ITEMS.length) % GALLERY_ITEMS.length);
+      } else if (activeVideoIdx !== null && e.key === "ArrowRight") {
+        setActiveVideoIdx((prev) => (prev + 1) % VIDEO_TUTORIALS.length);
+      } else if (activeVideoIdx !== null && e.key === "ArrowLeft") {
+        setActiveVideoIdx((prev) => (prev - 1 + VIDEO_TUTORIALS.length) % VIDEO_TUTORIALS.length);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [lightboxIdx, legalDoc]);
+  }, [activeVideoIdx, legalDoc]);
 
   const goSlide = (dir) =>
     setActiveSlide((prev) => (prev + dir + HERO_SLIDES.length) % HERO_SLIDES.length);
@@ -1569,45 +1815,79 @@ const Home = () => {
           </div>
         </section>
 
-        {/* ============ GALLERY ============ */}
-        <section id="gallery" className="qns-section surface">
+        {/* ============ VIDEOS ============ */}
+        <section id="videos" className="qns-section surface">
           <div className="qns-container">
-            <div className="qns-section-head">
-              <span className="qns-eyebrow-pill">Platform Preview</span>
-              <h2 className="qns-section-h2">Qunic App Gallery</h2>
-              <p className="qns-section-sub">
-                Explore clean interfaces across inventory, billing, employees, attendance, and
-                reporting. Click any screen to enlarge.
-              </p>
+            <div className="qns-video-toprow">
+              <div className="qns-section-head">
+                <span className="qns-eyebrow-pill">Video Tutorials</span>
+                <h2 className="qns-section-h2">Qunic App Video Guides</h2>
+                <p className="qns-section-sub">
+                  Step-by-step walkthroughs covering desktop setup, inventory entry, sales billing,
+                  returns, subscriptions, user permissions, and low stock alerts.
+                </p>
+              </div>
+
+              <div className="qns-video-filters" role="group" aria-label="Filter tutorial videos">
+                {VIDEO_FILTERS.map((f) => (
+                  <button
+                    key={f.key}
+                    type="button"
+                    className={`qns-video-filter-btn ${videoFilter === f.key ? "active" : ""}`}
+                    onClick={() => setVideoFilter(f.key)}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="row g-3 g-md-4">
-              {GALLERY_ITEMS.map((item, idx) => (
-                <div key={item.title} className="col-6 col-lg-3">
-                  <button
-                    type="button"
-                    className="qns-gallery-card"
-                    onClick={() => setLightboxIdx(idx)}
-                    aria-label={`View ${item.title} screenshot`}
-                  >
-                    <div className="qns-gallery-media">
-                      <img
-                        src={item.src}
-                        alt={item.alt}
-                        width="1200"
-                        height="675"
-                        loading="lazy"
-                        decoding="async"
-                        className="qns-gallery-img"
-                      />
-                    </div>
-                    <div className="qns-gallery-meta">
-                      <strong>{item.title}</strong>
-                      <span>{item.category}</span>
-                    </div>
-                  </button>
-                </div>
-              ))}
+              {filteredVideos.map((vid) => {
+                const fullIndex = VIDEO_TUTORIALS.findIndex((item) => item.num === vid.num);
+                return (
+                  <div key={vid.num} className="col-12 col-sm-6 col-lg-3">
+                    <button
+                      type="button"
+                      className="qns-video-card"
+                      onClick={() => setActiveVideoIdx(fullIndex)}
+                      aria-label={`Play tutorial ${vid.num}: ${vid.title}`}
+                    >
+                      <div className="qns-video-thumb">
+                        <img
+                          src={vid.thumb}
+                          alt={vid.alt}
+                          width="1200"
+                          height="675"
+                          loading="lazy"
+                          decoding="async"
+                          className="qns-video-img"
+                        />
+                        <div className="qns-video-scrim" aria-hidden="true" />
+                        <span className="qns-video-num">Video {vid.num}</span>
+                        <span className="qns-video-cat">{vid.category}</span>
+                        <span className="qns-video-play" aria-hidden="true">
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M8 5v14l11-7z" />
+                          </svg>
+                        </span>
+                        <span className="qns-video-duration">{vid.duration}</span>
+                      </div>
+
+                      <div className="qns-video-body">
+                        <div>
+                          <h3 className="qns-video-title">{vid.title}</h3>
+                          <p className="qns-video-desc">{vid.desc}</p>
+                        </div>
+                        <span className="qns-video-cta">
+                          <span>Watch Tutorial</span>
+                          <UiIcon name="chevronRight" size={15} />
+                        </span>
+                      </div>
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -1871,33 +2151,120 @@ const Home = () => {
 
       <DemoBookingModal open={demoModalOpen} onClose={() => setDemoModalOpen(false)} />
 
-      {/* Gallery lightbox */}
-      {lightboxIdx !== null && (
+      {/* Video tutorial cinema modal */}
+      {activeVideoIdx !== null && (
         <div
           className="qns-lightbox"
           role="dialog"
           aria-modal="true"
-          aria-label={GALLERY_ITEMS[lightboxIdx].title}
-          onClick={() => setLightboxIdx(null)}
+          aria-label={VIDEO_TUTORIALS[activeVideoIdx].title}
+          onClick={() => setActiveVideoIdx(null)}
         >
-          <div className="qns-lightbox-dialog" onClick={(e) => e.stopPropagation()}>
-            <div className="qns-lightbox-head">
+          <div className="qns-video-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="qns-video-modal-head">
               <div>
-                <strong>{GALLERY_ITEMS[lightboxIdx].title}</strong>
-                <small>{GALLERY_ITEMS[lightboxIdx].category}</small>
+                <small>
+                  Tutorial {VIDEO_TUTORIALS[activeVideoIdx].num} •{" "}
+                  {VIDEO_TUTORIALS[activeVideoIdx].category} •{" "}
+                  {VIDEO_TUTORIALS[activeVideoIdx].duration}
+                </small>
+                <strong>{VIDEO_TUTORIALS[activeVideoIdx].title}</strong>
               </div>
-              <button type="button" className="qns-lightbox-close" aria-label="Close gallery preview" onClick={() => setLightboxIdx(null)}>
-                <i className="fa fa-times" aria-hidden="true" />
+              <button
+                type="button"
+                className="qns-lightbox-close"
+                aria-label="Close video tutorial"
+                onClick={() => setActiveVideoIdx(null)}
+              >
+                <UiIcon name="close" size={18} />
               </button>
             </div>
-            <img src={GALLERY_ITEMS[lightboxIdx].src} alt={GALLERY_ITEMS[lightboxIdx].alt} className="qns-lightbox-img" />
-            <div className="qns-lightbox-nav">
-              <button type="button" onClick={() => setLightboxIdx((p) => (p - 1 + GALLERY_ITEMS.length) % GALLERY_ITEMS.length)}>
-                ← Previous
+
+            <div className="qns-video-stage">
+              {VIDEO_TUTORIALS[activeVideoIdx].videoUrl ? (
+                VIDEO_TUTORIALS[activeVideoIdx].videoUrl.includes("youtube.com") ||
+                VIDEO_TUTORIALS[activeVideoIdx].videoUrl.includes("youtu.be") ? (
+                  <iframe
+                    src={VIDEO_TUTORIALS[activeVideoIdx].videoUrl}
+                    title={VIDEO_TUTORIALS[activeVideoIdx].title}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                ) : (
+                  <video
+                    src={VIDEO_TUTORIALS[activeVideoIdx].videoUrl}
+                    poster={VIDEO_TUTORIALS[activeVideoIdx].thumb}
+                    controls
+                    autoPlay
+                  />
+                )
+              ) : (
+                <div className="qns-video-preview">
+                  <img
+                    src={VIDEO_TUTORIALS[activeVideoIdx].thumb}
+                    alt={VIDEO_TUTORIALS[activeVideoIdx].alt}
+                    className="qns-video-preview-bg"
+                  />
+                  <div className="qns-video-walkthrough">
+                    <h4>Step-by-Step Workflow Summary</h4>
+                    <ol className="qns-video-steps-list">
+                      {VIDEO_TUTORIALS[activeVideoIdx].steps.map((stepText, idx) => (
+                        <li key={stepText}>
+                          <span className="qns-video-step-dot">{idx + 1}</span>
+                          <span>{stepText}</span>
+                        </li>
+                      ))}
+                    </ol>
+                    <div className="d-flex flex-wrap gap-2">
+                      <a
+                        href="https://youtube.com/@qunicapp?si=M9PNOpes9gc2gFKD"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="qns-cta-primary"
+                        style={{ minHeight: 42, padding: "8px 18px", fontSize: "0.88rem" }}
+                      >
+                        Watch on YouTube (@qunicapp)
+                      </a>
+                      <button
+                        type="button"
+                        className="qns-cta-secondary"
+                        style={{ minHeight: 42, padding: "8px 18px", fontSize: "0.88rem" }}
+                        onClick={() => {
+                          setActiveVideoIdx(null);
+                          setDemoModalOpen(true);
+                        }}
+                      >
+                        Request Live Walkthrough
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="qns-video-modal-foot">
+              <button
+                type="button"
+                className="qns-cine-ctrl-btn"
+                style={{ width: "auto", padding: "0 14px" }}
+                onClick={() =>
+                  setActiveVideoIdx(
+                    (p) => (p - 1 + VIDEO_TUTORIALS.length) % VIDEO_TUTORIALS.length
+                  )
+                }
+              >
+                &larr; Previous Video
               </button>
-              <span>{lightboxIdx + 1} / {GALLERY_ITEMS.length}</span>
-              <button type="button" onClick={() => setLightboxIdx((p) => (p + 1) % GALLERY_ITEMS.length)}>
-                Next →
+              <span>
+                {activeVideoIdx + 1} / {VIDEO_TUTORIALS.length} Tutorials
+              </span>
+              <button
+                type="button"
+                className="qns-cine-ctrl-btn"
+                style={{ width: "auto", padding: "0 14px" }}
+                onClick={() => setActiveVideoIdx((p) => (p + 1) % VIDEO_TUTORIALS.length)}
+              >
+                Next Video &rarr;
               </button>
             </div>
           </div>
