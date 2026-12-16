@@ -4,7 +4,7 @@
     "alternateNames": ["QunicApp"],
     "baseUrl": "https://qunicapp.com",
     "defaultOgImage": "https://qunicapp.com/images/mobile-shop-software-og.webp",
-    "email": "support@qunicapp.com",
+    "email": "info@qunicapp.com",
     "phone": "+919872904782",
     "phoneDisplay": "+91 98729 04782",
     "socials": [
@@ -29,7 +29,7 @@
     },
     "/contact": {
       "title": "Contact QunicApp | Book Demo, Hardware Store & Support",
-      "description": "Reach QunicApp sales and support at support@qunicapp.com or +91 98729 04782 for mobile shop software demos, onboarding, and POS printer orders.",
+      "description": "Reach QunicApp sales and support at info@qunicapp.com or +91 98729 04782 for mobile shop software demos, onboarding, and POS printer orders.",
       "ogType": "website",
       "ogImage": "/images/mobile-shop-software-og.webp"
     },

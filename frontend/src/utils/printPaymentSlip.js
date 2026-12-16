@@ -9,7 +9,7 @@ export const DEFAULT_SUPPLIER = {
   address: "Sahibzada Ajit Singh Nagar, Mohali, Punjab - 160055, India",
   state: "Punjab",
   stateCode: "03",
-  email: "support@qunicapp.com",
+  email: "info@qunicapp.com",
   phone: "+91 98729 04782",
 };
 

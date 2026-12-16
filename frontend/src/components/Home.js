@@ -451,7 +451,7 @@ textarea.qns-input { resize: vertical; }
 .qns-footer-brand { font-family: var(--font-head); font-size: 1.3rem; font-weight: 800; color: #fff; }
 .qns-footer-brand span { color: #6ea8ff; }
 .qns-footer-about { font-size: 0.9rem; line-height: 1.7; max-width: 340px; margin-bottom: 18px; }
-.qns-footer-h4 { font-size: 0.95rem; font-weight: 700; color: #fff; margin-bottom: 16px; }
+.qns-page .qns-footer-h4 { font-size: 0.95rem; font-weight: 700; color: #ffffff; margin-bottom: 16px; }
 .qns-footer-links li { margin-bottom: 10px; font-size: 0.9rem; }
 .qns-footer-links a, .qns-footer-links button { color: #b6c2d4; background: none; border: 0; padding: 0; font-size: inherit; text-align: left; }
 .qns-footer-links a:hover, .qns-footer-links button:hover { color: #fff; text-decoration: underline; }
@@ -511,10 +511,9 @@ textarea.qns-input { resize: vertical; }
 }
 `;
 
-const CONTACT_EMAIL = "support@qunicapp.com";
+const CONTACT_EMAIL = "info@qunicapp.com";
 const CONTACT_MOBILE = "9872904782";
 const CONTACT_MOBILE_DISPLAY = "+91 98729 04782";
-const CONTACT_ADDRESS = "Business Park, Sector 19, India";
 const WHATSAPP_URL = `https://wa.me/91${CONTACT_MOBILE}?text=${encodeURIComponent(
   "Hi, I would like to request a demo of Qunic App."
 )}`;
@@ -1684,13 +1683,6 @@ const Home = () => {
                           <strong>{CONTACT_MOBILE_DISPLAY}</strong>
                         </div>
                       </a>
-                      <div className="qns-info-tile">
-                        <span className="qns-info-ico"><UiIcon name="mapPin" size={18} /></span>
-                        <div>
-                          <small>Office Address</small>
-                          <strong>{CONTACT_ADDRESS}</strong>
-                        </div>
-                      </div>
                     </div>
                   </div>
 
@@ -1832,10 +1824,6 @@ const Home = () => {
                     <a href={`mailto:${CONTACT_EMAIL}`} className="d-inline-flex align-items-center gap-2">
                       <UiIcon name="mail" size={14} /> <span>{CONTACT_EMAIL}</span>
                     </a>
-                  </li>
-                  <li className="qns-footer-addr d-flex align-items-start gap-2">
-                    <span style={{ marginTop: 2 }}><UiIcon name="mapPin" size={14} /></span>
-                    <span>{CONTACT_ADDRESS}</span>
                   </li>
                   <li><Link to="/book-order">Hardware &amp; Software Store</Link></li>
                 </ul>

@@ -67,7 +67,7 @@ export default function ContactPage() {
           <section className="qn-seo-section">
             <div className="container">
               <div className="row g-4">
-                <div className="col-md-4">
+                <div className="col-md-6">
                   <div className="qn-seo-card">
                     <div className="qn-seo-card-icon">
                       <i className="fa fa-phone" aria-hidden="true" />
@@ -83,7 +83,7 @@ export default function ContactPage() {
                   </div>
                 </div>
 
-                <div className="col-md-4">
+                <div className="col-md-6">
                   <div className="qn-seo-card">
                     <div className="qn-seo-card-icon">
                       <i className="fa fa-envelope-o" aria-hidden="true" />
@@ -96,20 +96,6 @@ export default function ContactPage() {
                     <a href={`mailto:${SITE_META.email}`} className="fw-bold text-primary fs-5">
                       {SITE_META.email}
                     </a>
-                  </div>
-                </div>
-
-                <div className="col-md-4">
-                  <div className="qn-seo-card">
-                    <div className="qn-seo-card-icon">
-                      <i className="fa fa-map-marker" aria-hidden="true" />
-                    </div>
-                    <h3>Head Office</h3>
-                    <p className="mb-2">
-                      Registered software and POS hardware operations supporting mobile shops across
-                      India.
-                    </p>
-                    <strong className="text-dark">Business Park, Sector 19, India</strong>
                   </div>
                 </div>
               </div>
