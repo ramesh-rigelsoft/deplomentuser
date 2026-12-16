@@ -293,6 +293,7 @@ function proxyApiRequest(req, res) {
   const targetPort = isBranchApi ? BRANCH_BACKEND_PORT : MAIN_BACKEND_PORT;
 
   const headers = { ...req.headers };
+  delete headers.origin;
   headers["x-forwarded-host"] = req.headers.host || "";
   headers["x-forwarded-proto"] = "http";
   headers.host = `${MAIN_BACKEND_HOST}:${targetPort}`;

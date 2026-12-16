@@ -70,6 +70,24 @@ module.exports = {
     ],
     liveReload: true,
     watchFiles: ['src/**/*'],
+    proxy: [
+      {
+        context: ['/api/items', '/api/sales', '/api/dashboard', '/api/inventory', '/api/expense', '/api/garbage'],
+        target: 'http://127.0.0.1:8078',
+        changeOrigin: true,
+        onProxyReq: (proxyReq) => {
+          proxyReq.removeHeader('origin');
+        },
+      },
+      {
+        context: ['/api'],
+        target: 'http://127.0.0.1:8089',
+        changeOrigin: true,
+        onProxyReq: (proxyReq) => {
+          proxyReq.removeHeader('origin');
+        },
+      },
+    ],
   },
   mode: 'development'
 };
