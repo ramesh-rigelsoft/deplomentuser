@@ -187,9 +187,13 @@ export default function RepairDeviceList() {
             {t("Repair Devices", "Repair Devices")}
           </span>
           <span className="badge bg-light text-secondary border fw-normal">
-            {repairsDevices.length > 0
-              ? `Showing ${startIndex + 1} - ${startIndex + repairsDevices.length}`
-              : "0 records on this page"}
+            {repairsDevices.length > 0 ? (
+              <span key="range">
+                Showing {startIndex + 1} - {startIndex + repairsDevices.length}
+              </span>
+            ) : (
+              <span key="empty">0 records on this page</span>
+            )}
           </span>
         </div>
 
