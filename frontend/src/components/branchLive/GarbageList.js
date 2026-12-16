@@ -7,7 +7,13 @@ import "react-datepicker/dist/react-datepicker.css";
 import { enUS } from "date-fns/locale";
 import Header from "../Header";
 import { useTranslation } from "../../i18n";
-import { AccessoryBadgesRow, BorderHeader, formatDateTime, formatInr } from "./branchLiveHelpers";
+import {
+  AccessoryBadgesRow,
+  BorderHeader,
+  ItemDetailsTooltip,
+  formatDateTime,
+  formatInr,
+} from "./branchLiveHelpers";
 
 export default function GarbageList() {
   const { t } = useTranslation();
@@ -212,7 +218,9 @@ export default function GarbageList() {
                         </>
                       )}
                     </td>
-                    <td className="text-nowrap">{item.itemCode || "-"}</td>
+                    <td className="text-nowrap">
+                      <ItemDetailsTooltip item={item} t={t} />
+                    </td>
                     <td>{item.garbageReason || "-"}</td>
                     <td>
                       <span className={`badge ${item.garbageStatus === "collected" ? "bg-success" : "bg-warning text-dark"}`}>

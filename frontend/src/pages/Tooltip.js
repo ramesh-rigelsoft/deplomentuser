@@ -1,95 +1,238 @@
-import React, { useState, useRef, useLayoutEffect } from "react";
+import React, { useState, useRef, useLayoutEffect, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
+
+const VIEWPORT_PADDING = 8;
+const TRIGGER_GAP = 10;
 
 const Tooltip = ({ text, children }) => {
   const [show, setShow] = useState(false);
-  const [style, setStyle] = useState({});
-  const [arrowTop, setArrowTop] = useState(0);
+  const [pinned, setPinned] = useState(false);
+  const [position, setPosition] = useState({
+    top: -9999,
+    left: -9999,
+    side: "right", // "right" | "left" | "bottom" | "top"
+    arrowOffset: 16,
+    ready: false,
+  });
 
-  const triggerRef = useRef();
-  const tooltipRef = useRef();
+  const triggerRef = useRef(null);
+  const tooltipRef = useRef(null);
+  const closeTimerRef = useRef(null);
 
-  const handleMouseEnter = () => {
-    const rect = triggerRef.current.getBoundingClientRect();
+  const clearCloseTimer = useCallback(() => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
 
-    const gap = 10;
-    const tooltipWidth = 260;
+  const updatePosition = useCallback(() => {
+    if (!triggerRef.current || !tooltipRef.current) return;
 
-    let left = rect.right + gap;
-    let top = rect.top + rect.height / 2;
+    const triggerRect = triggerRef.current.getBoundingClientRect();
+    const tooltipRect = tooltipRef.current.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
 
-    // 👉 right overflow → left side
-    if (left + tooltipWidth > window.innerWidth) {
-      left = rect.left - tooltipWidth - gap;
+    const tooltipWidth = tooltipRect.width || Math.min(340, vw - VIEWPORT_PADDING * 2);
+    const tooltipHeight = tooltipRect.height || 180;
+
+    const canPlaceRight = triggerRect.right + TRIGGER_GAP + tooltipWidth <= vw - VIEWPORT_PADDING;
+    const canPlaceLeft = triggerRect.left - TRIGGER_GAP - tooltipWidth >= VIEWPORT_PADDING;
+    const isNarrowViewport = vw < 576;
+
+    let side = "right";
+    let left = VIEWPORT_PADDING;
+    let top = VIEWPORT_PADDING;
+    let arrowOffset = 16;
+
+    if (!isNarrowViewport && (canPlaceRight || canPlaceLeft)) {
+      side = canPlaceRight ? "right" : "left";
+      left = canPlaceRight
+        ? triggerRect.right + TRIGGER_GAP
+        : triggerRect.left - tooltipWidth - TRIGGER_GAP;
+
+      const triggerCenterY = triggerRect.top + triggerRect.height / 2;
+      top = triggerCenterY - tooltipHeight / 2;
+      top = Math.max(VIEWPORT_PADDING, Math.min(top, vh - tooltipHeight - VIEWPORT_PADDING));
+
+      arrowOffset = Math.max(12, Math.min(tooltipHeight - 12, triggerCenterY - top));
+    } else {
+      const spaceBelow = vh - triggerRect.bottom - TRIGGER_GAP - VIEWPORT_PADDING;
+      const spaceAbove = triggerRect.top - TRIGGER_GAP - VIEWPORT_PADDING;
+
+      if (spaceBelow >= tooltipHeight || spaceBelow >= spaceAbove) {
+        side = "bottom";
+        top = triggerRect.bottom + TRIGGER_GAP;
+      } else {
+        side = "top";
+        top = triggerRect.top - tooltipHeight - TRIGGER_GAP;
+      }
+
+      top = Math.max(VIEWPORT_PADDING, Math.min(top, vh - tooltipHeight - VIEWPORT_PADDING));
+
+      const triggerCenterX = triggerRect.left + triggerRect.width / 2;
+      left = triggerCenterX - tooltipWidth / 2;
+      left = Math.max(VIEWPORT_PADDING, Math.min(left, vw - tooltipWidth - VIEWPORT_PADDING));
+
+      arrowOffset = Math.max(14, Math.min(tooltipWidth - 14, triggerCenterX - left));
     }
 
-    setStyle({
-      position: "fixed",
-      top,
-      left,
-      transform: "translateY(-50%)",
-      background: "#1f2937",
-      color: "#fff",
-      padding: "10px 12px",
-      borderRadius: "6px",
-      fontSize: "13px",
-      zIndex: 999999,
-      maxWidth: tooltipWidth,
-      boxShadow: "0 8px 24px rgba(0,0,0,0.2)"
-    });
+    setPosition({ top, left, side, arrowOffset, ready: true });
+  }, []);
 
+  useLayoutEffect(() => {
+    if (!show) return undefined;
+    updatePosition();
+    const rafId = requestAnimationFrame(updatePosition);
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [show, text, updatePosition]);
+
+  useEffect(() => {
+    if (!show) return undefined;
+
+    const handleOutsidePointerDown = (e) => {
+      if (
+        triggerRef.current?.contains(e.target) ||
+        tooltipRef.current?.contains(e.target)
+      ) {
+        return;
+      }
+      setPinned(false);
+      setShow(false);
+    };
+
+    const handleEscape = (e) => {
+      if (e.key === "Escape") {
+        setPinned(false);
+        setShow(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", handleOutsidePointerDown);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsidePointerDown);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [show]);
+
+  useEffect(() => () => clearCloseTimer(), [clearCloseTimer]);
+
+  const handleTriggerPointerEnter = (e) => {
+    if (e.pointerType === "touch") return;
+    clearCloseTimer();
     setShow(true);
   };
 
-  const handleMouseLeave = () => setShow(false);
+  const handleTriggerPointerLeave = (e) => {
+    if (e.pointerType === "touch" || pinned) return;
+    clearCloseTimer();
+    closeTimerRef.current = setTimeout(() => {
+      setShow(false);
+    }, 90);
+  };
 
-  useLayoutEffect(() => {
-    if (show && tooltipRef.current && triggerRef.current) {
-      const tooltipRect = tooltipRef.current.getBoundingClientRect();
-      const triggerRect = triggerRef.current.getBoundingClientRect();
+  const handleTooltipPointerEnter = (e) => {
+    if (e.pointerType === "touch") return;
+    clearCloseTimer();
+  };
 
-      let newTop = tooltipRect.top;
+  const handleTooltipPointerLeave = (e) => {
+    if (e.pointerType === "touch" || pinned) return;
+    clearCloseTimer();
+    closeTimerRef.current = setTimeout(() => {
+      setShow(false);
+    }, 90);
+  };
 
-      // 👉 top overflow
-      if (tooltipRect.top < 10) {
-        newTop = 10;
-      }
-
-      // 👉 bottom overflow
-      if (tooltipRect.bottom > window.innerHeight - 10) {
-        newTop = window.innerHeight - tooltipRect.height - 10;
-      }
-
-      // 👉 update tooltip position
-      setStyle((prev) => ({
-        ...prev,
-        top: newTop + tooltipRect.height / 2
-      }));
-
-      // 🔥 Arrow alignment calculation
-      const triggerCenter = triggerRect.top + triggerRect.height / 2;
-      const tooltipTop = newTop;
-
-      let arrowPosition = triggerCenter - tooltipTop;
-
-      // clamp arrow inside tooltip
-      arrowPosition = Math.max(10, arrowPosition);
-      arrowPosition = Math.min(tooltipRect.height - 10, arrowPosition);
-
-      setArrowTop(arrowPosition);
+  const handleTriggerClick = (e) => {
+    e.stopPropagation();
+    clearCloseTimer();
+    if (pinned && show) {
+      setPinned(false);
+      setShow(false);
+    } else {
+      setPinned(true);
+      setShow(true);
     }
-  }, [show]);
+  };
+
+  const handleTriggerKeyDown = (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      handleTriggerClick(e);
+    }
+  };
+
+  const renderArrowStyle = () => {
+    const base = { position: "absolute", width: 0, height: 0, pointerEvents: "none" };
+    if (position.side === "right") {
+      return {
+        ...base,
+        top: position.arrowOffset,
+        left: "-6px",
+        transform: "translateY(-50%)",
+        borderTop: "6px solid transparent",
+        borderBottom: "6px solid transparent",
+        borderRight: "6px solid #111827",
+      };
+    }
+    if (position.side === "left") {
+      return {
+        ...base,
+        top: position.arrowOffset,
+        right: "-6px",
+        transform: "translateY(-50%)",
+        borderTop: "6px solid transparent",
+        borderBottom: "6px solid transparent",
+        borderLeft: "6px solid #111827",
+      };
+    }
+    if (position.side === "bottom") {
+      return {
+        ...base,
+        left: position.arrowOffset,
+        top: "-6px",
+        transform: "translateX(-50%)",
+        borderLeft: "6px solid transparent",
+        borderRight: "6px solid transparent",
+        borderBottom: "6px solid #111827",
+      };
+    }
+    return {
+      ...base,
+      left: position.arrowOffset,
+      bottom: "-6px",
+      transform: "translateX(-50%)",
+      borderLeft: "6px solid transparent",
+      borderRight: "6px solid transparent",
+      borderTop: "6px solid #111827",
+    };
+  };
+
+  if (!text) return children;
 
   return (
     <>
       <span
         ref={triggerRef}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
+        role="button"
+        tabIndex={0}
+        onPointerEnter={handleTriggerPointerEnter}
+        onPointerLeave={handleTriggerPointerLeave}
+        onClick={handleTriggerClick}
+        onKeyDown={handleTriggerKeyDown}
         style={{
           cursor: "pointer",
-          color: "#2563eb",
-          textDecoration: "underline dotted"
+          display: "inline-flex",
+          alignItems: "center",
         }}
       >
         {children}
@@ -97,23 +240,75 @@ const Tooltip = ({ text, children }) => {
 
       {show &&
         createPortal(
-          <div ref={tooltipRef} style={style}>
-            {/* 🔥 Dynamic Arrow */}
+          <div
+            ref={tooltipRef}
+            onPointerEnter={handleTooltipPointerEnter}
+            onPointerLeave={handleTooltipPointerLeave}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: "fixed",
+              top: position.top,
+              left: position.left,
+              width: "min(350px, calc(100vw - 16px))",
+              maxWidth: "calc(100vw - 16px)",
+              background: "#111827",
+              color: "#f8fafc",
+              padding: "12px 14px",
+              borderRadius: "10px",
+              border: "1px solid rgba(255, 255, 255, 0.14)",
+              fontSize: "12px",
+              lineHeight: 1.45,
+              zIndex: 999999,
+              boxShadow: "0 14px 36px rgba(15, 23, 42, 0.42)",
+              visibility: position.ready ? "visible" : "hidden",
+              pointerEvents: "auto",
+              wordBreak: "break-word",
+            }}
+          >
+            <div style={renderArrowStyle()} />
+
+            {pinned && (
+              <button
+                type="button"
+                aria-label="Close item details"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPinned(false);
+                  setShow(false);
+                }}
+                style={{
+                  position: "absolute",
+                  top: "8px",
+                  right: "8px",
+                  background: "rgba(255, 255, 255, 0.12)",
+                  color: "#f8fafc",
+                  border: "none",
+                  borderRadius: "50%",
+                  width: "22px",
+                  height: "22px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: "13px",
+                  lineHeight: 1,
+                  cursor: "pointer",
+                  zIndex: 2,
+                }}
+              >
+                ×
+              </button>
+            )}
+
             <div
               style={{
-                position: "absolute",
-                top: arrowTop,
-                left: "-6px",
-                transform: "translateY(-50%)",
-                width: 0,
-                height: 0,
-                borderTop: "6px solid transparent",
-                borderBottom: "6px solid transparent",
-                borderRight: "6px solid #1f2937"
+                maxHeight: "min(70vh, 420px)",
+                overflowY: "auto",
+                overflowX: "hidden",
+                paddingRight: "2px",
               }}
-            />
-
-            {text}
+            >
+              {text}
+            </div>
           </div>,
           document.body
         )}

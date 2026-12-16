@@ -2,6 +2,7 @@ import React from "react";
 import Barcode from "react-barcode";
 import * as XLSX from "xlsx";
 import { Modal, Button } from "react-bootstrap";
+import Tooltip from "../../pages/Tooltip";
 
 export const BorderHeader = ({ message }) => (
   <div className="card border-0 shadow-sm mb-3">
@@ -86,6 +87,160 @@ export const AccessoryBadgesRow = ({ item, compact = false, label = "Accessories
         </span>
       )}
     </div>
+  );
+};
+
+const formatRamText = (item) => {
+  if (!item?.ram) return null;
+  return `${item.ram}${item.ramUnit ? ` ${item.ramUnit}` : ""}`;
+};
+
+const formatStorageText = (item) => {
+  if (!item?.storage) return null;
+  const base = `${item.storage}${item.storageUnit ? ` ${item.storageUnit}` : ""}`;
+  return item.storageType ? `${base} (${item.storageType})` : base;
+};
+
+export const ItemDetailsTooltipContent = React.memo(({ item, buyer = null, t }) => {
+  if (!item) return null;
+  const tr = typeof t === "function" ? t : (_k, fallback) => fallback;
+  const title =
+    [item.brand, item.modelName].filter(Boolean).join(" ") ||
+    item.categoryType ||
+    item.category ||
+    tr("Items Information", "Item Details");
+
+  const accessoriesList = formatAccessoriesList(item);
+  const accessoriesText = accessoriesList.length
+    ? accessoriesList.map((a) => (a.count > 1 ? `${a.label} (${a.count})` : a.label)).join(", ")
+    : item.accessories === true
+      ? "Yes"
+      : null;
+
+  const isCustomerSource = (item.isVendor ?? item.isVerifiedVendor) === false;
+  const vendorName = item.vendors?.companyName || item.vendorName;
+  const vendorPhone = item.vendors?.phone;
+  const vendorGst = item.vendorGSTNumber || item.vendors?.gstNumber;
+  const purchaseVal = item.purchagePrice ?? item.initialPrice;
+
+  const detailRows = [
+    { label: tr("Item Code", "Item Code"), value: item.itemCode || "-" },
+    { label: tr("Barcode", "Barcode"), value: item.barcode },
+    { label: tr("Category", "Category"), value: item.category },
+    { label: tr("Category Type", "Category Type"), value: item.categoryType },
+    { label: tr("Brand", "Brand"), value: item.brand },
+    { label: tr("Model", "Model"), value: item.modelName },
+    { label: tr("Condition", "Condition"), value: item.itemCondition },
+    { label: tr("Measure Type", "Measure Type"), value: item.measureType },
+    { label: tr("Stock Status", "Stock Status"), value: item.stockStatus },
+    { label: tr("Qty", "Qty"), value: item.quantity != null ? `${item.quantity}${item.measureType ? ` ${item.measureType}` : ""}` : null },
+    { label: "Serial No", value: item.serialNumber },
+    { label: "Wireless Serial", value: item.wirelessSerialNumber },
+    { label: "IMEI 1", value: item.imei1No },
+    { label: "IMEI 2", value: item.imei2No },
+    { label: tr("Processor", "Processor"), value: item.processor },
+    { label: tr("Generation", "Generation"), value: item.itemGen },
+    { label: tr("RAM", "RAM"), value: formatRamText(item) },
+    { label: tr("Storage", "Storage"), value: formatStorageText(item) },
+    { label: tr("Operating System", "OS"), value: item.operatingSystem },
+    { label: tr("Screen Size", "Screen"), value: item.screenSize },
+    { label: tr("Color", "Color"), value: item.itemColor },
+    { label: tr("Accessories", "Accessories"), value: accessoriesText },
+    { label: tr("Warranty", "Warranty"), value: Number(item.warrantyInMonth) > 0 ? `${item.warrantyInMonth} Months` : null },
+    ...(isCustomerSource
+      ? [
+          { label: "Customer", value: item.custumberName },
+          { label: "Customer Mobile", value: item.custumberMobileNo },
+        ]
+      : [
+          { label: tr("Vendor", "Vendor"), value: vendorName },
+          { label: "Vendor Phone", value: vendorPhone },
+          { label: "Vendor GST", value: vendorGst },
+        ]),
+    { label: "Source", value: item.itemSource },
+    { label: "Invoice No", value: buyer?.invoiceNumber },
+    { label: "Buyer", value: buyer?.buyerName || buyer?.companyName },
+    { label: "Buyer Mobile", value: buyer?.mobileNumber },
+    { label: "Return Status", value: item.returnStatus },
+    { label: "Replaced", value: Number(item.replaceCount) > 0 ? `${item.replaceCount} time(s)` : null },
+    { label: tr("Date", "Date"), value: item.createdAt ? formatDateTime(item.createdAt) : buyer?.createdAtFormated || null },
+    { label: "Reason", value: item.garbageReason },
+    { label: tr("Description", "Description"), value: item.description, fullWidth: true },
+    { label: "Additional Info", value: item.additionalDetails, fullWidth: true },
+  ].filter((row) => row.value !== null && row.value !== undefined && row.value !== "");
+
+  const pricingItems = [
+    purchaseVal != null && { label: "Purchase", value: formatInr(purchaseVal), tone: "text-light" },
+    item.sellingPrice != null && { label: "Selling", value: formatInr(item.sellingPrice), tone: "text-info" },
+    item.soldPrice != null && { label: "Sold", value: formatInr(item.soldPrice), tone: "text-success" },
+    item.profitAmount != null && { label: "Profit", value: formatInr(item.profitAmount), tone: "text-warning" },
+    Number(item.discountAmount) > 0 && { label: "Discount", value: formatInr(item.discountAmount), tone: "text-danger" },
+    !Number(item.discountAmount) && item.discountType && { label: "Discount Type", value: item.discountType, tone: "text-light" },
+    item.gstRate != null && item.gstRate !== "" && { label: "GST", value: `${item.gstRate}%`, tone: "text-light" },
+  ].filter(Boolean);
+
+  return (
+    <div style={{ fontSize: "12px", color: "#e2e8f0" }}>
+      <div className="d-flex flex-wrap align-items-center justify-content-between gap-1 border-bottom border-secondary border-opacity-50 pb-2 mb-2 pe-3">
+        <span className="fw-bold text-warning" style={{ fontSize: "13px" }}>
+          {title}
+        </span>
+        {item.itemCondition && (
+          <span className="badge bg-secondary bg-opacity-50 text-white" style={{ fontSize: "10px" }}>
+            {item.itemCondition}
+          </span>
+        )}
+      </div>
+
+      <div className="row g-1">
+        {detailRows.map((row) => (
+          <div key={row.label} className={row.fullWidth ? "col-12" : "col-12 col-sm-6"}>
+            <div className="d-flex flex-column py-1 border-bottom border-secondary border-opacity-25">
+              <span style={{ fontSize: "10px", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.03em" }}>
+                {row.label}
+              </span>
+              <span className="fw-medium text-white" style={{ fontSize: "11.5px", wordBreak: "break-word" }}>
+                {row.value}
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {pricingItems.length > 0 && (
+        <div className="d-flex flex-wrap gap-2 mt-2 pt-2 border-top border-secondary border-opacity-50">
+          {pricingItems.map((price) => (
+            <div
+              key={price.label}
+              className="rounded px-2 py-1"
+              style={{ background: "rgba(255, 255, 255, 0.08)", minWidth: "74px" }}
+            >
+              <div style={{ fontSize: "10px", color: "#94a3b8" }}>{price.label}</div>
+              <div className={`fw-bold ${price.tone}`} style={{ fontSize: "12px" }}>
+                {price.value}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+});
+
+export const ItemDetailsTooltip = ({ item, buyer = null, t, children }) => {
+  if (!item?.itemCode && !children) return <span>-</span>;
+  return (
+    <Tooltip text={<ItemDetailsTooltipContent item={item} buyer={buyer} t={t} />}>
+      {children || (
+        <span
+          className="badge bg-primary-subtle text-primary border border-primary-subtle d-inline-flex align-items-center gap-1"
+          title="Hover or tap for full item details"
+        >
+          <span>{item?.itemCode || "-"}</span>
+          <span aria-hidden="true" style={{ fontSize: "10px", opacity: 0.85 }}>ⓘ</span>
+        </span>
+      )}
+    </Tooltip>
   );
 };
 
@@ -178,7 +333,9 @@ export const InvoiceDetailModal = ({ open, buyer, onClose }) => {
                 lineItems.map((s, idx) => (
                   <tr key={s.id || idx}>
                     <td>{idx + 1}</td>
-                    <td className="text-nowrap">{s.itemCode || "-"}</td>
+                    <td className="text-nowrap">
+                      <ItemDetailsTooltip item={s} buyer={buyer} />
+                    </td>
                     <td>{[s.brand, s.modelName || s.categoryType].filter(Boolean).join(" ") || "-"}</td>
                     <td className="small text-muted">
                       {[s.imei1No, s.imei2No, s.serialNumber].filter(Boolean).join(" / ") || "-"}

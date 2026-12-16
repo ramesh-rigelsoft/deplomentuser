@@ -7,15 +7,14 @@ import "react-datepicker/dist/react-datepicker.css";
 import Cookies from "js-cookie";
 import { useLocation } from "react-router-dom";
 import Header from "../Header";
-import Tooltip from "../../pages/Tooltip";
 import Loader from "../../pages/Loader";
 import { useTranslation } from "../../i18n";
 import {
   AccessoryBadgesRow,
   BorderHeader,
   InvoiceDetailModal,
+  ItemDetailsTooltip,
   exportRowsToExcel,
-  formatAccessoriesList,
   formatDateTime,
   formatInr,
 } from "./branchLiveHelpers";
@@ -286,30 +285,7 @@ export default function SummaryReport({
                     <tr key={(i.itemCode || idx) + idx}>
                       <td>{startIndex + idx + 1}</td>
                       <td className="text-nowrap">
-                        <Tooltip
-                          text={
-                            <div className="bg-dark text-white rounded shadow p-3" style={{ width: 290, fontSize: "12px" }}>
-                              <h6 className="text-warning border-bottom pb-1 mb-2">Item Details</h6>
-                              <div><strong>Code:</strong> {i.itemCode || "-"}</div>
-                              <div><strong>Vendor:</strong> {i.vendors?.companyName || i.vendorName || "-"}</div>
-                              {i.imei1No && <div><strong>IMEI 1:</strong> {i.imei1No}</div>}
-                              {i.imei2No && <div><strong>IMEI 2:</strong> {i.imei2No}</div>}
-                              {i.serialNumber && <div><strong>Serial:</strong> {i.serialNumber}</div>}
-                              {i.accessories && (
-                                <div>
-                                  <strong>Accessories:</strong>{" "}
-                                  {formatAccessoriesList(i).map((a) => a.label).join(", ") || "Yes"}
-                                </div>
-                              )}
-                              <div><strong>Purchase:</strong> {formatInr(i.purchagePrice ?? i.initialPrice ?? 0)}</div>
-                              <div><strong>Selling:</strong> {formatInr(i.sellingPrice ?? 0)}</div>
-                            </div>
-                          }
-                        >
-                          <span className="badge bg-primary-subtle text-primary" style={{ cursor: "pointer" }}>
-                            {i.itemCode || "-"}
-                          </span>
-                        </Tooltip>
+                        <ItemDetailsTooltip item={i} t={t} />
                       </td>
                       <td>{i.categoryType || i.category || "-"}</td>
                       <td>{i.brand || "-"}</td>
@@ -414,7 +390,9 @@ export default function SummaryReport({
                                           <tr key={s.id || sIdx}>
                                             {(visibleChildCols.length ? visibleChildCols : columnsItem).map((col) => (
                                               <td key={col.key} className="text-nowrap">
-                                                {col.key === "soldPrice" ? (
+                                                {col.key === "itemCode" ? (
+                                                  <ItemDetailsTooltip item={s} buyer={buyer} t={t} />
+                                                ) : col.key === "soldPrice" ? (
                                                   <span className="fw-semibold text-success">{formatInr(s[col.key] ?? 0)}</span>
                                                 ) : col.key === "modelName" ? (
                                                   <div>

@@ -7,13 +7,12 @@ import { useDispatch } from "react-redux";
 import API from "../../redux/API";
 import Cookies from "js-cookie";
 import Header from "../Header";
-import Tooltip from "../../pages/Tooltip";
 import { useTranslation } from "../../i18n";
 import {
   AccessoryBadgesRow,
   BarcodePreviewModal,
   BorderHeader,
-  formatAccessoriesList,
+  ItemDetailsTooltip,
   formatInr,
 } from "./branchLiveHelpers";
 
@@ -44,40 +43,6 @@ const getConditionBadgeClass = (condition) => {
   if (val === "refurbished") return "bg-info-subtle text-info border border-info-subtle";
   return "bg-warning-subtle text-warning border border-warning-subtle";
 };
-
-const ItemTooltipContent = React.memo(({ item: i, t }) => {
-  const itemAccessoriesText = i?.accessories
-    ? formatAccessoriesList(i)
-        .map((a) => (a.count > 1 ? `${a.label} (${a.count})` : a.label))
-        .join(", ") || "Yes"
-    : null;
-  return (
-    <div className="bg-dark text-white rounded shadow p-3" style={{ width: "310px", maxHeight: "360px", overflowY: "auto", fontSize: "12px" }}>
-      <h6 className="text-warning border-bottom pb-2 mb-2">{t("Items Information", "Items Information")}</h6>
-      <div><strong>{t("Item Code", "Item Code")}:</strong> {i.itemCode || "-"}</div>
-      {i.barcode && <div><strong>{t("Barcode", "Barcode")}:</strong> {i.barcode}</div>}
-      {i.stockStatus && <div><strong>{t("Stock Status", "Stock Status")}:</strong> {i.stockStatus}</div>}
-      {(i.isVendor ?? i.isVerifiedVendor) === false ? (
-        <>
-          {i.custumberName && <div><strong>Customer:</strong> {i.custumberName}</div>}
-          {i.custumberMobileNo && <div><strong>Mobile:</strong> {i.custumberMobileNo}</div>}
-        </>
-      ) : (
-        <>
-          {i.vendors?.companyName && <div><strong>Vendor:</strong> {i.vendors.companyName}</div>}
-          {i.vendors?.phone && <div><strong>Vendor Phone:</strong> {i.vendors.phone}</div>}
-          {(i.vendorGSTNumber || i.vendors?.gstNumber) && (
-            <div><strong>Vendor GST:</strong> {i.vendorGSTNumber || i.vendors?.gstNumber}</div>
-          )}
-        </>
-      )}
-      {itemAccessoriesText && <div><strong>{t("Accessories", "Accessories")}:</strong> {itemAccessoriesText}</div>}
-      <hr className="my-2 border-secondary" />
-      <div><strong>Purchase:</strong> {formatInr(i.purchagePrice ?? i.initialPrice ?? 0)}</div>
-      <div><strong>Selling:</strong> {formatInr(i.sellingPrice ?? 0)}</div>
-    </div>
-  );
-});
 
 const LiveInventory = () => {
   const { t } = useTranslation();
@@ -535,11 +500,7 @@ const LiveInventory = () => {
                                         <tr key={u.id || uIdx}>
                                           <td>{uIdx + 1}</td>
                                           <td className="text-nowrap">
-                                            <Tooltip text={<ItemTooltipContent item={u} t={t} />}>
-                                              <span className="badge bg-primary-subtle text-primary" style={{ cursor: "pointer" }}>
-                                                {u.itemCode || "-"}
-                                              </span>
-                                            </Tooltip>
+                                            <ItemDetailsTooltip item={u} t={t} />
                                           </td>
                                           <td>
                                             {idTags.length > 0 ? (
