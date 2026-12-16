@@ -36,6 +36,15 @@ const Header = ({
   const [loadingBranches, setLoadingBranches] = useState(false);
 
   useEffect(() => {
+    const rawCookieCode = Cookies.get("branchCode");
+    if (rawCookieCode && /^"+|"+$/.test(rawCookieCode)) {
+      const cleaned = rawCookieCode.replace(/^"+|"+$/g, "").trim();
+      if (cleaned && cleaned !== "null" && cleaned !== "undefined") {
+        Cookies.set("branchCode", cleaned);
+      } else {
+        Cookies.remove("branchCode");
+      }
+    }
     if (ownerId && !Number.isNaN(ownerId)) {
       setLoadingBranches(true);
       API.fetchOfficeBranch(dispatch, { userId: ownerId })
@@ -119,6 +128,8 @@ useEffect(() => {
       Cookies.remove("fileName");
       Cookies.remove("token");
       Cookies.remove("language");
+      Cookies.remove("branchCode");
+      Cookies.remove("multipleBranch");
       localStorage.clear();
       sessionStorage.clear();
       navigateTo("/login");
@@ -217,7 +228,7 @@ useEffect(() => {
                               setShowDropdown(false);
                               if (b.id === 0) {
                                 setBranchName("All Location");
-                                Cookies.set("multipleBranch", false);
+                                Cookies.set("multipleBranch", "false");
                                 localStorage.setItem(
                                   "branchDetails",
                                   JSON.stringify({ id: 0, branchName: "All Location" })
@@ -226,8 +237,12 @@ useEffect(() => {
                               } else {
                                 setBranchName(b.branchName);
                                 localStorage.setItem("branchDetails", JSON.stringify(b));
-                                Cookies.set("multipleBranch", true);
-                                Cookies.set("branchCode", JSON.stringify(b.branchCode));
+                                Cookies.set("multipleBranch", "true");
+                                if (b.branchCode) {
+                                  Cookies.set("branchCode", String(b.branchCode).replace(/^"+|"+$/g, "").trim());
+                                } else {
+                                  Cookies.remove("branchCode");
+                                }
                               }
                               window.location.reload();
                             }}
