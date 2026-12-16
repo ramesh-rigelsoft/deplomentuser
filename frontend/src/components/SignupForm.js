@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import API from "../redux/API";
 import { success, fail } from "../redux/WebTostar";
+import QunicLogo from "./QunicLogo";
 import {
   FiUser,
   FiPhone,
@@ -162,12 +163,7 @@ export default function Signup() {
       <nav className="navbar bg-white border-bottom shadow-sm sticky-top px-3 px-sm-4 py-2">
         <div className="container-fluid px-0 d-flex align-items-center justify-content-between gap-2">
           <Link to="/" className="text-decoration-none d-flex align-items-center gap-2">
-            <span
-              className="rounded-3 bg-primary text-white fw-bold d-inline-flex align-items-center justify-content-center shadow-sm"
-              style={{ width: 36, height: 36, fontSize: "1.05rem" }}
-            >
-              Q
-            </span>
+            <QunicLogo size={36} />
             <div>
               <div className="fw-bold text-dark lh-sm" style={{ fontSize: "1rem" }}>
                 Qunic App

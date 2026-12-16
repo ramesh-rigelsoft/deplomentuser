@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Cookies from "js-cookie";
 import superadminApi from "./superadminApi";
 import { toast } from "react-toastify";
+import QunicLogo from "../components/QunicLogo";
 
 const SuperAdminLogin = () => {
   const navigate = useNavigate();
@@ -93,13 +94,14 @@ const SuperAdminLogin = () => {
               width: "56px",
               height: "56px",
               borderRadius: "50%",
-              backgroundColor: "rgba(255,255,255,0.15)",
+              backgroundColor: "rgba(255,255,255,0.92)",
               backdropFilter: "blur(4px)",
               marginBottom: "0.75rem",
-              fontSize: "1.5rem",
+              padding: "6px",
+              boxShadow: "0 4px 12px rgba(0,0,0,0.18)",
             }}
           >
-            <i className="fa fa-shield" />
+            <QunicLogo size={40} />
           </div>
           <h2 style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}>Super Admin Portal</h2>
           <p style={{ margin: "0.35rem 0 0", fontSize: "0.875rem", opacity: 0.9 }}>

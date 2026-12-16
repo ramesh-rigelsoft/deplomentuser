@@ -4,6 +4,7 @@ import Cookies from "js-cookie";
 import superadminApi from "./superadminApi";
 import { toast } from "react-toastify";
 import { useTranslation } from "../i18n";
+import QunicLogo from "../components/QunicLogo";
 
 const SuperAdminLayout = ({ children }) => {
   const { t, currentLanguage, availableLanguages, changeLanguage } = useTranslation();
@@ -155,6 +156,7 @@ const SuperAdminLayout = ({ children }) => {
             <i className="fa fa-bars" />
           </button>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <QunicLogo size={28} />
             <span
               style={{
                 background: "linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)",

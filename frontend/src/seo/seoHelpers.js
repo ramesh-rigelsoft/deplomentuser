@@ -17,7 +17,7 @@ export function getOrganizationSchema() {
     name: SITE_META.name,
     alternateName: SITE_META.alternateNames || ["QunicApp"],
     url: SITE_META.baseUrl,
-    logo: `${SITE_META.baseUrl}/qunic-logo.svg`,
+    logo: `${SITE_META.baseUrl}/qunic.ico`,
     email: SITE_META.email,
     telephone: SITE_META.phone,
     sameAs: SITE_META.socials,
@@ -99,7 +99,7 @@ export function getArticleSchema(post) {
       name: SITE_META.name,
       logo: {
         "@type": "ImageObject",
-        url: `${SITE_META.baseUrl}/qunic-logo.svg`,
+        url: `${SITE_META.baseUrl}/qunic.ico`,
       },
     },
     mainEntityOfPage: {

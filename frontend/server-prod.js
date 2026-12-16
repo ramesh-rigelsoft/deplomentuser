@@ -91,7 +91,7 @@ function resolveRouteSeo(routePath) {
     name: site.name,
     alternateName: site.alternateNames || ["Qunic App", "Qunic"],
     url: absUrl("/"),
-    logo: absUrl("/qunic-logo.svg"),
+    logo: absUrl("/qunic.ico"),
     email: site.email,
     telephone: site.phone,
     sameAs: site.socials || [],
@@ -219,7 +219,7 @@ function resolveRouteSeo(routePath) {
             publisher: {
               "@type": "Organization",
               name: site.name,
-              logo: { "@type": "ImageObject", url: absUrl("/qunic-logo.svg") },
+              logo: { "@type": "ImageObject", url: absUrl("/qunic.ico") },
             },
             mainEntityOfPage: { "@type": "WebPage", "@id": absUrl(`/blog/${post.slug}`) },
           },

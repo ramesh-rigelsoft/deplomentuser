@@ -9,6 +9,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "../i18n";
 import axios from "axios";
 import { BASE_URL } from "../redux/config";
+import QunicLogo from "./QunicLogo";
 
 
 const HomePage = () => {
@@ -89,7 +90,10 @@ const HomePage = () => {
     <>
       {/* NAVBAR */}
       <nav className="navbar navbar-dark bg-dark px-3 px-sm-4 shadow-sm">
-        <span className="navbar-brand fw-bold mb-0">BillingPro</span>
+        <Link to="/" className="navbar-brand fw-bold mb-0 d-inline-flex align-items-center gap-2 text-decoration-none">
+          <QunicLogo size={32} />
+          <span>QunicApp</span>
+        </Link>
 
         <div className="d-flex gap-2">
           <Link to="/login" className="btn btn-outline-light btn-sm px-3">
@@ -201,7 +205,7 @@ const HomePage = () => {
 
       {/* FOOTER */}
       <footer className="bg-dark text-white text-center py-3">
-        <small>© 2026 BillingPro. All rights reserved.</small>
+        <small>© 2026 QunicApp. All rights reserved.</small>
       </footer>
     </>
   );

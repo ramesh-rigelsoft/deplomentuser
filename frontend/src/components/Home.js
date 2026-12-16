@@ -1419,9 +1419,6 @@ const Home = () => {
                 scrollToSection("home");
               }}
             >
-              <div className="qns-brand-mark">
-                <QunicLogo size="100%" />
-              </div>
               <div>
                 <div className="qns-brand-name">
                   Qunic<span>App</span>
