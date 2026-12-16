@@ -53,6 +53,7 @@ export const ENDPOINT = {
    INVENTRY_LIST: `${BASE_URL}/inventory/search`,
    EXPENSE_LIST_AND_SEARCH: `${BASE_URL}/expense/search`,
    GARBAGE_SEARCH: `${BASE_URL}/garbage/search`,
+   SEARCH_REPAIR: `${BASE_URL}/repaire/search`,
 
    LOW_STOCK_ALERT_SAVE: `${BASE_URL}/user/low-stock-alert/save`,
    LOW_STOCK_ALERT_LIST: `${BASE_URL}/user/low-stock-alert/list`,

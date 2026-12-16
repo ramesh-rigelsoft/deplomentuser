@@ -17,6 +17,7 @@ const BRANCH_API_PREFIXES = [
   "/api/inventory/",
   "/api/expense/",
   "/api/garbage/",
+  "/api/repaire/",
 ];
 
 const MIME_TYPES = {

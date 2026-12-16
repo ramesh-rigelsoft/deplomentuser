@@ -72,7 +72,7 @@ module.exports = {
     watchFiles: ['src/**/*'],
     proxy: [
       {
-        context: ['/api/items', '/api/sales', '/api/dashboard', '/api/inventory', '/api/expense', '/api/garbage'],
+        context: ['/api/items', '/api/sales', '/api/dashboard', '/api/inventory', '/api/expense', '/api/garbage', '/api/repaire'],
         target: 'http://127.0.0.1:8078',
         changeOrigin: true,
         onProxyReq: (proxyReq) => {

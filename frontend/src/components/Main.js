@@ -17,6 +17,7 @@ import BranchSalesReport from './branchLive/BranchSalesReport';
 import BranchEntryReport from './branchLive/BranchEntryReport';
 import ShopExpense from './branchLive/ShopExpense';
 import GarbageList from './branchLive/GarbageList';
+import RepairDeviceList from './branchLive/RepairDeviceList';
 import BranchDashboard from '../pages/BranchDashboard';
 import LowStockAlert from '../pages/LowStockAlert';
 import BranchCategoryManager from '../pages/BranchCategoryManager';
@@ -140,6 +141,7 @@ export default function Main() {
           <Route path="/branchEntryReport" element={<BranchEntryReport />} />
           <Route path="/branchExpense" element={<ShopExpense />} />
           <Route path="/branchGarbage" element={<GarbageList />} />
+          <Route path="/branchRepair" element={<RepairDeviceList />} />
 
           {/* Super Admin Routes */}
           <Route path="/superadmin/login" element={<SuperAdminLogin />} />

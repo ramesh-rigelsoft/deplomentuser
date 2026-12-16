@@ -24,18 +24,18 @@ export default function BranchDashboard() {
       icon: "bi bi-box-seam"
     },
     {
-      title: "Sales",
-      description: "View item-wise sales reports",
+      title: "Sales & Entry",
+      description: "View item-wise sales and entry reports",
       path: "/branchSalesReport",
       color: "info",
       icon: "bi bi-bar-chart"
     },
     {
-      title: "Entry",
-      description: "Track branch entries and records",
-      path: "/branchEntryReport",
+      title: "Repair List",
+      description: "View device repair jobs and pending dues",
+      path: "/branchRepair",
       color: "warning",
-      icon: "bi bi-journal-text"
+      icon: "bi bi-tools"
     },
     {
       title: "Expenses",

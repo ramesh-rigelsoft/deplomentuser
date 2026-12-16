@@ -98,6 +98,9 @@ const API = {
   searchGarbage(dispatch, requestData) {
     return branchApiCall(dispatch, ENDPOINT.GARBAGE_SEARCH, requestData);
   },
+  searchRepaire(dispatch, requestData) {
+    return branchApiCall(dispatch, ENDPOINT.SEARCH_REPAIR, requestData);
+  },
   saveLowStockAlert(dispatch, requestData) {
     return callAPI(dispatch, ENDPOINT.LOW_STOCK_ALERT_SAVE, requestData);
   },
