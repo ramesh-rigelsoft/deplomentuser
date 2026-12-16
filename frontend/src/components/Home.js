@@ -1,8 +1,11 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import axios from "axios";
 import QunicLogo from "./QunicLogo";
 import DemoBookingModal from "./DemoBookingModal";
 import SeoHead from "./SeoHead";
+import { ENDPOINT } from "../redux/config";
+import { success, fail } from "../redux/WebTostar";
 import {
   SITE_META,
   SOLUTION_PAGES,
@@ -11,14 +14,163 @@ import {
   getSoftwareApplicationSchema,
   getWebsiteSchema,
 } from "../seo/seoHelpers";
-
-/* =========================================================
-   QUNICAPP — UNIQUE MODERN BENTO SAAS HOME PAGE
-========================================================= */
+import "../css/homeSaas.css";
 
 const CONTACT_EMAIL = "support@qunicapp.com";
 const CONTACT_MOBILE = "9872904782";
 const CONTACT_MOBILE_DISPLAY = "+91 98729 04782";
+const CONTACT_ADDRESS = "Business Park, Sector 19, India";
+
+const NAV_ITEMS = [
+  { id: "home", label: "Home" },
+  { id: "about", label: "About Us" },
+  { id: "products", label: "Product" },
+  { id: "gallery", label: "Gallery" },
+  { id: "contact", label: "Contact Us" },
+];
+
+const HERO_SLIDES = [
+  {
+    id: "mobile",
+    kicker: "01 / 05 • MOBILE RETAIL",
+    title: "Mobile Inventory Management",
+    caption: "Track dual-IMEI stock, RAM/storage variants, and branch transfers in real time.",
+    image: "/images/mobile-inventory-dashboard.webp",
+    alt: "Qunic App mobile inventory management dashboard",
+  },
+  {
+    id: "laptop",
+    kicker: "02 / 05 • IT & COMPUTERS",
+    title: "Laptop Inventory Management",
+    caption: "Manage CPU/RAM/SSD configurations, serial warranties, and B2B purchase orders.",
+    image: "/images/laptop-inventory-management.webp",
+    alt: "Qunic App laptop inventory management dashboard",
+  },
+  {
+    id: "appliances",
+    kicker: "03 / 05 • CONSUMER DURABLES",
+    title: "Home Appliance Inventory",
+    caption: "Control showroom & godown units for ACs, TVs, refrigerators, and washers.",
+    image: "/images/home-appliance-inventory.webp",
+    alt: "Qunic App home appliance inventory management dashboard",
+  },
+  {
+    id: "employees",
+    kicker: "04 / 05 • TEAM OPERATIONS",
+    title: "Employee & Attendance Management",
+    caption: "Organize staff roles, counter permissions, daily check-ins, and attendance logs.",
+    image: "/images/employee-attendance-management.webp",
+    alt: "Qunic App employee and attendance management dashboard",
+  },
+  {
+    id: "dashboard",
+    kicker: "05 / 05 • UNIFIED SUITE",
+    title: "Complete Business / Inventory Dashboard",
+    caption: "Real-time GST billing, live stock health, repair jobs, and multi-branch reports.",
+    image: "/images/mobile-shop-software-og.webp",
+    alt: "Qunic App complete business and inventory dashboard",
+  },
+];
+
+const ABOUT_BENEFITS = [
+  { icon: "fa-shield", text: "Secure Data Management" },
+  { icon: "fa-cubes", text: "Easy Inventory Management" },
+  { icon: "fa-line-chart", text: "Sales & Stock Tracking" },
+  { icon: "fa-users", text: "Employee Management" },
+  { icon: "fa-calendar-check-o", text: "Attendance Management" },
+  { icon: "fa-bar-chart", text: "Business Reports" },
+  { icon: "fa-magic", text: "User-Friendly Interface" },
+  { icon: "fa-cloud", text: "Reliable & Scalable Platform" },
+];
+
+const PRODUCT_CARDS = [
+  {
+    title: "Mobile Inventory Software Management",
+    desc: "Manage mobile stock, IMEI, purchase, sales, inventory and business operations.",
+    icon: "fa-mobile",
+    to: "/mobile-inventory-software",
+    cta: "Learn More",
+  },
+  {
+    title: "Laptop Inventory Software Management",
+    desc: "Manage laptop inventory, specifications, stock, sales and purchase efficiently.",
+    icon: "fa-laptop",
+    to: "/barcode-inventory-software",
+    cta: "Learn More",
+  },
+  {
+    title: "Home Appliance Inventory Software Management",
+    desc: "Manage refrigerators, TVs, washing machines, ACs and other home appliances.",
+    icon: "fa-television",
+    to: "/mobile-shop-pos",
+    cta: "Learn More",
+  },
+  {
+    title: "Employee Management",
+    desc: "Manage employees, employee information, roles and business activities.",
+    icon: "fa-id-badge",
+    action: "demo",
+    cta: "Request Demo",
+  },
+  {
+    title: "Attendance Management",
+    desc: "Track employee attendance and maintain organized attendance records.",
+    icon: "fa-clock-o",
+    action: "demo",
+    cta: "Request Demo",
+  },
+];
+
+const GALLERY_ITEMS = [
+  {
+    title: "Dashboard",
+    category: "Business Overview",
+    src: "/images/mobile-shop-software-og.webp",
+    alt: "Qunic App unified business dashboard",
+  },
+  {
+    title: "Mobile Inventory",
+    category: "IMEI & Variant Stock",
+    src: "/images/mobile-inventory-dashboard.webp",
+    alt: "Qunic App mobile inventory management screen",
+  },
+  {
+    title: "Laptop Inventory",
+    category: "Specs & Serial Control",
+    src: "/images/laptop-inventory-management.webp",
+    alt: "Qunic App laptop inventory management screen",
+  },
+  {
+    title: "Home Appliance Inventory",
+    category: "Showroom & Godown",
+    src: "/images/home-appliance-inventory.webp",
+    alt: "Qunic App home appliance inventory screen",
+  },
+  {
+    title: "Sales Screen",
+    category: "Fast GST POS Billing",
+    src: "/images/mobile-shop-billing-invoice.webp",
+    alt: "Qunic App fast GST sales billing screen",
+  },
+  {
+    title: "Employee Management",
+    category: "Staff & Role Permissions",
+    src: "/images/employee-attendance-management.webp",
+    alt: "Qunic App employee management screen",
+  },
+  {
+    title: "Attendance",
+    category: "Check-In & Shift Register",
+    src: "/images/attendance-tracking-register.webp",
+    alt: "Qunic App staff attendance tracking screen",
+  },
+  {
+    title: "Reports",
+    category: "Revenue, GST & Margin",
+    src: "/images/business-reports-analytics.webp",
+    alt: "Qunic App business reports and analytics screen",
+  },
+];
 
 const SOCIAL_LINKS = [
   {
@@ -43,71 +195,14 @@ const SOCIAL_LINKS = [
   },
 ];
 
-const INDUSTRIES = [
-  {
-    id: "mobile",
-    name: "Mobile & Telecom Stores",
-    badge: "IMEI & Serial Tracking",
-    summary:
-      "Track individual IMEI numbers, warranty expirations, accessories, and fast GST billing across multiple counters.",
-    metrics: ["IMEI Search", "Accessory Bundles", "Repair Tickets"],
-    color: "#2563eb",
-    icon: "fa-mobile",
-  },
-  {
-    id: "laptop",
-    name: "Laptop & IT Hardware",
-    badge: "Config & Warranty Control",
-    summary:
-      "Manage RAM/SSD upgrades, serial-wise purchase history, AMC renewals, and instant PDF estimates for corporate buyers.",
-    metrics: ["Serial History", "B2B Quotations", "GST Input Credit"],
-    color: "#059669",
-    icon: "fa-laptop",
-  },
-  {
-    id: "electronics",
-    name: "Electronics & Appliances",
-    badge: "Multi-Warehouse Sync",
-    summary:
-      "Control showroom floor stock alongside backroom godowns with real-time branch transfers and vendor purchase logs.",
-    metrics: ["Branch Transfers", "Brand & Model Filter", "Auto Reorder"],
-    color: "#7c3aed",
-    icon: "fa-bolt",
-  },
-  {
-    id: "repair",
-    name: "Service & Repair Centers",
-    badge: "Job Sheets & Parts",
-    summary:
-      "Log customer devices, assign technicians, deduct spare parts automatically from stock, and send status updates cleanly.",
-    metrics: ["Spare Consumption", "Technician Logs", "Staff Attendance"],
-    color: "#d97706",
-    icon: "fa-wrench",
-  },
-];
+const generateUuid = () => {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return "cnt_" + Date.now() + "_" + Math.random().toString(36).substring(2, 10);
+};
 
-const WORKFLOW_STEPS = [
-  {
-    num: "01",
-    title: "Connect Branches & Catalog",
-    text: "Add your store locations, import inventory items with barcode labels, and configure tax slabs in minutes.",
-    icon: "fa-sitemap",
-  },
-  {
-    num: "02",
-    title: "Bill Fast via POS, Desktop or App",
-    text: "Scan barcodes, select brand/model variants, accept payments, and print thermal receipts seamlessly.",
-    icon: "fa-barcode",
-  },
-  {
-    num: "03",
-    title: "Monitor Profit, Stock & Team Live",
-    text: "Track low-stock alerts, daily sales/purchases, supplier dues, and staff attendance from anywhere.",
-    icon: "fa-line-chart",
-  },
-];
-
-const SocialSvgIcon = ({ type, size = 15 }) => {
+const SocialSvgIcon = ({ type, size = 16 }) => {
   if (type === "facebook") {
     return (
       <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -136,14 +231,36 @@ const SocialSvgIcon = ({ type, size = 15 }) => {
   );
 };
 
+const INITIAL_CONTACT = {
+  name: "",
+  email: "",
+  phone: "",
+  subject: "",
+  message: "",
+};
+
 const Home = () => {
   const [demoModalOpen, setDemoModalOpen] = useState(false);
-  const [heroTab, setHeroTab] = useState("pos"); // "pos" | "stock" | "reports"
-  const [activeIndustry, setActiveIndustry] = useState(INDUSTRIES[0].id);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [activeNav, setActiveNav] = useState("home");
 
-  const selectedIndustry =
-    INDUSTRIES.find((item) => item.id === activeIndustry) || INDUSTRIES[0];
+  // 5-Image Hero Slider
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [sliderPaused, setSliderPaused] = useState(false);
+
+  // Gallery Lightbox
+  const [lightboxIdx, setLightboxIdx] = useState(null);
+
+  // Legal Policy Modal (Privacy / Terms)
+  const [legalDoc, setLegalDoc] = useState(null);
+
+  // Contact Form State (wired to existing ENDPOINT.DEMO_REQUESTS API)
+  const [contactForm, setContactForm] = useState(INITIAL_CONTACT);
+  const [contactErrors, setContactErrors] = useState({});
+  const [contactSubmitting, setContactSubmitting] = useState(false);
+  const [contactSuccessData, setContactSuccessData] = useState(null);
+  const idempotencyKeyRef = useRef(generateUuid());
 
   const homeSeo = STATIC_SEO_PAGES["/"];
   const homeSchemas = [
@@ -157,6 +274,139 @@ const Home = () => {
     ),
   ];
 
+  // Sticky navbar elevation + active section tracking
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 18);
+      const scrollPos = window.scrollY + 130;
+      for (let i = NAV_ITEMS.length - 1; i >= 0; i--) {
+        const el = document.getElementById(NAV_ITEMS[i].id);
+        if (el && el.offsetTop <= scrollPos) {
+          setActiveNav(NAV_ITEMS[i].id);
+          break;
+        }
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Subtle scroll-reveal observer
+  useEffect(() => {
+    const nodes = document.querySelectorAll(".qns-reveal");
+    if (typeof IntersectionObserver === "undefined") {
+      nodes.forEach((n) => n.classList.add("is-visible"));
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12 }
+    );
+    nodes.forEach((n) => observer.observe(n));
+    return () => observer.disconnect();
+  }, []);
+
+  // Auto-advance hero slider unless paused
+  useEffect(() => {
+    if (sliderPaused) return;
+    const timer = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [sliderPaused]);
+
+  // Lightbox keyboard support
+  useEffect(() => {
+    if (lightboxIdx === null && !legalDoc) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        setLightboxIdx(null);
+        setLegalDoc(null);
+      } else if (lightboxIdx !== null && e.key === "ArrowRight") {
+        setLightboxIdx((prev) => (prev + 1) % GALLERY_ITEMS.length);
+      } else if (lightboxIdx !== null && e.key === "ArrowLeft") {
+        setLightboxIdx((prev) => (prev - 1 + GALLERY_ITEMS.length) % GALLERY_ITEMS.length);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightboxIdx, legalDoc]);
+
+  const scrollToSection = (sectionId) => {
+    setMobileMenuOpen(false);
+    setActiveNav(sectionId);
+    const target = document.getElementById(sectionId);
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  const handleContactChange = (e) => {
+    const { name, value } = e.target;
+    const nextVal = name === "phone" ? value.replace(/\D/g, "").slice(0, 10) : value;
+    setContactForm((prev) => ({ ...prev, [name]: nextVal }));
+    if (contactErrors[name]) {
+      setContactErrors((prev) => ({ ...prev, [name]: "" }));
+    }
+  };
+
+  const validateContact = () => {
+    const errs = {};
+    if (!contactForm.name.trim()) errs.name = "Please enter your full name.";
+    if (!contactForm.email.trim()) {
+      errs.email = "Please enter your email address.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactForm.email.trim())) {
+      errs.email = "Please enter a valid email address.";
+    }
+    if (!contactForm.phone.trim()) {
+      errs.phone = "Please enter your 10-digit mobile number.";
+    } else if (!/^[6-9]\d{9}$/.test(contactForm.phone.trim())) {
+      errs.phone = "Enter a valid 10-digit mobile number starting with 6–9.";
+    }
+    if (!contactForm.subject.trim()) errs.subject = "Please enter a subject.";
+    if (!contactForm.message.trim()) errs.message = "Please enter your message.";
+    setContactErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
+  const handleContactSubmit = async (e) => {
+    e.preventDefault();
+    if (contactSubmitting || !validateContact()) return;
+
+    setContactSubmitting(true);
+    try {
+      const payload = {
+        name: contactForm.name.trim(),
+        email: contactForm.email.trim(),
+        mobile: contactForm.phone.trim(),
+        whatsapp: contactForm.phone.trim(),
+        demoMode: "Online",
+        productInterest: contactForm.subject.trim(),
+        message: contactForm.message.trim(),
+        idempotencyKey: idempotencyKeyRef.current,
+      };
+      const res = await axios.post(ENDPOINT.DEMO_REQUESTS, payload);
+      setContactSuccessData(res?.data?.data || { requestNumber: "Submitted" });
+      success(res?.data?.message || "Your message has been sent successfully.");
+      setContactForm(INITIAL_CONTACT);
+      idempotencyKeyRef.current = generateUuid();
+    } catch (err) {
+      const msg =
+        err?.response?.data?.message || "Unable to send inquiry right now. Please try again.";
+      fail(msg);
+    } finally {
+      setContactSubmitting(false);
+    }
+  };
+
   return (
     <>
       <SeoHead
@@ -166,633 +416,690 @@ const Home = () => {
         ogImage={SITE_META.defaultOgImage}
         schemas={homeSchemas}
       />
-      <div className="qn-shell">
-        {/* ================= UTILITY RIBBON ================= */}
-        <div className="qn-utility-bar">
-          <div className="container qn-utility-inner">
-            <div className="qn-utility-left">
-              <span className="qn-live-pill">
-                <span className="qn-live-dot" />
-                CLOUD BILLING &amp; INVENTORY OS
-              </span>
-              <span className="qn-utility-note d-none d-lg-inline">
-                Multi-Branch • GST Ready • Hardware + Software
-              </span>
-            </div>
 
-            <div className="qn-utility-right">
-              <a href={`tel:+91${CONTACT_MOBILE}`} className="qn-utility-link">
-                <i className="fa fa-phone" aria-hidden="true" />
-                <span>{CONTACT_MOBILE_DISPLAY}</span>
-              </a>
-              <span className="qn-utility-sep d-none d-md-inline" />
-              <a href={`mailto:${CONTACT_EMAIL}`} className="qn-utility-link d-none d-md-inline-flex">
-                <i className="fa fa-envelope-o" aria-hidden="true" />
-                <span>{CONTACT_EMAIL}</span>
-              </a>
-              <span className="qn-utility-sep d-none d-sm-inline" />
-              <div className="qn-utility-socials">
-                {SOCIAL_LINKS.map((soc) => (
-                  <a
-                    key={soc.key}
-                    href={soc.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={soc.label}
-                    title={soc.label}
-                    className={`qn-soc-mini qn-soc-${soc.key}`}
-                  >
-                    <SocialSvgIcon type={soc.key} size={13} />
-                  </a>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* ================= STICKY GLASS NAVBAR ================= */}
-        <header className="qn-navbar-wrap">
-          <div className="container qn-navbar">
-            <a href="#top" className="qn-brand">
-              <div className="qn-brand-logo">
+      <div className="qns-page">
+        {/* ================= 1. STICKY SAAS HEADER / NAVBAR ================= */}
+        <header className={`qns-header ${isScrolled ? "scrolled" : ""}`}>
+          <div className="qns-container qns-navbar">
+            <a
+              href="#home"
+              className="qns-brand"
+              onClick={(e) => {
+                e.preventDefault();
+                scrollToSection("home");
+              }}
+            >
+              <div className="qns-brand-mark">
                 <QunicLogo size="100%" />
               </div>
               <div>
-                <div className="qn-brand-title">
+                <div className="qns-brand-name">
                   Qunic<span>App</span>
                 </div>
-                <div className="qn-brand-sub">Smart Retail &amp; Warehouse OS</div>
+                <div className="qns-brand-tag">Inventory &amp; Business OS</div>
               </div>
             </a>
 
-            <nav className="qn-nav-links d-none d-lg-flex">
-              <a href="#top" className="active">Overview</a>
-              <a href="#capabilities">Capabilities</a>
-              <Link to="/mobile-inventory-software">Inventory</Link>
-              <Link to="/mobile-shop-billing-software">Billing</Link>
-              <Link to="/mobile-repair-software">Repair</Link>
-              <Link to="/blog">Blog</Link>
-              <Link to="/about">About</Link>
-              <Link to="/contact">Contact</Link>
+            <nav className="qns-nav d-none d-lg-flex" aria-label="Primary Navigation">
+              {NAV_ITEMS.map((item) => (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  className={`qns-nav-link ${activeNav === item.id ? "active" : ""}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection(item.id);
+                  }}
+                >
+                  {item.label}
+                </a>
+              ))}
             </nav>
 
-            <div className="qn-nav-cta">
-              <Link to="/book-order" className="qn-btn-ghost d-none d-sm-inline-flex">
-                <i className="fa fa-shopping-bag" /> Store
+            <div className="qns-nav-actions">
+              <Link to="/book-order" className="qns-btn-outline-sm d-none d-sm-inline-flex">
+                <i className="fa fa-shopping-bag" aria-hidden="true" />
+                <span>Store</span>
               </Link>
-              <Link to="/login" className="qn-btn-primary">
+              <Link to="/login" className="qns-btn-primary-sm d-none d-sm-inline-flex">
                 <span>Login</span>
-                <i className="fa fa-arrow-right" />
+                <i className="fa fa-arrow-right" aria-hidden="true" />
               </Link>
               <button
                 type="button"
-                className="qn-hamburger d-lg-none"
-                aria-label="Toggle Menu"
-                onClick={() => setMobileNavOpen((prev) => !prev)}
+                className="qns-hamburger d-lg-none"
+                aria-label="Toggle Navigation Menu"
+                aria-expanded={mobileMenuOpen}
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
               >
-                <i className={`fa ${mobileNavOpen ? "fa-times" : "fa-bars"}`} />
+                <i className={`fa ${mobileMenuOpen ? "fa-times" : "fa-bars"}`} aria-hidden="true" />
               </button>
             </div>
           </div>
 
-          {mobileNavOpen && (
-            <div className="qn-mobile-drawer d-lg-none">
-              <div className="container py-3 d-flex flex-column gap-2">
-                <a href="#top" onClick={() => setMobileNavOpen(false)}>Overview</a>
-                <Link to="/mobile-inventory-software" onClick={() => setMobileNavOpen(false)}>Mobile Inventory</Link>
-                <Link to="/mobile-shop-billing-software" onClick={() => setMobileNavOpen(false)}>Mobile Billing &amp; GST</Link>
-                <Link to="/mobile-repair-software" onClick={() => setMobileNavOpen(false)}>Mobile Repair</Link>
-                <Link to="/imei-inventory-management" onClick={() => setMobileNavOpen(false)}>IMEI Management</Link>
-                <Link to="/blog" onClick={() => setMobileNavOpen(false)}>Blog &amp; Guides</Link>
-                <Link to="/about" onClick={() => setMobileNavOpen(false)}>About Us</Link>
-                <Link to="/contact" onClick={() => setMobileNavOpen(false)}>Contact Us</Link>
-                <div className="d-flex gap-2 pt-2 border-top">
-                  <Link
-                    to="/book-order"
-                    className="btn btn-outline-primary btn-sm flex-fill fw-bold"
-                    onClick={() => setMobileNavOpen(false)}
-                  >
-                    Book Order
-                  </Link>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm flex-fill fw-bold"
-                    onClick={() => {
-                      setMobileNavOpen(false);
-                      setDemoModalOpen(true);
+          <div className={`qns-mobile-menu d-lg-none ${mobileMenuOpen ? "open" : ""}`}>
+            <div className="qns-container py-3">
+              <div className="d-flex flex-column gap-1 mb-3">
+                {NAV_ITEMS.map((item) => (
+                  <a
+                    key={item.id}
+                    href={`#${item.id}`}
+                    className={`qns-mobile-link ${activeNav === item.id ? "active" : ""}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      scrollToSection(item.id);
                     }}
                   >
-                    Free Demo
-                  </button>
-                </div>
+                    {item.label}
+                  </a>
+                ))}
+              </div>
+              <div className="d-flex gap-2 pt-2 border-top">
+                <Link
+                  to="/book-order"
+                  className="qns-btn-outline-sm flex-fill justify-content-center"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  Hardware Store
+                </Link>
+                <Link
+                  to="/login"
+                  className="qns-btn-primary-sm flex-fill justify-content-center"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  Get Started
+                </Link>
               </div>
             </div>
-          )}
+          </div>
         </header>
 
-        {/* ================= TOP SOLUTIONS BANNER ================= */}
-        <section id="top" className="qn-top-solutions">
-          <div className="container">
-            <div className="qn-solution-strip">
-              <div className="qn-solution-copy">
-                <span className="qn-eyebrow">GET STARTED WITH QUNICAPP</span>
-                <h2>Find the right solution for your business</h2>
-                <p>Explore our software &amp; POS hardware solutions and get started today.</p>
-              </div>
-              <div className="qn-solution-buttons">
-                <button
-                  type="button"
-                  onClick={() => setDemoModalOpen(true)}
-                  className="qn-action-demo"
-                >
-                  <i className="fa fa-calendar-check-o" />
-                  <span>BOOK ONLINE FREE DEMO</span>
-                </button>
-                <Link to="/book-order" className="qn-action-order">
-                  <i className="fa fa-shopping-cart" />
-                  <span>BOOK YOUR ORDER</span>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ================= ARCHITECTURAL SPLIT HERO ================= */}
-        <section className="qn-hero">
-          <div className="qn-hero-dots" />
-          <div className="container position-relative">
-            <div className="row align-items-center g-4 g-lg-5">
-              <div className="col-lg-6">
-                <div className="qn-hero-pill">
-                  <span className="qn-pill-badge">NEW 2.0</span>
-                  <span>Unified Cloud POS, Inventory &amp; Branch Suite</span>
-                </div>
-
-                <h1 className="qn-hero-h1">
-                  Mobile Shop Software for
-                  <span> IMEI, Billing &amp; Repair</span> in real time.
-                </h1>
-
-                <p className="qn-hero-lead">
-                  QunicApp is all-in-one mobile shop management software built for
-                  smartphone stores, electronics showrooms, and service centers. Manage IMEI stock,
-                  GST POS billing, barcode labels, and repair job cards without spreadsheets.
-                </p>
-
-                <div className="qn-hero-cta-row">
-                  <Link to="/login" className="qn-hero-btn-dark">
-                    Launch Workspace <i className="fa fa-arrow-right ms-1" />
-                  </Link>
-                  <button
-                    type="button"
-                    className="qn-hero-btn-light"
-                    onClick={() => setDemoModalOpen(true)}
-                  >
-                    <i className="fa fa-play-circle text-primary me-2" />
-                    Schedule Live Walkthrough
-                  </button>
-                </div>
-
-                <div className="qn-hero-proof-grid">
-                  <div>
-                    <strong>18,420+</strong>
-                    <span>Units Synced Live</span>
-                  </div>
-                  <div>
-                    <strong>99.9%</strong>
-                    <span>Cloud Uptime</span>
-                  </div>
-                  <div>
-                    <strong>GST Ready</strong>
-                    <span>Instant Tax Invoices</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* INTERACTIVE WORKSPACE CONSOLE PREVIEW */}
-              <div className="col-lg-6">
-                <div className="qn-console">
-                  <div className="qn-console-chrome">
-                    <div className="qn-chrome-dots">
-                      <span />
-                      <span />
-                      <span />
-                    </div>
-                    <div className="qn-chrome-tabs" role="tablist">
-                      {[
-                        { id: "pos", label: "POS Billing", icon: "fa-barcode" },
-                        { id: "stock", label: "Live Stock", icon: "fa-cubes" },
-                        { id: "reports", label: "Analytics", icon: "fa-bar-chart" },
-                      ].map((tab) => (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          onClick={() => setHeroTab(tab.id)}
-                          className={`qn-chrome-tab ${heroTab === tab.id ? "active" : ""}`}
-                        >
-                          <i className={`fa ${tab.icon}`} />
-                          <span>{tab.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="qn-console-body">
-                    {heroTab === "pos" && (
-                      <div className="qn-tab-pane">
-                        <div className="qn-pane-top">
-                          <div>
-                            <small>ACTIVE COUNTER • BRANCH #01</small>
-                            <h4>Invoice #INV-2026-0842</h4>
-                          </div>
-                          <span className="qn-status-chip green">Barcode Ready</span>
-                        </div>
-
-                        <div className="qn-pos-lines">
-                          <div className="qn-pos-row">
-                            <div>
-                              <strong>TSC TE244 Barcode Printer</strong>
-                              <small>HSN 8443 • Serial #TSC88421</small>
-                            </div>
-                            <span className="fw-bold">₹8,500</span>
-                          </div>
-                          <div className="qn-pos-row">
-                            <div>
-                              <strong>Epson TM-T82III Thermal Printer</strong>
-                              <small>HSN 8443 • Warranty 12 Months</small>
-                            </div>
-                            <span className="fw-bold">₹5,500</span>
-                          </div>
-                          <div className="qn-pos-row">
-                            <div>
-                              <strong>QunicApp Desktop License (1 Yr)</strong>
-                              <small>Multi-User Cloud Sync</small>
-                            </div>
-                            <span className="fw-bold">₹6,000</span>
-                          </div>
-                        </div>
-
-                        <div className="qn-pos-footer">
-                          <div>
-                            <small>GST Included (18%)</small>
-                            <strong>₹23,600.00</strong>
-                          </div>
-                          <Link to="/book-order" className="qn-mini-action">
-                            Order Hardware &amp; Software →
-                          </Link>
-                        </div>
-                      </div>
-                    )}
-
-                    {heroTab === "stock" && (
-                      <div className="qn-tab-pane">
-                        <div className="qn-pane-top">
-                          <div>
-                            <small>REAL-TIME INVENTORY HEALTH</small>
-                            <h4>08 Connected Warehouses</h4>
-                          </div>
-                          <span className="qn-status-chip blue">Live Sync</span>
-                        </div>
-
-                        <div className="qn-stock-cards">
-                          <div className="qn-stock-kpi">
-                            <span>Total SKUs</span>
-                            <strong>2,845</strong>
-                            <small className="text-success">+142 this month</small>
-                          </div>
-                          <div className="qn-stock-kpi">
-                            <span>Total Units</span>
-                            <strong>18,420</strong>
-                            <small className="text-primary">Across 8 hubs</small>
-                          </div>
-                          <div className="qn-stock-kpi warn">
-                            <span>Low Stock Alerts</span>
-                            <strong>126</strong>
-                            <small className="text-warning">Auto-PO suggested</small>
-                          </div>
-                          <div className="qn-stock-kpi danger">
-                            <span>Out of Stock</span>
-                            <strong>24</strong>
-                            <small className="text-danger">Urgent restock</small>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {heroTab === "reports" && (
-                      <div className="qn-tab-pane">
-                        <div className="qn-pane-top">
-                          <div>
-                            <small>EXECUTIVE REVENUE SNAPSHOT</small>
-                            <h4>Today’s Sales: ₹1,84,520</h4>
-                          </div>
-                          <span className="qn-status-chip green">↑ 18.4%</span>
-                        </div>
-
-                        <div className="qn-bars-visual">
-                          {[48, 66, 58, 79, 72, 92, 85].map((h, idx) => (
-                            <div key={idx} className="qn-bar-col">
-                              <div className="qn-bar-track">
-                                <div
-                                  className={`qn-bar-fill ${idx === 5 ? "peak" : ""}`}
-                                  style={{ height: `${h}%` }}
-                                />
-                              </div>
-                              <span>{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][idx]}</span>
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className="qn-report-summary">
-                          <div>
-                            <small>Today&apos;s Purchase</small>
-                            <strong>₹2,42,850</strong>
-                          </div>
-                          <div>
-                            <small>Active Suppliers</small>
-                            <strong>184 Vendors</strong>
-                          </div>
-                          <div>
-                            <small>Inventory Score</small>
-                            <strong className="text-success">92% Healthy</strong>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ================= BENTO CAPABILITIES GRID ================= */}
-        <section id="capabilities" className="qn-section">
-          <div className="container">
-            <div className="qn-section-head">
-              <span className="qn-eyebrow">CORE CAPABILITIES</span>
-              <h2>Engineered as a Bento OS — zero clutter, pure speed</h2>
-              <p>
-                Every module communicates with the same cloud database so sales, stock,
-                hardware printing, and accounting stay aligned automatically.
-              </p>
-            </div>
-
-            <div className="qn-bento-grid">
-              <div className="qn-bento-card qn-bento-wide">
-                <div className="qn-bento-badge">MULTI-BRANCH</div>
-                <div className="qn-bento-icon blue">
-                  <i className="fa fa-building-o" />
-                </div>
-                <h3>Unified Multi-Branch &amp; Warehouse Control</h3>
-                <p>
-                  Monitor stock levels across showrooms and godowns from a single owner login.
-                  Transfer inventory between branches with full audit trails.
-                </p>
-                <div className="qn-bento-tags">
-                  <span><i className="fa fa-check-circle text-success" /> Main Hub</span>
-                  <span><i className="fa fa-check-circle text-success" /> City Showroom</span>
-                  <span><i className="fa fa-check-circle text-success" /> Central Godown</span>
-                </div>
-              </div>
-
-              <div className="qn-bento-card qn-bento-dark">
-                <div className="qn-bento-badge dark">HARDWARE READY</div>
-                <div className="qn-bento-icon dark">
-                  <i className="fa fa-print" />
-                </div>
-                <h3>Thermal &amp; Barcode Printing</h3>
-                <p>
-                  Plug-and-play support for TSC, Zebra, Honeywell, Epson &amp; TVS printers directly
-                  from your billing screen.
-                </p>
-                <Link to="/book-order" className="qn-bento-link light">
-                  Browse Hardware Store →
-                </Link>
-              </div>
-
-              <div className="qn-bento-card">
-                <div className="qn-bento-icon amber">
-                  <i className="fa fa-bell-o" />
-                </div>
-                <h3>Automated Low-Stock Alerts</h3>
-                <p>
-                  Receive instant dashboard alerts on login before fast-moving items hit zero stock.
-                </p>
-              </div>
-
-              <div className="qn-bento-card">
-                <div className="qn-bento-icon emerald">
-                  <i className="fa fa-file-text-o" />
-                </div>
-                <h3>GST Invoices &amp; Profit Ledger</h3>
-                <p>
-                  Generate clean GST invoices, HSN summaries, daybooks, and vendor payment reports in 1 click.
-                </p>
-              </div>
-
-              <div className="qn-bento-card qn-bento-accent">
-                <div className="qn-bento-badge blue">ALL PLATFORMS</div>
-                <div className="qn-bento-icon blue">
-                  <i className="fa fa-desktop" />
-                </div>
-                <h3>Windows Desktop, Android &amp; iOS Apps</h3>
-                <p>
-                  Bill fast from your store counter PC while owners approve discounts, review sales,
-                  and track staff attendance from mobile.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ================= 3-STEP WORKFLOW ================= */}
-        <section id="workflow" className="qn-workflow-section">
-          <div className="container">
-            <div className="qn-section-head text-center mx-auto">
-              <span className="qn-eyebrow">WORKFLOW</span>
-              <h2>Go live in 3 straightforward steps</h2>
-              <p className="mx-auto">
-                No steep learning curve. Your billing staff and store managers start operating on Day 1.
-              </p>
-            </div>
-
-            <div className="row g-4 mt-1">
-              {WORKFLOW_STEPS.map((st) => (
-                <div key={st.num} className="col-md-4">
-                  <div className="qn-step-card h-100">
-                    <div className="qn-step-top">
-                      <span className="qn-step-num">{st.num}</span>
-                      <div className="qn-step-ico">
-                        <i className={`fa ${st.icon}`} />
-                      </div>
-                    </div>
-                    <h3>{st.title}</h3>
-                    <p>{st.text}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ================= INTERACTIVE INDUSTRIES SHOWCASE ================= */}
-        <section id="industries" className="qn-section">
-          <div className="container">
+        {/* ================= 2. HERO SECTION + 5-IMAGE SLIDER ================= */}
+        <section id="home" className="qns-hero">
+          <div className="qns-container">
             <div className="row align-items-center g-4 g-lg-5">
               <div className="col-lg-5">
-                <span className="qn-eyebrow">BUILT FOR YOUR NICHE</span>
-                <h2 className="qn-ind-title">Tailored for electronics, retail &amp; service teams</h2>
-                <p className="qn-ind-sub">
-                  Select your business vertical to see how QunicApp adapts to your daily counter operations.
+                <div className="qns-hero-pill">
+                  <span className="qns-hero-dot" />
+                  <span>Trusted Multi-Branch Retail Cloud</span>
+                </div>
+
+                <h1 className="qns-hero-h1">
+                  Qunic <span>App</span>
+                </h1>
+
+                <h2 className="qns-hero-sub">
+                  Mobile, Laptop &amp; Home Appliance Inventory Software Management System
+                </h2>
+
+                <p className="qns-hero-desc">
+                  Manage your inventory, sales, employees and business operations with a secure,
+                  powerful and easy-to-use platform.
                 </p>
 
-                <div className="qn-ind-tabs">
-                  {INDUSTRIES.map((ind) => (
-                    <button
-                      key={ind.id}
-                      type="button"
-                      onClick={() => setActiveIndustry(ind.id)}
-                      className={`qn-ind-tab ${activeIndustry === ind.id ? "active" : ""}`}
-                    >
-                      <span
-                        className="qn-ind-tab-ico"
-                        style={{
-                          backgroundColor: `${ind.color}16`,
-                          color: ind.color,
-                        }}
+                <div className="qns-hero-ctas">
+                  <button
+                    type="button"
+                    className="qns-cta-primary"
+                    onClick={() => setDemoModalOpen(true)}
+                  >
+                    <i className="fa fa-calendar-check-o" aria-hidden="true" />
+                    <span>Book Free Demo</span>
+                  </button>
+                  <Link to="/login" className="qns-cta-secondary">
+                    <span>Get Started</span>
+                    <i className="fa fa-arrow-right" aria-hidden="true" />
+                  </Link>
+                </div>
+
+                <div className="qns-hero-tags">
+                  <span className="qns-hero-tag">
+                    <i className="fa fa-mobile" aria-hidden="true" /> Mobile &amp; IMEI
+                  </span>
+                  <span className="qns-hero-tag">
+                    <i className="fa fa-laptop" aria-hidden="true" /> Laptop Specs
+                  </span>
+                  <span className="qns-hero-tag">
+                    <i className="fa fa-television" aria-hidden="true" /> Appliances
+                  </span>
+                  <span className="qns-hero-tag">
+                    <i className="fa fa-users" aria-hidden="true" /> Staff &amp; Attendance
+                  </span>
+                </div>
+              </div>
+
+              {/* 5-Image Interactive Hero Slider */}
+              <div className="col-lg-7">
+                <div
+                  className="qns-slider-shell"
+                  onMouseEnter={() => setSliderPaused(true)}
+                  onMouseLeave={() => setSliderPaused(false)}
+                >
+                  <div
+                    className="qns-slider-viewport"
+                    role="region"
+                    aria-roledescription="carousel"
+                    aria-label="Qunic App Feature Showcase"
+                  >
+                    {HERO_SLIDES.map((slide, idx) => (
+                      <div
+                        key={slide.id}
+                        className={`qns-slide-item ${idx === activeSlide ? "active" : ""}`}
+                        aria-hidden={idx !== activeSlide}
                       >
-                        <i className={`fa ${ind.icon}`} />
-                      </span>
-                      <span className="fw-bold">{ind.name}</span>
-                      <i className="fa fa-angle-right ms-auto" />
+                        <img
+                          src={slide.image}
+                          alt={slide.alt}
+                          width="1200"
+                          height="675"
+                          loading={idx === 0 ? "eager" : "lazy"}
+                          decoding="async"
+                          className="qns-slide-img"
+                        />
+                        <div className="qns-slide-overlay">
+                          <span className="qns-slide-kicker">{slide.kicker}</span>
+                          <h3 className="qns-slide-title">{slide.title}</h3>
+                          <p className="qns-slide-caption">{slide.caption}</p>
+                        </div>
+                      </div>
+                    ))}
+
+                    <button
+                      type="button"
+                      className="qns-slider-arrow prev"
+                      aria-label="Previous slide"
+                      onClick={() =>
+                        setActiveSlide(
+                          (prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length
+                        )
+                      }
+                    >
+                      <i className="fa fa-chevron-left" aria-hidden="true" />
                     </button>
-                  ))}
+                    <button
+                      type="button"
+                      className="qns-slider-arrow next"
+                      aria-label="Next slide"
+                      onClick={() =>
+                        setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length)
+                      }
+                    >
+                      <i className="fa fa-chevron-right" aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  <div className="qns-slider-bar">
+                    <div className="qns-slider-dots" role="tablist" aria-label="Slide selector">
+                      {HERO_SLIDES.map((slide, idx) => (
+                        <button
+                          key={slide.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={idx === activeSlide}
+                          aria-label={`Go to ${slide.title}`}
+                          className={`qns-slider-dot ${idx === activeSlide ? "active" : ""}`}
+                          onClick={() => setActiveSlide(idx)}
+                        />
+                      ))}
+                    </div>
+
+                    <div className="qns-slider-status">
+                      <span>{HERO_SLIDES[activeSlide].title}</span>
+                      <button
+                        type="button"
+                        className="qns-pause-btn"
+                        onClick={() => setSliderPaused((p) => !p)}
+                        aria-label={sliderPaused ? "Play slideshow" : "Pause slideshow"}
+                      >
+                        <i className={`fa ${sliderPaused ? "fa-play" : "fa-pause"} me-1`} />
+                        {sliderPaused ? "Play" : "Pause"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ================= 3. ABOUT US SECTION ================= */}
+        <section id="about" className="qns-section">
+          <div className="qns-container">
+            <div className="row align-items-center g-4 g-lg-5 qns-reveal">
+              <div className="col-lg-5">
+                <div className="qns-about-visual">
+                  <img
+                    src="/images/business-reports-analytics.webp"
+                    alt="Qunic App secure business and inventory reporting platform"
+                    width="1200"
+                    height="675"
+                    loading="lazy"
+                    decoding="async"
+                    className="qns-about-img"
+                  />
+                  <div className="qns-about-metrics">
+                    <div className="qns-about-stat">
+                      <strong>99.9%</strong>
+                      <span>Cloud Uptime</span>
+                    </div>
+                    <div className="qns-about-stat">
+                      <strong>Role Lock</strong>
+                      <span>Data Security</span>
+                    </div>
+                    <div className="qns-about-stat">
+                      <strong>GST Ready</strong>
+                      <span>Instant Reports</span>
+                    </div>
+                  </div>
                 </div>
               </div>
 
               <div className="col-lg-7">
-                <div className="qn-ind-detail-card">
-                  <div className="qn-ind-badge" style={{ backgroundColor: `${selectedIndustry.color}18`, color: selectedIndustry.color }}>
-                    {selectedIndustry.badge}
-                  </div>
-                  <h3>{selectedIndustry.name}</h3>
-                  <p>{selectedIndustry.summary}</p>
+                <span className="qns-eyebrow">ABOUT US</span>
+                <h2 className="qns-section-h2">About Qunic App</h2>
+                <p className="qns-section-sub mb-4">
+                  Qunic App is a trusted and secure business management platform designed to
+                  simplify inventory and business operations for mobile, laptop and home appliance
+                  businesses.
+                </p>
 
-                  <div className="qn-ind-chips">
-                    {selectedIndustry.metrics.map((m) => (
-                      <div key={m} className="qn-ind-chip">
-                        <i className="fa fa-check-circle" style={{ color: selectedIndustry.color }} />
-                        <span>{m}</span>
+                <div className="row g-3">
+                  {ABOUT_BENEFITS.map((item) => (
+                    <div key={item.text} className="col-sm-6">
+                      <div className="qns-benefit-item">
+                        <span className="qns-benefit-ico">
+                          <i className={`fa ${item.icon}`} aria-hidden="true" />
+                        </span>
+                        <span>{item.text}</span>
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  ))}
+                </div>
 
-                  <div className="qn-ind-actions">
-                    <button
-                      type="button"
-                      onClick={() => setDemoModalOpen(true)}
-                      className="qn-btn-primary"
-                    >
-                      Book Free Demo for {selectedIndustry.name.split(" ")[0]}
-                    </button>
-                    <Link to="/book-order" className="qn-btn-outline">
-                      Order Compatible Hardware
-                    </Link>
-                  </div>
+                <div className="d-flex flex-wrap gap-3 mt-4 pt-1">
+                  <button
+                    type="button"
+                    className="qns-cta-primary"
+                    onClick={() => setDemoModalOpen(true)}
+                  >
+                    Schedule Guided Demo
+                  </button>
+                  <Link to="/about" className="qns-cta-secondary">
+                    More About Qunic App →
+                  </Link>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* ================= SPECIALIZED SEO SOLUTIONS ================= */}
-        <section className="qn-section pt-0">
-          <div className="container">
-            <div className="qn-section-head">
-              <span className="qn-eyebrow">MOBILE STORE SUITE</span>
-              <h2>Dedicated Modules Built for Every Mobile Retail Workflow</h2>
-              <p>
-                Explore specialized QunicApp tools for IMEI tracking, GST billing, repair job cards,
-                barcode labels, second-hand phones, and showroom POS counters.
+        {/* ================= 4. PRODUCT SECTION ================= */}
+        <section id="products" className="qns-section surface">
+          <div className="qns-container">
+            <div className="qns-section-head centered qns-reveal">
+              <span className="qns-eyebrow">PRODUCTS &amp; SOLUTIONS</span>
+              <h2 className="qns-section-h2">Our Products &amp; Solutions</h2>
+              <p className="qns-section-sub">
+                Purpose-built software modules for electronics retailers, multi-branch showrooms,
+                and service teams.
               </p>
             </div>
-            <div className="row g-3">
-              {SOLUTION_PAGES.map((mod) => (
-                <div key={mod.slug} className="col-sm-6 col-lg-3">
-                  <Link
-                    to={mod.slug}
-                    className="d-flex flex-column justify-content-between h-100 p-4 bg-white border rounded-4 shadow-sm"
-                    style={{ borderColor: "#e2e8f0" }}
-                  >
+
+            <div className="row g-4 justify-content-center qns-reveal">
+              {PRODUCT_CARDS.map((prod) => (
+                <div key={prod.title} className="col-md-6 col-lg-4">
+                  <div className="qns-product-card">
                     <div>
-                      <span className="badge bg-primary bg-opacity-10 text-primary mb-2">
-                        {mod.badge}
-                      </span>
-                      <h3 className="fs-6 fw-bold text-dark mb-2">{mod.shortName}</h3>
-                      <p className="small text-secondary mb-3">{mod.description}</p>
+                      <div className="qns-product-ico">
+                        <i className={`fa ${prod.icon}`} aria-hidden="true" />
+                      </div>
+                      <h3>{prod.title}</h3>
+                      <p>{prod.desc}</p>
                     </div>
-                    <span className="small fw-bold text-primary">Explore {mod.shortName} →</span>
-                  </Link>
+                    {prod.to ? (
+                      <Link to={prod.to} className="qns-product-link">
+                        <span>{prod.cta}</span>
+                        <i className="fa fa-arrow-right" aria-hidden="true" />
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        className="qns-product-link"
+                        onClick={() => setDemoModalOpen(true)}
+                      >
+                        <span>{prod.cta}</span>
+                        <i className="fa fa-arrow-right" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Clean Specialized Module Links (preserving SEO internal linking without card clutter) */}
+            <div className="mt-5 pt-4 border-top d-flex flex-wrap align-items-center justify-content-center gap-2 qns-reveal">
+              <span className="small fw-bold text-muted me-2">Specialized Workflows:</span>
+              {SOLUTION_PAGES.map((sol) => (
+                <Link
+                  key={sol.slug}
+                  to={sol.slug}
+                  className="btn btn-sm btn-light border rounded-pill px-3 fw-semibold text-dark"
+                >
+                  {sol.shortName}
+                </Link>
+              ))}
+              <Link
+                to="/blog"
+                className="btn btn-sm btn-light border rounded-pill px-3 fw-semibold text-primary"
+              >
+                Retail Guides &amp; Blog →
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* ================= 5. GALLERY SECTION ================= */}
+        <section id="gallery" className="qns-section">
+          <div className="qns-container">
+            <div className="qns-section-head centered qns-reveal">
+              <span className="qns-eyebrow">PRODUCT SCREENSHOTS</span>
+              <h2 className="qns-section-h2">Qunic App Gallery</h2>
+              <p className="qns-section-sub">
+                Explore clean, fast interfaces across inventory, billing, employees, attendance,
+                and real-time reporting. Click any screen to enlarge.
+              </p>
+            </div>
+
+            <div className="row g-3 g-md-4 qns-reveal">
+              {GALLERY_ITEMS.map((item, idx) => (
+                <div key={item.title} className="col-sm-6 col-lg-3">
+                  <button
+                    type="button"
+                    className="qns-gallery-card"
+                    onClick={() => setLightboxIdx(idx)}
+                    aria-label={`View ${item.title} screenshot`}
+                  >
+                    <div className="qns-gallery-media">
+                      <img
+                        src={item.src}
+                        alt={item.alt}
+                        width="1200"
+                        height="675"
+                        loading="lazy"
+                        decoding="async"
+                        className="qns-gallery-img"
+                      />
+                      <span className="qns-gallery-zoom-badge">
+                        <i className="fa fa-expand" aria-hidden="true" />
+                      </span>
+                      <div className="qns-gallery-overlay">
+                        <strong>{item.title}</strong>
+                        <span>{item.category}</span>
+                      </div>
+                    </div>
+                  </button>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ================= BOTTOM CONVERSION BAND ================= */}
-        <section className="qn-cta-band">
-          <div className="container">
-            <div className="qn-cta-surface">
-              <div className="row align-items-center g-4">
-                <div className="col-lg-7">
-                  <span className="qn-cta-kicker">READY TO UPGRADE YOUR STORE?</span>
-                  <h2>Start managing stock &amp; billing smarter today.</h2>
-                  <p>
-                    Need a guided demo or want to order barcode printers, thermal printers, and software licenses online? We&apos;re one click away.
-                  </p>
+        {/* ================= 6. CONTACT US SECTION ================= */}
+        <section id="contact" className="qns-section surface">
+          <div className="qns-container">
+            <div className="qns-section-head centered qns-reveal">
+              <span className="qns-eyebrow">GET IN TOUCH</span>
+              <h2 className="qns-section-h2">Contact Us</h2>
+              <p className="qns-section-sub">
+                Have questions about Qunic App? Our team is ready to help you.
+              </p>
+            </div>
+
+            <div className="row g-4 align-items-stretch qns-reveal">
+              <div className="col-lg-5 d-flex flex-column gap-3">
+                <div className="qns-contact-card h-100 d-flex flex-column justify-content-between">
+                  <div>
+                    <h3 className="fs-4 fw-bold mb-2 text-dark">Speak with Qunic App Support</h3>
+                    <p className="small text-secondary mb-4">
+                      Reach our product specialists for store demos, multi-branch onboarding,
+                      inventory migration, or POS hardware inquiries.
+                    </p>
+
+                    <div className="d-grid gap-3">
+                      <a href={`mailto:${CONTACT_EMAIL}`} className="qns-info-tile">
+                        <span className="qns-info-ico">
+                          <i className="fa fa-envelope-o" aria-hidden="true" />
+                        </span>
+                        <div>
+                          <small className="d-block text-muted fw-semibold">Email Support</small>
+                          <strong className="text-dark">{CONTACT_EMAIL}</strong>
+                        </div>
+                      </a>
+
+                      <a href={`tel:+91${CONTACT_MOBILE}`} className="qns-info-tile">
+                        <span className="qns-info-ico">
+                          <i className="fa fa-phone" aria-hidden="true" />
+                        </span>
+                        <div>
+                          <small className="d-block text-muted fw-semibold">Phone / WhatsApp</small>
+                          <strong className="text-dark">{CONTACT_MOBILE_DISPLAY}</strong>
+                        </div>
+                      </a>
+
+                      <div className="qns-info-tile">
+                        <span className="qns-info-ico">
+                          <i className="fa fa-map-marker" aria-hidden="true" />
+                        </span>
+                        <div>
+                          <small className="d-block text-muted fw-semibold">Office Address</small>
+                          <strong className="text-dark">{CONTACT_ADDRESS}</strong>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-top d-flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="btn btn-outline-primary btn-sm fw-bold rounded-3 px-3 py-2"
+                      onClick={() => setDemoModalOpen(true)}
+                    >
+                      <i className="fa fa-calendar-check-o me-1" /> Book Detailed Demo
+                    </button>
+                    <Link
+                      to="/book-order"
+                      className="btn btn-outline-dark btn-sm fw-bold rounded-3 px-3 py-2"
+                    >
+                      <i className="fa fa-shopping-cart me-1" /> Order POS Hardware
+                    </Link>
+                  </div>
                 </div>
-                <div className="col-lg-5 d-flex flex-wrap gap-3 justify-content-lg-end">
-                  <button
-                    type="button"
-                    onClick={() => setDemoModalOpen(true)}
-                    className="qn-cta-white"
-                  >
-                    Book Free Demo
-                  </button>
-                  <Link to="/book-order" className="qn-cta-outline-white">
-                    Book Your Order →
-                  </Link>
+              </div>
+
+              <div className="col-lg-7">
+                <div className="qns-contact-card h-100">
+                  {contactSuccessData ? (
+                    <div className="text-center py-4">
+                      <div
+                        className="mx-auto mb-3 d-inline-flex align-items-center justify-content-center rounded-circle"
+                        style={{
+                          width: 64,
+                          height: 64,
+                          background: "#dcfce7",
+                          color: "#16a34a",
+                          fontSize: 28,
+                        }}
+                      >
+                        <i className="fa fa-check" aria-hidden="true" />
+                      </div>
+                      <h3 className="fs-4 fw-bold text-dark mb-2">
+                        Thank You! Inquiry Received
+                      </h3>
+                      <p className="text-secondary small mb-3">
+                        Reference ID:{" "}
+                        <strong className="text-primary">
+                          {contactSuccessData.requestNumber || "CONFIRMED"}
+                        </strong>
+                        . Our Qunic App team will contact you shortly.
+                      </p>
+                      <button
+                        type="button"
+                        className="qns-cta-primary"
+                        onClick={() => setContactSuccessData(null)}
+                      >
+                        Send Another Message
+                      </button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleContactSubmit} noValidate>
+                      <h3 className="fs-4 fw-bold text-dark mb-3">Send Us a Message</h3>
+                      <div className="row g-3">
+                        <div className="col-md-6">
+                          <label className="form-label small fw-bold text-dark" htmlFor="cnt-name">
+                            Name *
+                          </label>
+                          <input
+                            id="cnt-name"
+                            type="text"
+                            name="name"
+                            className="qns-input"
+                            placeholder="Enter your full name"
+                            value={contactForm.name}
+                            onChange={handleContactChange}
+                          />
+                          {contactErrors.name && (
+                            <small className="text-danger">{contactErrors.name}</small>
+                          )}
+                        </div>
+
+                        <div className="col-md-6">
+                          <label className="form-label small fw-bold text-dark" htmlFor="cnt-email">
+                            Email *
+                          </label>
+                          <input
+                            id="cnt-email"
+                            type="email"
+                            name="email"
+                            className="qns-input"
+                            placeholder="you@store.com"
+                            value={contactForm.email}
+                            onChange={handleContactChange}
+                          />
+                          {contactErrors.email && (
+                            <small className="text-danger">{contactErrors.email}</small>
+                          )}
+                        </div>
+
+                        <div className="col-md-6">
+                          <label className="form-label small fw-bold text-dark" htmlFor="cnt-phone">
+                            Phone *
+                          </label>
+                          <input
+                            id="cnt-phone"
+                            type="tel"
+                            name="phone"
+                            className="qns-input"
+                            placeholder="10-digit mobile number"
+                            value={contactForm.phone}
+                            onChange={handleContactChange}
+                          />
+                          {contactErrors.phone && (
+                            <small className="text-danger">{contactErrors.phone}</small>
+                          )}
+                        </div>
+
+                        <div className="col-md-6">
+                          <label
+                            className="form-label small fw-bold text-dark"
+                            htmlFor="cnt-subject"
+                          >
+                            Subject *
+                          </label>
+                          <input
+                            id="cnt-subject"
+                            type="text"
+                            name="subject"
+                            className="qns-input"
+                            placeholder="e.g. Mobile / Laptop / Appliance Demo"
+                            value={contactForm.subject}
+                            onChange={handleContactChange}
+                          />
+                          {contactErrors.subject && (
+                            <small className="text-danger">{contactErrors.subject}</small>
+                          )}
+                        </div>
+
+                        <div className="col-12">
+                          <label
+                            className="form-label small fw-bold text-dark"
+                            htmlFor="cnt-message"
+                          >
+                            Message *
+                          </label>
+                          <textarea
+                            id="cnt-message"
+                            name="message"
+                            rows={4}
+                            className="qns-input"
+                            placeholder="Tell us about your store count, products, or questions..."
+                            value={contactForm.message}
+                            onChange={handleContactChange}
+                          />
+                          {contactErrors.message && (
+                            <small className="text-danger">{contactErrors.message}</small>
+                          )}
+                        </div>
+
+                        <div className="col-12 pt-1">
+                          <button
+                            type="submit"
+                            className="qns-cta-primary w-100 w-sm-auto"
+                            disabled={contactSubmitting}
+                          >
+                            {contactSubmitting ? (
+                              <>
+                                <span
+                                  className="spinner-border spinner-border-sm"
+                                  role="status"
+                                  aria-hidden="true"
+                                />
+                                <span>Submitting...</span>
+                              </>
+                            ) : (
+                              <>
+                                <i className="fa fa-paper-plane-o" aria-hidden="true" />
+                                <span>Submit Message</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </form>
+                  )}
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        <DemoBookingModal
-          open={demoModalOpen}
-          onClose={() => setDemoModalOpen(false)}
-        />
-
-        {/* ================= MODERN ARCHITECTURAL FOOTER ================= */}
-        <footer id="contact" className="qn-footer">
-          <div className="container">
-            <div className="row g-4 g-lg-5 pb-5">
+        {/* ================= 7. PREMIUM SAAS FOOTER ================= */}
+        <footer className="qns-footer">
+          <div className="qns-container">
+            <div className="row g-4">
               <div className="col-lg-4">
-                <div className="qn-footer-brand">
-                  <div className="qn-footer-logo">
+                <div className="d-flex align-items-center gap-2 mb-3">
+                  <div className="qns-brand-mark" style={{ width: 38, height: 38 }}>
                     <QunicLogo size="100%" />
                   </div>
-                  <div>
-                    <strong>Qunic<span>App</span></strong>
-                    <small>Smart Inventory &amp; Billing Platform</small>
+                  <div className="fs-5 fw-bold text-white">
+                    Qunic<span style={{ color: "#38bdf8" }}>App</span>
                   </div>
                 </div>
-                <p className="qn-footer-desc">
-                  Complete cloud billing, barcode &amp; thermal hardware ecosystem, and multi-branch stock management built for modern businesses.
+                <p className="small text-secondary mb-3" style={{ lineHeight: 1.7, maxWidth: 340 }}>
+                  Qunic App is a modern inventory and business management platform for mobile,
+                  laptop and home appliance businesses.
                 </p>
-
-                <div className="qn-footer-socials">
+                <div className="d-flex gap-2">
                   {SOCIAL_LINKS.map((soc) => (
                     <a
                       key={soc.key}
@@ -801,1267 +1108,229 @@ const Home = () => {
                       rel="noopener noreferrer"
                       aria-label={soc.label}
                       title={soc.label}
-                      className={`qn-f-soc social-${soc.key}`}
+                      className="qns-social-btn"
                     >
-                      <SocialSvgIcon type={soc.key} size={17} />
+                      <SocialSvgIcon type={soc.key} size={15} />
                     </a>
                   ))}
                 </div>
               </div>
 
               <div className="col-6 col-md-4 col-lg-2">
-                <h4>Explore</h4>
-                <ul className="qn-footer-list">
-                  <li><Link to="/about">About QunicApp</Link></li>
-                  <li><Link to="/blog">Retail Blog &amp; Guides</Link></li>
-                  <li><Link to="/contact">Contact Support</Link></li>
-                  <li><Link to="/book-order">Hardware &amp; Store</Link></li>
-                  <li><Link to="/login">User Login</Link></li>
+                <h4 className="qns-footer-h4">Quick Links</h4>
+                <ul className="qns-footer-links">
+                  {NAV_ITEMS.map((item) => (
+                    <li key={item.id}>
+                      <a
+                        href={`#${item.id}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          scrollToSection(item.id);
+                        }}
+                      >
+                        {item.label}
+                      </a>
+                    </li>
+                  ))}
+                  <li>
+                    <Link to="/blog">Retail Blog</Link>
+                  </li>
+                  <li>
+                    <Link to="/login">Login</Link>
+                  </li>
                 </ul>
               </div>
 
               <div className="col-6 col-md-4 col-lg-3">
-                <h4>Solutions</h4>
-                <ul className="qn-footer-list">
-                  {SOLUTION_PAGES.map((mod) => (
-                    <li key={mod.slug}>
-                      <Link to={mod.slug}>{mod.shortName}</Link>
-                    </li>
-                  ))}
+                <h4 className="qns-footer-h4">Products</h4>
+                <ul className="qns-footer-links">
                   <li>
-                    <button
-                      type="button"
-                      className="qn-footer-link-btn"
-                      onClick={() => setDemoModalOpen(true)}
-                    >
-                      Book Free Online Demo
+                    <Link to="/mobile-inventory-software">Mobile Inventory Management</Link>
+                  </li>
+                  <li>
+                    <Link to="/barcode-inventory-software">Laptop Inventory Management</Link>
+                  </li>
+                  <li>
+                    <Link to="/mobile-shop-pos">Home Appliance Management</Link>
+                  </li>
+                  <li>
+                    <button type="button" onClick={() => setDemoModalOpen(true)}>
+                      Employee Management
+                    </button>
+                  </li>
+                  <li>
+                    <button type="button" onClick={() => setDemoModalOpen(true)}>
+                      Attendance Management
                     </button>
                   </li>
                 </ul>
               </div>
 
               <div className="col-md-4 col-lg-3">
-                <h4>Contact Us</h4>
-                <div className="qn-footer-contacts">
-                  <a href={`tel:+91${CONTACT_MOBILE}`} className="qn-contact-card">
-                    <span className="qn-cc-ico"><i className="fa fa-phone" /></span>
-                    <div>
-                      <small>Phone / WhatsApp</small>
-                      <strong>{CONTACT_MOBILE_DISPLAY}</strong>
-                    </div>
-                  </a>
-                  <a href={`mailto:${CONTACT_EMAIL}`} className="qn-contact-card">
-                    <span className="qn-cc-ico"><i className="fa fa-envelope-o" /></span>
-                    <div>
-                      <small>Support Email</small>
-                      <strong>{CONTACT_EMAIL}</strong>
-                    </div>
-                  </a>
-                  <div className="qn-contact-card static">
-                    <span className="qn-cc-ico"><i className="fa fa-map-marker" /></span>
-                    <div>
-                      <small>Head Office</small>
-                      <strong>Business Park, Sector 19, India</strong>
-                    </div>
-                  </div>
-                </div>
+                <h4 className="qns-footer-h4">Contact</h4>
+                <ul className="qns-footer-links">
+                  <li>
+                    <a href={`tel:+91${CONTACT_MOBILE}`}>
+                      <i className="fa fa-phone me-2 text-info" aria-hidden="true" />
+                      {CONTACT_MOBILE_DISPLAY}
+                    </a>
+                  </li>
+                  <li>
+                    <a href={`mailto:${CONTACT_EMAIL}`}>
+                      <i className="fa fa-envelope-o me-2 text-info" aria-hidden="true" />
+                      {CONTACT_EMAIL}
+                    </a>
+                  </li>
+                  <li className="small text-secondary">
+                    <i className="fa fa-map-marker me-2 text-info" aria-hidden="true" />
+                    {CONTACT_ADDRESS}
+                  </li>
+                  <li>
+                    <Link to="/book-order">Hardware &amp; Software Store</Link>
+                  </li>
+                </ul>
               </div>
             </div>
 
-            <div className="qn-footer-bottom">
-              <span>© {new Date().getFullYear()} QunicApp. All rights reserved.</span>
-              <span>Support: {CONTACT_EMAIL} • {CONTACT_MOBILE_DISPLAY}</span>
+            <div className="qns-footer-bottom">
+              <span>© 2026 Qunic App. All Rights Reserved.</span>
+              <div className="d-flex align-items-center gap-3">
+                <button
+                  type="button"
+                  className="qns-footer-legal-btn"
+                  onClick={() => setLegalDoc("privacy")}
+                >
+                  Privacy Policy
+                </button>
+                <span aria-hidden="true">•</span>
+                <button
+                  type="button"
+                  className="qns-footer-legal-btn"
+                  onClick={() => setLegalDoc("terms")}
+                >
+                  Terms &amp; Conditions
+                </button>
+              </div>
             </div>
           </div>
         </footer>
       </div>
 
-      <style>{`
-        * { box-sizing: border-box; }
-        html { scroll-behavior: smooth; }
-        body {
-          margin: 0;
-          font-family: "Plus Jakarta Sans", Inter, "Segoe UI", Roboto, sans-serif;
-          background: #f7f9fc;
-          color: #0f172a;
-        }
-        a { text-decoration: none; }
+      {/* Existing Demo Booking Modal (Reused) */}
+      <DemoBookingModal open={demoModalOpen} onClose={() => setDemoModalOpen(false)} />
 
-        .qn-shell {
-          overflow-x: clip;
-          background: #f7f9fc;
-        }
+      {/* Interactive Gallery Lightbox Modal */}
+      {lightboxIdx !== null && (
+        <div
+          className="qns-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={GALLERY_ITEMS[lightboxIdx].title}
+          onClick={() => setLightboxIdx(null)}
+        >
+          <div className="qns-lightbox-dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="d-flex align-items-center justify-content-between text-white mb-2 px-1">
+              <div>
+                <strong className="d-block">{GALLERY_ITEMS[lightboxIdx].title}</strong>
+                <small className="text-info">{GALLERY_ITEMS[lightboxIdx].category}</small>
+              </div>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-light rounded-circle"
+                aria-label="Close gallery preview"
+                onClick={() => setLightboxIdx(null)}
+                style={{ width: 34, height: 34, padding: 0 }}
+              >
+                <i className="fa fa-times" aria-hidden="true" />
+              </button>
+            </div>
+            <img
+              src={GALLERY_ITEMS[lightboxIdx].src}
+              alt={GALLERY_ITEMS[lightboxIdx].alt}
+              className="qns-lightbox-img"
+            />
+            <div className="d-flex justify-content-between align-items-center mt-3">
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-light px-3"
+                onClick={() =>
+                  setLightboxIdx(
+                    (prev) => (prev - 1 + GALLERY_ITEMS.length) % GALLERY_ITEMS.length
+                  )
+                }
+              >
+                ← Previous
+              </button>
+              <span className="small text-secondary">
+                {lightboxIdx + 1} / {GALLERY_ITEMS.length}
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-light px-3"
+                onClick={() =>
+                  setLightboxIdx((prev) => (prev + 1) % GALLERY_ITEMS.length)
+                }
+              >
+                Next →
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
-        /* UTILITY BAR */
-        .qn-utility-bar {
-          background: #0b1120;
-          color: #cbd5e1;
-          border-bottom: 1px solid rgba(255,255,255,0.08);
-          font-size: 12px;
-        }
-        .qn-utility-inner {
-          min-height: 40px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          padding-top: 4px;
-          padding-bottom: 4px;
-        }
-        .qn-utility-left {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-        }
-        .qn-live-pill {
-          display: inline-flex;
-          align-items: center;
-          gap: 7px;
-          font-size: 11px;
-          font-weight: 700;
-          letter-spacing: 0.4px;
-          color: #e2e8f0;
-        }
-        .qn-live-dot {
-          width: 7px;
-          height: 7px;
-          border-radius: 50%;
-          background: #10b981;
-          box-shadow: 0 0 8px #10b981;
-        }
-        .qn-utility-note {
-          color: #94a3b8;
-          font-size: 11.5px;
-        }
-        .qn-utility-right {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-        }
-        .qn-utility-link {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          color: #f8fafc;
-          font-weight: 600;
-          font-size: 12px;
-          transition: color 0.2s ease;
-        }
-        .qn-utility-link:hover { color: #60a5fa; }
-        .qn-utility-sep {
-          width: 1px;
-          height: 14px;
-          background: rgba(255,255,255,0.16);
-        }
-        .qn-utility-socials {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-        }
-        .qn-soc-mini {
-          width: 24px;
-          height: 24px;
-          border-radius: 6px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          color: #cbd5e1;
-          background: rgba(255,255,255,0.08);
-          transition: all 0.2s ease;
-        }
-        .qn-soc-mini.qn-soc-facebook:hover { background: #1877f2; color: #fff; }
-        .qn-soc-mini.qn-soc-instagram:hover { background: linear-gradient(135deg, #f59e0b, #e1306c, #833ab4); color: #fff; }
-        .qn-soc-mini.qn-soc-youtube:hover { background: #dc2626; color: #fff; }
-        .qn-soc-mini.qn-soc-twitter:hover { background: #1e293b; color: #fff; }
-
-        /* STICKY GLASS NAVBAR */
-        .qn-navbar-wrap {
-          position: sticky;
-          top: 0;
-          z-index: 50;
-          background: rgba(255, 255, 255, 0.9);
-          backdrop-filter: blur(18px);
-          border-bottom: 1px solid #e2e8f0;
-          box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
-        }
-        .qn-navbar {
-          height: 70px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 16px;
-        }
-        .qn-brand {
-          display: flex;
-          align-items: center;
-          gap: 11px;
-        }
-        .qn-brand-logo {
-          width: 42px;
-          height: 42px;
-          border-radius: 11px;
-          overflow: hidden;
-          box-shadow: 0 6px 18px rgba(37, 99, 235, 0.18);
-          flex-shrink: 0;
-        }
-        .qn-brand-title {
-          font-size: 20px;
-          font-weight: 900;
-          color: #0b1120;
-          letter-spacing: -0.3px;
-          line-height: 1.1;
-        }
-        .qn-brand-title span { color: #2563eb; }
-        .qn-brand-sub {
-          font-size: 11px;
-          color: #64748b;
-          font-weight: 600;
-        }
-        .qn-nav-links {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          background: #f1f5f9;
-          padding: 4px;
-          border-radius: 999px;
-          border: 1px solid #e2e8f0;
-        }
-        .qn-nav-links a {
-          padding: 7px 14px;
-          border-radius: 999px;
-          font-size: 13px;
-          font-weight: 700;
-          color: #475569;
-          transition: all 0.2s ease;
-        }
-        .qn-nav-links a:hover,
-        .qn-nav-links a.active {
-          background: #ffffff;
-          color: #2563eb;
-          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07);
-        }
-        .qn-nav-cta {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-        }
-        .qn-btn-ghost {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 8px 14px;
-          border-radius: 10px;
-          border: 1px solid #cbd5e1;
-          background: #ffffff;
-          color: #1e293b;
-          font-size: 13px;
-          font-weight: 700;
-          transition: all 0.2s ease;
-        }
-        .qn-btn-ghost:hover {
-          border-color: #2563eb;
-          color: #2563eb;
-          background: #eff6ff;
-        }
-        .qn-btn-primary {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          padding: 9px 18px;
-          border-radius: 10px;
-          border: none;
-          background: linear-gradient(135deg, #2563eb, #1d4ed8);
-          color: #ffffff;
-          font-size: 13px;
-          font-weight: 700;
-          box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
-          cursor: pointer;
-          transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .qn-btn-primary:hover {
-          color: #ffffff;
-          transform: translateY(-1px);
-          box-shadow: 0 10px 22px rgba(37, 99, 235, 0.34);
-        }
-        .qn-btn-outline {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          padding: 10px 18px;
-          border-radius: 10px;
-          border: 1px solid #cbd5e1;
-          background: #ffffff;
-          color: #0f172a;
-          font-size: 13px;
-          font-weight: 700;
-          transition: all 0.2s ease;
-        }
-        .qn-btn-outline:hover {
-          border-color: #2563eb;
-          color: #2563eb;
-        }
-        .qn-hamburger {
-          width: 40px;
-          height: 40px;
-          border-radius: 10px;
-          border: 1px solid #cbd5e1;
-          background: #ffffff;
-          color: #0f172a;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 16px;
-        }
-        .qn-mobile-drawer {
-          background: #ffffff;
-          border-top: 1px solid #e2e8f0;
-        }
-        .qn-mobile-drawer a {
-          padding: 8px 4px;
-          font-size: 14px;
-          font-weight: 700;
-          color: #1e293b;
-        }
-
-        /* TOP SOLUTIONS STRIP */
-        .qn-top-solutions {
-          padding: 20px 0 6px;
-          background: #f7f9fc;
-        }
-        .qn-solution-strip {
-          background: #ffffff;
-          border: 1px solid #dbeafe;
-          border-left: 5px solid #2563eb;
-          border-radius: 18px;
-          padding: 20px 26px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 20px;
-          flex-wrap: wrap;
-          box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
-        }
-        .qn-eyebrow {
-          display: inline-block;
-          font-size: 11px;
-          font-weight: 800;
-          letter-spacing: 1.5px;
-          color: #2563eb;
-          text-transform: uppercase;
-          margin-bottom: 6px;
-        }
-        .qn-solution-copy h2 {
-          font-size: clamp(1.25rem, 2.2vw, 1.65rem);
-          font-weight: 800;
-          color: #0b1120;
-          margin: 0 0 4px;
-        }
-        .qn-solution-copy p {
-          margin: 0;
-          color: #64748b;
-          font-size: 14px;
-        }
-        .qn-solution-buttons {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          flex-wrap: wrap;
-        }
-        .qn-action-demo,
-        .qn-action-order {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 9px;
-          padding: 12px 20px;
-          border-radius: 11px;
-          font-size: 13px;
-          font-weight: 800;
-          letter-spacing: 0.3px;
-          min-height: 46px;
-          cursor: pointer;
-          transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .qn-action-demo {
-          border: none;
-          background: linear-gradient(135deg, #2563eb, #1d4ed8);
-          color: #ffffff;
-          box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
-        }
-        .qn-action-demo:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 12px 26px rgba(37, 99, 235, 0.34);
-        }
-        .qn-action-order {
-          background: #0b1120;
-          color: #ffffff;
-          border: 1px solid #0b1120;
-          box-shadow: 0 8px 20px rgba(11, 17, 32, 0.18);
-        }
-        .qn-action-order:hover {
-          color: #ffffff;
-          background: #1e293b;
-          transform: translateY(-2px);
-        }
-
-        /* ARCHITECTURAL SPLIT HERO */
-        .qn-hero {
-          position: relative;
-          padding: 46px 0 72px;
-          background: #f7f9fc;
-          overflow: hidden;
-        }
-        .qn-hero-dots {
-          position: absolute;
-          inset: 0;
-          background-image: radial-gradient(#cbd5e1 1.2px, transparent 1.2px);
-          background-size: 26px 26px;
-          opacity: 0.45;
-          pointer-events: none;
-        }
-        .qn-hero-pill {
-          display: inline-flex;
-          align-items: center;
-          gap: 10px;
-          background: #ffffff;
-          border: 1px solid #e2e8f0;
-          border-radius: 999px;
-          padding: 5px 14px 5px 6px;
-          font-size: 12.5px;
-          font-weight: 600;
-          color: #334155;
-          box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
-        }
-        .qn-pill-badge {
-          background: #2563eb;
-          color: #ffffff;
-          font-size: 10.5px;
-          font-weight: 800;
-          padding: 3px 9px;
-          border-radius: 999px;
-        }
-        .qn-hero-h1 {
-          margin: 18px 0 16px;
-          font-size: clamp(2.15rem, 4.6vw, 3.65rem);
-          font-weight: 900;
-          line-height: 1.08;
-          letter-spacing: -1.6px;
-          color: #0b1120;
-        }
-        .qn-hero-h1 span {
-          background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-        }
-        .qn-hero-lead {
-          font-size: 16px;
-          line-height: 1.7;
-          color: #475569;
-          max-width: 560px;
-          margin-bottom: 24px;
-        }
-        .qn-hero-cta-row {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 12px;
-        }
-        .qn-hero-btn-dark {
-          display: inline-flex;
-          align-items: center;
-          padding: 13px 24px;
-          border-radius: 12px;
-          background: #0b1120;
-          color: #ffffff;
-          font-size: 14px;
-          font-weight: 800;
-          box-shadow: 0 12px 24px rgba(11, 17, 32, 0.16);
-          transition: transform 0.2s ease;
-        }
-        .qn-hero-btn-dark:hover {
-          color: #ffffff;
-          transform: translateY(-2px);
-        }
-        .qn-hero-btn-light {
-          display: inline-flex;
-          align-items: center;
-          padding: 13px 22px;
-          border-radius: 12px;
-          background: #ffffff;
-          border: 1px solid #cbd5e1;
-          color: #0f172a;
-          font-size: 14px;
-          font-weight: 700;
-          cursor: pointer;
-          transition: all 0.2s ease;
-        }
-        .qn-hero-btn-light:hover {
-          border-color: #2563eb;
-          background: #eff6ff;
-        }
-        .qn-hero-proof-grid {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 12px;
-          margin-top: 28px;
-          padding-top: 22px;
-          border-top: 1px solid #e2e8f0;
-        }
-        .qn-hero-proof-grid strong {
-          display: block;
-          font-size: 20px;
-          font-weight: 900;
-          color: #0b1120;
-        }
-        .qn-hero-proof-grid span {
-          display: block;
-          font-size: 12px;
-          color: #64748b;
-          font-weight: 600;
-        }
-
-        /* INTERACTIVE CONSOLE MOCKUP */
-        .qn-console {
-          background: #ffffff;
-          border-radius: 22px;
-          border: 1px solid #dbe4f0;
-          box-shadow: 0 25px 60px rgba(15, 23, 42, 0.12);
-          overflow: hidden;
-        }
-        .qn-console-chrome {
-          background: #0f172a;
-          padding: 12px 16px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          flex-wrap: wrap;
-        }
-        .qn-chrome-dots {
-          display: flex;
-          gap: 6px;
-        }
-        .qn-chrome-dots span {
-          width: 10px;
-          height: 10px;
-          border-radius: 50%;
-          background: #334155;
-        }
-        .qn-chrome-dots span:nth-child(1) { background: #ef4444; }
-        .qn-chrome-dots span:nth-child(2) { background: #f59e0b; }
-        .qn-chrome-dots span:nth-child(3) { background: #10b981; }
-        .qn-chrome-tabs {
-          display: flex;
-          gap: 6px;
-          flex-wrap: wrap;
-        }
-        .qn-chrome-tab {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 6px 12px;
-          border-radius: 8px;
-          border: none;
-          background: rgba(255,255,255,0.08);
-          color: #cbd5e1;
-          font-size: 12px;
-          font-weight: 700;
-          cursor: pointer;
-          transition: all 0.2s ease;
-        }
-        .qn-chrome-tab.active {
-          background: #2563eb;
-          color: #ffffff;
-        }
-        .qn-console-body {
-          padding: 22px;
-          min-height: 330px;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-        }
-        .qn-pane-top {
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-start;
-          gap: 10px;
-          padding-bottom: 14px;
-          border-bottom: 1px solid #e2e8f0;
-          margin-bottom: 16px;
-        }
-        .qn-pane-top small {
-          display: block;
-          font-size: 10.5px;
-          font-weight: 800;
-          letter-spacing: 1px;
-          color: #64748b;
-        }
-        .qn-pane-top h4 {
-          margin: 3px 0 0;
-          font-size: 17px;
-          font-weight: 800;
-          color: #0f172a;
-        }
-        .qn-status-chip {
-          padding: 4px 10px;
-          border-radius: 999px;
-          font-size: 11px;
-          font-weight: 800;
-          white-space: nowrap;
-        }
-        .qn-status-chip.green { background: #dcfce7; color: #15803d; }
-        .qn-status-chip.blue { background: #dbeafe; color: #1d4ed8; }
-        .qn-pos-lines {
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-        }
-        .qn-pos-row {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 10px 12px;
-          border-radius: 10px;
-          background: #f8fafc;
-          border: 1px solid #e2e8f0;
-        }
-        .qn-pos-row strong {
-          display: block;
-          font-size: 13px;
-          color: #0f172a;
-        }
-        .qn-pos-row small {
-          display: block;
-          font-size: 11px;
-          color: #64748b;
-        }
-        .qn-pos-footer {
-          margin-top: 16px;
-          padding-top: 14px;
-          border-top: 1px dashed #cbd5e1;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          flex-wrap: wrap;
-          gap: 10px;
-        }
-        .qn-pos-footer small { display: block; font-size: 11px; color: #64748b; }
-        .qn-pos-footer strong { font-size: 19px; font-weight: 900; color: #0b1120; }
-        .qn-mini-action {
-          font-size: 12.5px;
-          font-weight: 800;
-          color: #2563eb;
-        }
-        .qn-stock-cards {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 12px;
-        }
-        .qn-stock-kpi {
-          padding: 14px;
-          border-radius: 12px;
-          background: #f8fafc;
-          border: 1px solid #e2e8f0;
-        }
-        .qn-stock-kpi.warn { background: #fffbeb; border-color: #fde68a; }
-        .qn-stock-kpi.danger { background: #fef2f2; border-color: #fecaca; }
-        .qn-stock-kpi span { display: block; font-size: 11.5px; color: #64748b; font-weight: 700; }
-        .qn-stock-kpi strong { display: block; font-size: 24px; font-weight: 900; color: #0f172a; margin: 4px 0 2px; }
-        .qn-stock-kpi small { font-size: 11px; font-weight: 700; }
-
-        .qn-bars-visual {
-          height: 150px;
-          display: grid;
-          grid-template-columns: repeat(7, 1fr);
-          gap: 10px;
-          align-items: end;
-          padding: 8px 4px 0;
-        }
-        .qn-bar-col {
-          height: 100%;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: flex-end;
-          gap: 6px;
-        }
-        .qn-bar-track {
-          width: 100%;
-          max-width: 28px;
-          height: 115px;
-          background: #f1f5f9;
-          border-radius: 8px;
-          display: flex;
-          align-items: flex-end;
-          overflow: hidden;
-        }
-        .qn-bar-fill {
-          width: 100%;
-          background: linear-gradient(180deg, #93c5fd, #3b82f6);
-          border-radius: 8px 8px 0 0;
-        }
-        .qn-bar-fill.peak {
-          background: linear-gradient(180deg, #3b82f6, #1d4ed8);
-        }
-        .qn-bar-col span { font-size: 11px; font-weight: 700; color: #64748b; }
-        .qn-report-summary {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 10px;
-          margin-top: 16px;
-          padding-top: 12px;
-          border-top: 1px solid #e2e8f0;
-        }
-        .qn-report-summary small { display: block; font-size: 11px; color: #64748b; }
-        .qn-report-summary strong { font-size: 14px; font-weight: 800; color: #0f172a; }
-
-        /* SECTION COMMON */
-        .qn-section {
-          padding: 76px 0;
-          background: #ffffff;
-        }
-        .qn-section-head {
-          max-width: 680px;
-          margin-bottom: 36px;
-        }
-        .qn-section-head h2 {
-          font-size: clamp(1.75rem, 3.4vw, 2.5rem);
-          font-weight: 900;
-          letter-spacing: -1px;
-          color: #0b1120;
-          margin: 4px 0 10px;
-        }
-        .qn-section-head p {
-          color: #475569;
-          font-size: 15.5px;
-          line-height: 1.65;
-          margin: 0;
-        }
-
-        /* BENTO GRID */
-        .qn-bento-grid {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 18px;
-        }
-        .qn-bento-card {
-          position: relative;
-          padding: 28px;
-          border-radius: 20px;
-          background: #f8fafc;
-          border: 1px solid #e2e8f0;
-          display: flex;
-          flex-direction: column;
-          transition: transform 0.25s ease, box-shadow 0.25s ease;
-        }
-        .qn-bento-card:hover {
-          transform: translateY(-4px);
-          box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
-        }
-        .qn-bento-wide {
-          grid-column: span 2;
-          background: linear-gradient(135deg, #f8fbff 0%, #eff6ff 100%);
-          border-color: #dbeafe;
-        }
-        .qn-bento-accent {
-          grid-column: span 2;
-          background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
-          border-color: #bae6fd;
-        }
-        .qn-bento-dark {
-          background: linear-gradient(145deg, #0b1120 0%, #172554 100%);
-          color: #ffffff;
-          border-color: #1e293b;
-        }
-        .qn-bento-dark p { color: #cbd5e1 !important; }
-        .qn-bento-dark h3 { color: #ffffff !important; }
-        .qn-bento-badge {
-          position: absolute;
-          top: 22px;
-          right: 22px;
-          font-size: 10px;
-          font-weight: 800;
-          letter-spacing: 1px;
-          padding: 4px 10px;
-          border-radius: 999px;
-          background: #ffffff;
-          color: #2563eb;
-          border: 1px solid #dbeafe;
-        }
-        .qn-bento-badge.dark {
-          background: rgba(255,255,255,0.12);
-          color: #93c5fd;
-          border-color: rgba(255,255,255,0.2);
-        }
-        .qn-bento-badge.blue {
-          background: #2563eb;
-          color: #ffffff;
-          border-color: #2563eb;
-        }
-        .qn-bento-icon {
-          width: 48px;
-          height: 48px;
-          border-radius: 14px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 20px;
-          margin-bottom: 16px;
-        }
-        .qn-bento-icon.blue { background: #dbeafe; color: #2563eb; }
-        .qn-bento-icon.dark { background: rgba(255,255,255,0.14); color: #60a5fa; }
-        .qn-bento-icon.amber { background: #fef3c7; color: #d97706; }
-        .qn-bento-icon.emerald { background: #d1fae5; color: #059669; }
-        .qn-bento-card h3 {
-          font-size: 19px;
-          font-weight: 800;
-          color: #0b1120;
-          margin: 0 0 8px;
-        }
-        .qn-bento-card p {
-          font-size: 14px;
-          line-height: 1.65;
-          color: #475569;
-          margin: 0;
-        }
-        .qn-bento-tags {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 8px;
-          margin-top: 18px;
-        }
-        .qn-bento-tags span {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 6px 12px;
-          border-radius: 999px;
-          background: #ffffff;
-          border: 1px solid #dbeafe;
-          font-size: 12px;
-          font-weight: 700;
-          color: #1e293b;
-        }
-        .qn-bento-link {
-          margin-top: auto;
-          padding-top: 16px;
-          font-size: 13.5px;
-          font-weight: 800;
-        }
-        .qn-bento-link.light { color: #60a5fa; }
-
-        /* WORKFLOW */
-        .qn-workflow-section {
-          padding: 76px 0;
-          background: #f7f9fc;
-          border-top: 1px solid #e2e8f0;
-          border-bottom: 1px solid #e2e8f0;
-        }
-        .qn-step-card {
-          background: #ffffff;
-          border: 1px solid #e2e8f0;
-          border-radius: 20px;
-          padding: 26px;
-          box-shadow: 0 10px 26px rgba(15, 23, 42, 0.04);
-        }
-        .qn-step-top {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 16px;
-        }
-        .qn-step-num {
-          font-size: 28px;
-          font-weight: 900;
-          color: #dbeafe;
-        }
-        .qn-step-ico {
-          width: 44px;
-          height: 44px;
-          border-radius: 12px;
-          background: #eff6ff;
-          color: #2563eb;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 18px;
-        }
-        .qn-step-card h3 {
-          font-size: 18px;
-          font-weight: 800;
-          color: #0b1120;
-          margin-bottom: 8px;
-        }
-        .qn-step-card p {
-          font-size: 14px;
-          color: #475569;
-          line-height: 1.65;
-          margin: 0;
-        }
-
-        /* INDUSTRIES SHOWCASE */
-        .qn-ind-title {
-          font-size: clamp(1.7rem, 3vw, 2.3rem);
-          font-weight: 900;
-          letter-spacing: -0.8px;
-          color: #0b1120;
-          margin-bottom: 10px;
-        }
-        .qn-ind-sub {
-          color: #475569;
-          font-size: 15px;
-          line-height: 1.65;
-          margin-bottom: 20px;
-        }
-        .qn-ind-tabs {
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-        }
-        .qn-ind-tab {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 12px 16px;
-          border-radius: 14px;
-          border: 1px solid #e2e8f0;
-          background: #f8fafc;
-          color: #1e293b;
-          font-size: 14px;
-          cursor: pointer;
-          transition: all 0.2s ease;
-          text-align: left;
-        }
-        .qn-ind-tab.active {
-          background: #ffffff;
-          border-color: #2563eb;
-          box-shadow: 0 8px 20px rgba(37, 99, 235, 0.1);
-          color: #2563eb;
-        }
-        .qn-ind-tab-ico {
-          width: 36px;
-          height: 36px;
-          border-radius: 10px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 16px;
-          flex-shrink: 0;
-        }
-        .qn-ind-detail-card {
-          padding: 34px;
-          border-radius: 22px;
-          background: linear-gradient(145deg, #f8fafc 0%, #ffffff 100%);
-          border: 1px solid #dbe4f0;
-          box-shadow: 0 18px 45px rgba(15, 23, 42, 0.06);
-        }
-        .qn-ind-badge {
-          display: inline-block;
-          padding: 5px 12px;
-          border-radius: 999px;
-          font-size: 11.5px;
-          font-weight: 800;
-          margin-bottom: 12px;
-        }
-        .qn-ind-detail-card h3 {
-          font-size: 24px;
-          font-weight: 900;
-          color: #0b1120;
-          margin-bottom: 10px;
-        }
-        .qn-ind-detail-card p {
-          font-size: 15px;
-          line-height: 1.7;
-          color: #475569;
-          margin-bottom: 20px;
-        }
-        .qn-ind-chips {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 10px;
-          margin-bottom: 24px;
-        }
-        .qn-ind-chip {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          padding: 8px 14px;
-          border-radius: 10px;
-          background: #ffffff;
-          border: 1px solid #e2e8f0;
-          font-size: 13px;
-          font-weight: 700;
-          color: #1e293b;
-        }
-        .qn-ind-actions {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 12px;
-        }
-
-        /* BOTTOM CONVERSION BAND */
-        .qn-cta-band {
-          padding: 20px 0 76px;
-          background: #ffffff;
-        }
-        .qn-cta-surface {
-          border-radius: 24px;
-          padding: 42px;
-          background: linear-gradient(135deg, #0b1120 0%, #1d4ed8 100%);
-          color: #ffffff;
-          box-shadow: 0 22px 50px rgba(29, 78, 216, 0.22);
-        }
-        .qn-cta-kicker {
-          display: inline-block;
-          font-size: 11px;
-          font-weight: 800;
-          letter-spacing: 1.5px;
-          color: #93c5fd;
-          margin-bottom: 8px;
-        }
-        .qn-cta-surface h2 {
-          font-size: clamp(1.6rem, 3vw, 2.25rem);
-          font-weight: 900;
-          margin-bottom: 8px;
-        }
-        .qn-cta-surface p {
-          margin: 0;
-          color: #dbeafe;
-          font-size: 15px;
-          line-height: 1.65;
-        }
-        .qn-cta-white {
-          padding: 13px 24px;
-          border-radius: 12px;
-          border: none;
-          background: #ffffff;
-          color: #0b1120;
-          font-size: 14px;
-          font-weight: 800;
-          cursor: pointer;
-        }
-        .qn-cta-outline-white {
-          padding: 13px 24px;
-          border-radius: 12px;
-          border: 1px solid rgba(255,255,255,0.45);
-          background: rgba(255,255,255,0.1);
-          color: #ffffff;
-          font-size: 14px;
-          font-weight: 800;
-        }
-        .qn-cta-outline-white:hover {
-          background: rgba(255,255,255,0.2);
-          color: #ffffff;
-        }
-
-        /* FOOTER */
-        .qn-footer {
-          background: #0b1120;
-          color: #cbd5e1;
-          padding-top: 64px;
-        }
-        .qn-footer-brand {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          margin-bottom: 14px;
-        }
-        .qn-footer-logo {
-          width: 44px;
-          height: 44px;
-          border-radius: 12px;
-          overflow: hidden;
-        }
-        .qn-footer-brand strong {
-          display: block;
-          font-size: 19px;
-          font-weight: 900;
-          color: #ffffff;
-        }
-        .qn-footer-brand strong span { color: #60a5fa; }
-        .qn-footer-brand small { display: block; font-size: 11px; color: #94a3b8; }
-        .qn-footer-desc {
-          font-size: 13.5px;
-          line-height: 1.75;
-          color: #94a3b8;
-          max-width: 340px;
-          margin-bottom: 20px;
-        }
-        .qn-footer-socials {
-          display: flex;
-          gap: 10px;
-        }
-        .qn-f-soc {
-          width: 38px;
-          height: 38px;
-          border-radius: 10px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          background: rgba(255,255,255,0.08);
-          border: 1px solid rgba(255,255,255,0.12);
-          color: #ffffff;
-          transition: all 0.2s ease;
-        }
-        .qn-f-soc:hover {
-          color: #ffffff;
-          transform: translateY(-2px);
-        }
-        .qn-f-soc.social-facebook:hover { background: #1877f2; border-color: #1877f2; }
-        .qn-f-soc.social-instagram:hover { background: linear-gradient(135deg, #f59e0b, #e1306c, #833ab4); border-color: #e1306c; }
-        .qn-f-soc.social-youtube:hover { background: #dc2626; border-color: #dc2626; }
-        .qn-f-soc.social-twitter:hover { background: #1e293b; border-color: #475569; }
-        .qn-footer h4 {
-          font-size: 15px;
-          font-weight: 800;
-          color: #ffffff;
-          margin-bottom: 16px;
-        }
-        .qn-footer-list {
-          list-style: none;
-          padding: 0;
-          margin: 0;
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-        }
-        .qn-footer-list a,
-        .qn-footer-link-btn {
-          color: #cbd5e1;
-          font-size: 13.5px;
-          transition: color 0.2s ease;
-          background: transparent;
-          border: none;
-          padding: 0;
-          text-align: left;
-          cursor: pointer;
-        }
-        .qn-footer-list a:hover,
-        .qn-footer-link-btn:hover { color: #60a5fa; }
-        .qn-footer-contacts {
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-        }
-        .qn-contact-card {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 10px 12px;
-          border-radius: 12px;
-          background: rgba(255,255,255,0.05);
-          border: 1px solid rgba(255,255,255,0.09);
-          color: #f8fafc;
-          transition: border-color 0.2s ease, background 0.2s ease;
-        }
-        .qn-contact-card:not(.static):hover {
-          background: rgba(37,99,235,0.16);
-          border-color: rgba(96,165,250,0.45);
-          color: #ffffff;
-        }
-        .qn-cc-ico {
-          width: 34px;
-          height: 34px;
-          border-radius: 9px;
-          background: rgba(37, 99, 235, 0.22);
-          color: #60a5fa;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
-        }
-        .qn-contact-card small {
-          display: block;
-          font-size: 10.5px;
-          color: #94a3b8;
-        }
-        .qn-contact-card strong {
-          display: block;
-          font-size: 13px;
-          font-weight: 700;
-          word-break: break-word;
-        }
-        .qn-footer-bottom {
-          border-top: 1px solid rgba(255,255,255,0.09);
-          padding: 18px 0;
-          display: flex;
-          justify-content: space-between;
-          flex-wrap: wrap;
-          gap: 10px;
-          font-size: 12.5px;
-          color: #94a3b8;
-        }
-
-        /* ALL-DEVICE RESPONSIVE RULES */
-        @media (max-width: 991px) {
-          .qn-bento-grid {
-            grid-template-columns: 1fr 1fr;
-          }
-          .qn-bento-wide,
-          .qn-bento-accent {
-            grid-column: span 2;
-          }
-          .qn-hero { padding: 36px 0 56px; }
-          .qn-section,
-          .qn-workflow-section { padding: 56px 0; }
-        }
-
-        @media (max-width: 767px) {
-          .qn-navbar { height: 62px; }
-          .qn-brand-sub { display: none; }
-          .qn-solution-strip {
-            padding: 18px;
-          }
-          .qn-solution-buttons {
-            width: 100%;
-          }
-          .qn-action-demo,
-          .qn-action-order {
-            width: 100%;
-          }
-          .qn-bento-grid {
-            grid-template-columns: 1fr;
-          }
-          .qn-bento-wide,
-          .qn-bento-accent {
-            grid-column: span 1;
-          }
-          .qn-hero-proof-grid {
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-          }
-          .qn-hero-proof-grid strong { font-size: 17px; }
-          .qn-ind-detail-card { padding: 22px; }
-          .qn-cta-surface { padding: 26px 20px; }
-          .qn-footer-bottom {
-            flex-direction: column;
-            text-align: center;
-          }
-        }
-
-        @media (max-width: 480px) {
-          .qn-utility-link span { font-size: 11px; }
-          .qn-hero-cta-row { flex-direction: column; }
-          .qn-hero-btn-dark,
-          .qn-hero-btn-light {
-            width: 100%;
-            justify-content: center;
-          }
-          .qn-hero-proof-grid {
-            grid-template-columns: 1fr;
-          }
-          .qn-stock-cards,
-          .qn-report-summary {
-            grid-template-columns: 1fr;
-          }
-          .qn-console-chrome {
-            padding: 10px 12px;
-          }
-          .qn-chrome-tab {
-            padding: 5px 9px;
-            font-size: 11px;
-          }
-        }
-      `}</style>
+      {/* Privacy Policy & Terms Modal */}
+      {legalDoc && (
+        <div
+          className="qns-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={legalDoc === "privacy" ? "Privacy Policy" : "Terms and Conditions"}
+          onClick={() => setLegalDoc(null)}
+        >
+          <div
+            className="bg-white rounded-4 p-4 shadow-lg"
+            style={{ maxWidth: 620, width: "100%" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="d-flex align-items-center justify-content-between border-bottom pb-3 mb-3">
+              <h3 className="fs-5 fw-bold text-dark m-0">
+                {legalDoc === "privacy" ? "Qunic App — Privacy Policy" : "Qunic App — Terms & Conditions"}
+              </h3>
+              <button
+                type="button"
+                className="btn btn-sm btn-light rounded-circle"
+                aria-label="Close"
+                onClick={() => setLegalDoc(null)}
+              >
+                <i className="fa fa-times" aria-hidden="true" />
+              </button>
+            </div>
+            {legalDoc === "privacy" ? (
+              <div className="small text-secondary" style={{ lineHeight: 1.7 }}>
+                <p>
+                  Qunic App respects business confidentiality and protects store inventory, billing,
+                  customer, and employee records using authenticated cloud access controls.
+                </p>
+                <p className="mb-0">
+                  Contact details submitted via demo or support forms are used strictly for product
+                  onboarding and technical support ({CONTACT_EMAIL} • {CONTACT_MOBILE_DISPLAY}).
+                </p>
+              </div>
+            ) : (
+              <div className="small text-secondary" style={{ lineHeight: 1.7 }}>
+                <p>
+                  Qunic App software licenses and connected POS hardware are provisioned per active
+                  subscription plan with role-based store owner administration.
+                </p>
+                <p className="mb-0">
+                  For enterprise licensing, multi-branch setup, or billing support, contact{" "}
+                  <strong>{CONTACT_EMAIL}</strong>.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </>
   );
 };

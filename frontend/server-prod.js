@@ -48,7 +48,13 @@ function escapeHtmlAttr(value) {
 }
 
 function normalizeRoutePath(rawUrl) {
-  const pathOnly = decodeURIComponent((rawUrl || "/").split("?")[0]);
+  const rawPath = (rawUrl || "/").split("?")[0];
+  let pathOnly = rawPath;
+  try {
+    pathOnly = decodeURIComponent(rawPath);
+  } catch (e) {
+    pathOnly = rawPath;
+  }
   if (pathOnly.length > 1 && pathOnly.endsWith("/")) {
     return pathOnly.slice(0, -1);
   }
@@ -241,7 +247,7 @@ function resolveRouteSeo(routePath) {
 
 function renderSeoHtml(templateHtml, routePath) {
   const seo = resolveRouteSeo(routePath);
-  let html = templateHtml;
+  let html = templateHtml.replace(/%PUBLIC_URL%/g, "");
 
   html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtmlAttr(seo.title)}</title>`);
   html = html.replace(
