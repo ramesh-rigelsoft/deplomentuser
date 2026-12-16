@@ -15,35 +15,39 @@ const Header = ({
   const dispatch = useDispatch();
   const { t } = useTranslation();
   
-  const ownerId= parseInt(Cookies.get("secretCode"));
+  const ownerId = parseInt(Cookies.get("secretCode"), 10);
 
   const [logo, setLogo] = useState("");
   const companyName = Cookies.get("name") || "My Business";
   const [showDropdown, setShowDropdown] = useState(false);
-  const branchDetails=JSON.parse(localStorage.getItem("branchDetails"));
+  const branchDetails = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("branchDetails"));
+    } catch {
+      return null;
+    }
+  })();
   const [branchName, setBranchName] = useState(
     branchDetails?.id === 0
       ? "All Location"
-      : branchDetails?.branchName||"All Location"
+      : branchDetails?.branchName || "All Location"
   );
-  const [branches,setBranches]=useState([]);
+  const [branches, setBranches] = useState([{ id: 0, branchName: "All Location" }]);
+  const [loadingBranches, setLoadingBranches] = useState(false);
 
   useEffect(() => {
-    if (ownerId) {
+    if (ownerId && !Number.isNaN(ownerId)) {
+      setLoadingBranches(true);
       API.fetchOfficeBranch(dispatch, { userId: ownerId })
         .then((res) => {
-          const list = res?.payload?.data?.branchList || [];
-
-          const updatedList = [
-            { id: 0, branchName: "All Location" },
-            ...list
-          ];
-
-          setBranches(updatedList);
+          const list = res?.payload?.data?.branchList || res?.data?.branchList || [];
+          setBranches([{ id: 0, branchName: "All Location" }, ...list]);
         })
         .catch((err) => {
           console.error(err);
-        });
+          setBranches([{ id: 0, branchName: "All Location" }]);
+        })
+        .finally(() => setLoadingBranches(false));
     }
   }, [ownerId, dispatch]);
 const dropdownRef = useRef(null);
@@ -123,9 +127,10 @@ useEffect(() => {
 
   return (
     <div
-      className="bg-white rounded-4 shadow-sm px-3 px-sm-4 py-2 py-sm-3 mb-3 mb-md-4 border header-responsive-wrapper"
+      className="bg-white rounded-4 shadow-sm px-3 px-sm-4 py-2 py-sm-3 mb-3 mb-md-4 border header-responsive-wrapper position-relative"
       style={{
         borderColor: "#eef2f7",
+        zIndex: 30,
       }}
     >
       <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 gap-sm-3">
@@ -158,15 +163,17 @@ useEffect(() => {
             )}
           </div>
 
-          <div style={{ minWidth: 0, overflow: "hidden" }}>
-            <h5 className="mb-0 fw-bold text-dark text-truncate" style={{ fontSize: "clamp(0.95rem, 1.4vw, 1.15rem)" }}>
-              {companyName}
-            </h5>
-            <small className="text-muted d-block text-truncate" style={{ fontSize: "clamp(0.75rem, 1vw, 0.85rem)" }}>
-              {t("business_management_system", "Business Management System")}
-            </small>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ overflow: "hidden" }}>
+              <h5 className="mb-0 fw-bold text-dark text-truncate" style={{ fontSize: "clamp(0.95rem, 1.4vw, 1.15rem)" }}>
+                {companyName}
+              </h5>
+              <small className="text-muted d-block text-truncate" style={{ fontSize: "clamp(0.75rem, 1vw, 0.85rem)" }}>
+                {t("business_management_system", "Business Management System")}
+              </small>
+            </div>
             {(dashboard === "4" || dashboard === "2") && (
-              <div className="branch-switcher" ref={dropdownRef}>
+              <div className="branch-switcher position-relative" ref={dropdownRef}>
                 <span className="text-truncate" style={{ maxWidth: "160px" }}>
                   📍 {branchName === "All Location" ? t("all_location", "All Location") : branchName}
                 </span>
@@ -174,7 +181,8 @@ useEffect(() => {
                 <button
                   type="button"
                   className="branch-change-btn"
-                  onClick={() => setShowDropdown(!showDropdown)}
+                  aria-expanded={showDropdown}
+                  onClick={() => setShowDropdown((prev) => !prev)}
                 >
                   {t("change", "Change")}
                 </button>
@@ -182,34 +190,60 @@ useEffect(() => {
                 {showDropdown && (
                   <div
                     className="branch-dropdown"
+                    role="listbox"
                     style={{
                       maxWidth: "min(280px, calc(100vw - 32px))",
                       maxHeight: "260px",
                       overflowY: "auto",
                     }}
                   >
-                    {branches.map((b, i) => (
-                      <div
-                        key={i}
-                        className="branch-item"
-                        onClick={() => {
-                          setShowDropdown(false);
-                          if (b.id === 0) {
-                            setBranchName("All Location");
-                            Cookies.set("multipleBranch", false);
-                            localStorage.setItem("branchDetails", JSON.stringify({ id: 0, branchName: "All Location" }));
-                            Cookies.remove("branchCode");
-                          } else {
-                            localStorage.setItem("branchDetails", JSON.stringify(b));
-                            Cookies.set("multipleBranch", true);
-                            Cookies.set("branchCode", JSON.stringify(b.branchCode));
-                          }
-                          window.location.reload();
-                        }}
-                      >
-                        {b.id === 0 ? t("all_location", "All Location") : b.branchName}
-                      </div>
-                    ))}
+                    {loadingBranches ? (
+                      <div className="branch-item text-muted small">Loading branches...</div>
+                    ) : (
+                      branches.map((b, i) => {
+                        const isSelected =
+                          b.id === 0
+                            ? !branchDetails || branchDetails.id === 0
+                            : branchDetails?.id === b.id || branchName === b.branchName;
+                        return (
+                          <div
+                            key={b.id ?? i}
+                            role="option"
+                            aria-selected={isSelected}
+                            className={`branch-item d-flex align-items-center justify-content-between gap-2 ${
+                              isSelected ? "bg-primary bg-opacity-10 text-primary fw-bold" : ""
+                            }`}
+                            onClick={() => {
+                              setShowDropdown(false);
+                              if (b.id === 0) {
+                                setBranchName("All Location");
+                                Cookies.set("multipleBranch", false);
+                                localStorage.setItem(
+                                  "branchDetails",
+                                  JSON.stringify({ id: 0, branchName: "All Location" })
+                                );
+                                Cookies.remove("branchCode");
+                              } else {
+                                setBranchName(b.branchName);
+                                localStorage.setItem("branchDetails", JSON.stringify(b));
+                                Cookies.set("multipleBranch", true);
+                                Cookies.set("branchCode", JSON.stringify(b.branchCode));
+                              }
+                              window.location.reload();
+                            }}
+                          >
+                            <span className="text-truncate">
+                              {b.id === 0 ? t("all_location", "All Location") : b.branchName}
+                            </span>
+                            {b.branchCode && (
+                              <span className="badge bg-light text-muted border fw-normal">
+                                {b.branchCode}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })
+                    )}
                   </div>
                 )}
               </div>
