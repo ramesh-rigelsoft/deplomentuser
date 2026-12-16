@@ -65,40 +65,89 @@ const HOME_STYLES = `
 /* ---------- Header ---------- */
 .qns-header {
   position: sticky; top: 0; z-index: 1000;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid transparent;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(223, 229, 238, 0.78);
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
-.qns-header.scrolled { border-color: var(--line); box-shadow: 0 6px 20px -12px rgba(14, 26, 43, 0.25); }
-.qns-navbar { display: flex; align-items: center; justify-content: space-between; height: 68px; gap: 16px; }
-.qns-brand { display: flex; align-items: center; gap: 10px; }
-.qns-brand-mark { width: 42px; height: 42px; flex-shrink: 0; }
-.qns-brand-name { font-family: var(--font-head); font-weight: 800; font-size: 1.25rem; line-height: 1.1; color: var(--ink); }
+.qns-header::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, var(--brand) 0%, #38bdf8 50%, var(--brand) 100%);
+  pointer-events: none;
+}
+.qns-header.scrolled {
+  background: rgba(255, 255, 255, 0.98);
+  border-color: var(--line);
+  box-shadow: 0 12px 32px -18px rgba(14, 26, 43, 0.24);
+}
+.qns-navbar { display: flex; align-items: center; justify-content: space-between; height: 74px; gap: 16px; }
+.qns-brand { display: flex; align-items: center; gap: 11px; flex-shrink: 0; }
+.qns-brand-mark {
+  width: 42px; height: 42px; flex-shrink: 0;
+  padding: 3px; border-radius: 12px;
+  background: linear-gradient(145deg, #ffffff 0%, #e8eeff 100%);
+  border: 1px solid #d4dfff;
+  box-shadow: 0 6px 14px -8px rgba(23, 64, 216, 0.45);
+}
+.qns-brand-name { font-family: var(--font-head); font-weight: 800; font-size: 1.24rem; line-height: 1.08; letter-spacing: -0.02em; color: var(--ink); }
 .qns-brand-name span { color: var(--brand); }
-.qns-brand-tag { font-size: 0.72rem; color: var(--ink-3); font-weight: 500; }
-.qns-nav { gap: 4px; align-items: center; }
-.qns-nav-link { position: relative; padding: 8px 14px; font-size: 0.93rem; font-weight: 600; color: var(--ink-2); border-radius: var(--radius-s); }
-.qns-nav-link:hover { color: var(--ink); background: var(--surface); }
-.qns-nav-link.active { color: var(--brand); }
-.qns-nav-link.active::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 2px; height: 3px; border-radius: 3px; background: var(--tag); }
-.qns-nav-actions { display: flex; align-items: center; gap: 10px; }
+.qns-brand-tag { font-size: 0.71rem; color: var(--ink-3); font-weight: 600; letter-spacing: 0.01em; margin-top: 1px; }
 
+.qns-nav {
+  align-items: center; gap: 2px;
+  padding: 4px;
+  background: #f2f5fb;
+  border: 1px solid #e2e8f2;
+  border-radius: 999px;
+}
+.qns-nav-link {
+  position: relative;
+  padding: 7px 14px;
+  font-size: 0.88rem; font-weight: 600; color: var(--ink-2);
+  border-radius: 999px; white-space: nowrap;
+  transition: color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+@media (max-width: 1199px) {
+  .qns-nav-link { padding: 7px 10px; font-size: 0.84rem; }
+}
+.qns-nav-link:hover { color: var(--ink); background: rgba(255, 255, 255, 0.72); }
+.qns-nav-link.active {
+  color: var(--brand); font-weight: 700; background: #ffffff;
+  box-shadow: 0 2px 10px -2px rgba(14, 26, 43, 0.14), 0 0 0 1px rgba(23, 64, 216, 0.08);
+}
+
+.qns-nav-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 .qns-btn-outline-sm, .qns-btn-primary-sm {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 9px 16px; min-height: 40px; border-radius: var(--radius-s);
-  font-size: 0.9rem; font-weight: 700; transition: background 0.15s, border-color 0.15s;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 8px 16px; min-height: 40px; border-radius: 999px;
+  font-size: 0.88rem; font-weight: 700; white-space: nowrap;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
 }
 .qns-btn-outline-sm { border: 1.5px solid var(--line); color: var(--ink); background: #fff; }
-.qns-btn-outline-sm:hover { border-color: var(--brand); color: var(--brand); }
-.qns-btn-primary-sm { background: var(--brand); color: #fff !important; border: 1.5px solid var(--brand); }
-.qns-btn-primary-sm:hover { background: var(--brand-dark); border-color: var(--brand-dark); }
+.qns-btn-outline-sm:hover { border-color: #93b4ff; color: var(--brand); background: var(--brand-tint); transform: translateY(-1px); }
+.qns-btn-primary-sm {
+  background: linear-gradient(135deg, var(--brand) 0%, #2556f0 100%);
+  color: #fff !important; border: 1.5px solid var(--brand);
+  box-shadow: 0 8px 18px -10px rgba(23, 64, 216, 0.85);
+}
+.qns-btn-primary-sm:hover {
+  background: linear-gradient(135deg, var(--brand-dark) 0%, var(--brand) 100%);
+  border-color: var(--brand-dark); transform: translateY(-1px);
+  box-shadow: 0 12px 22px -10px rgba(23, 64, 216, 0.9);
+}
 
-.qns-hamburger { width: 44px; height: 44px; border: 1.5px solid var(--line); background: #fff; border-radius: var(--radius-s); font-size: 1.1rem; color: var(--ink); }
+.qns-hamburger {
+  width: 42px; height: 42px; border: 1.5px solid var(--line); background: #fff;
+  border-radius: 11px; color: var(--ink);
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: border-color 0.15s, background 0.15s;
+}
+.qns-hamburger:hover { border-color: var(--brand); background: var(--brand-tint); color: var(--brand); }
 .qns-mobile-menu { max-height: 0; overflow: hidden; background: #fff; transition: max-height 0.25s ease; }
-.qns-mobile-menu.open { max-height: 520px; border-top: 1px solid var(--line); }
-.qns-mobile-link { display: block; padding: 12px 8px; font-weight: 600; color: var(--ink-2); border-radius: var(--radius-s); }
-.qns-mobile-link.active { color: var(--brand); background: var(--brand-tint); }
+.qns-mobile-menu.open { max-height: 540px; border-top: 1px solid var(--line); box-shadow: 0 16px 32px -18px rgba(14, 26, 43, 0.2); }
+.qns-mobile-link { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; font-weight: 600; color: var(--ink-2); border-radius: 10px; }
+.qns-mobile-link.active { color: var(--brand); font-weight: 700; background: var(--brand-tint); }
 .qns-mobile-actions { border-top: 1px solid var(--line); }
 
 /* ---------- Hero (Full-Bleed Cinematic Slider) ---------- */
@@ -785,6 +834,28 @@ const UI_ICON_PATHS = {
       <path d="M9 6l6 6-6 6" />
     </>
   ),
+  bag: (
+    <>
+      <path d="M6 8h12l1 12H5L6 8z" />
+      <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+    </>
+  ),
+  arrowRight: (
+    <>
+      <path d="M5 12h14" />
+      <path d="M13 6l6 6-6 6" />
+    </>
+  ),
+  menu: (
+    <>
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </>
+  ),
+  close: (
+    <>
+      <path d="M6 6l12 12M18 6L6 18" />
+    </>
+  ),
   mail: (
     <>
       <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -1079,11 +1150,12 @@ const Home = () => {
 
             <div className="qns-nav-actions">
               <Link to="/book-order" className="qns-btn-outline-sm d-none d-sm-inline-flex">
-                <i className="fa fa-shopping-bag" aria-hidden="true" />
+                <UiIcon name="bag" size={15} />
                 <span>Store</span>
               </Link>
               <Link to="/login" className="qns-btn-primary-sm d-none d-sm-inline-flex">
                 <span>Login</span>
+                <UiIcon name="arrowRight" size={15} />
               </Link>
               <button
                 type="button"
@@ -1092,7 +1164,7 @@ const Home = () => {
                 aria-expanded={mobileMenuOpen}
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
               >
-                <i className={`fa ${mobileMenuOpen ? "fa-times" : "fa-bars"}`} aria-hidden="true" />
+                <UiIcon name={mobileMenuOpen ? "close" : "menu"} size={20} />
               </button>
             </div>
           </div>
