@@ -1,65 +1,62 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import API from "../redux/API";
 import { success, fail } from "../redux/WebTostar";
 import Cookies from "js-cookie";
 import Header from "./Header";
+import ConfirmModal from "./ConfirmModal";
 import { useTranslation } from "../i18n";
+import { AdminWorkspaceBar, NoBranchBanner } from "./AdminWorkspaceBar";
+import {
+  FiShield,
+  FiLayers,
+  FiCheckCircle,
+  FiPlusCircle,
+  FiTrash2,
+  FiSearch,
+  FiLock,
+} from "react-icons/fi";
+
+const ROLES = [
+  { id: 2, name: "Manager" },
+  { id: 3, name: "Employee" },
+  { id: 4, name: "User" },
+];
 
 export default function RBACPermissionPanel() {
   const { t } = useTranslation();
-  const ownerId = parseInt(Cookies.get("secretCode"));
+  const ownerId = parseInt(Cookies.get("secretCode"), 10);
   const dispatch = useDispatch();
 
   const [pages, setPages] = useState([]);
   const [permittedPages, setPermittedPages] = useState([]);
   const [branches, setBranches] = useState([]);
-
-  const roles = [
-    { id: 2, name: "Manager" },
-    { id: 3, name: "Employee" },
-    { id: 4, name: "User" }
-  ];
+  const [assignedSearch, setAssignedSearch] = useState("");
+  const [removeTarget, setRemoveTarget] = useState(null);
 
   const [permissions, setPermissions] = useState({
     id: null,
     roleId: 2,
     pageId: "",
     ownerId: ownerId,
-    branchCode: ""
+    branchCode: "",
   });
 
-  // ==========================================
-  // INITIAL LOAD
-  // ==========================================
   useEffect(() => {
     fetchPages();
     fetchBranches();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ==========================================
-  // FETCH PAGES
-  // ==========================================
   const fetchPages = async () => {
     try {
-      const res = await API.fetchPermission(dispatch, {
-        itemType: "pages"
-      });
-
-      const list =
-        res?.payload?.data?.pages ||
-        res?.data?.pages ||
-        [];
-
+      const res = await API.fetchPermission(dispatch, { itemType: "pages" });
+      const list = res?.payload?.data?.pages || res?.data?.pages || [];
       if (list.length > 0 || String(res?.payload?.code || res?.code) === "200") {
         setPages(list);
       } else {
-        fail(
-          res?.payload?.message ||
-          res?.message ||
-            "Failed to fetch pages"
-        );
+        fail(res?.payload?.message || res?.message || "Failed to fetch pages");
       }
     } catch (error) {
       console.error(error);
@@ -67,34 +64,16 @@ export default function RBACPermissionPanel() {
     }
   };
 
-  // ==========================================
-  // FETCH BRANCHES
-  // ==========================================
   const fetchBranches = async () => {
     try {
-      if (!ownerId) {
-        return;
-      }
-
-      const res = await API.fetchOfficeBranch(
-        dispatch,
-        {
-          userId: ownerId
-        }
-      );
-
-      const list =
-        res?.payload?.data?.branchList ||
-        res?.data?.branchList ||
-        [];
-
+      if (!ownerId) return;
+      const res = await API.fetchOfficeBranch(dispatch, { userId: ownerId });
+      const list = res?.payload?.data?.branchList || res?.data?.branchList || [];
       setBranches(list);
-
-      // First branch automatically select
       if (list.length > 0) {
         setPermissions((prev) => ({
           ...prev,
-          branchCode: list[0].branchCode
+          branchCode: prev.branchCode || list[0].branchCode,
         }));
       }
     } catch (error) {
@@ -103,106 +82,72 @@ export default function RBACPermissionPanel() {
     }
   };
 
-  // ==========================================
-  // FETCH ASSIGNED PAGES
-  // ROLE + BRANCH
-  // ==========================================
   useEffect(() => {
-    if (
-      permissions.roleId &&
-      permissions.branchCode
-    ) {
+    if (permissions.roleId && permissions.branchCode) {
       fetchPermittedPages();
     }
-  }, [
-    permissions.roleId,
-    permissions.branchCode
-  ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [permissions.roleId, permissions.branchCode]);
 
   const fetchPermittedPages = async () => {
     try {
-      const res = await API.fetchPermittedPagesRoleWise(dispatch,
-          {
-            userId: ownerId,
-            roleId: permissions.roleId,
-            branchCode: permissions.branchCode
-          }
-        );
+      const res = await API.fetchPermittedPagesRoleWise(dispatch, {
+        userId: ownerId,
+        roleId: permissions.roleId,
+        branchCode: permissions.branchCode,
+      });
 
       if (String(res?.payload?.code || res?.code) === "200") {
-        const list =
-          res?.payload?.data?.pages ||
-          res?.data?.pages ||
-          [];
-
+        const list = res?.payload?.data?.pages || res?.data?.pages || [];
         setPermittedPages(list);
       } else {
         setPermittedPages([]);
       }
     } catch (error) {
       console.error(error);
-
       setPermittedPages([]);
-
-      fail(
-        "Failed to fetch assigned permissions"
-      );
+      fail("Failed to fetch assigned permissions");
     }
   };
 
-  // ==========================================
-  // BRANCH CHANGE
-  // ==========================================
   const handleBranchChange = (e) => {
-    const branchCode = e.target.value;
-
     setPermissions((prev) => ({
       ...prev,
-      branchCode: branchCode
+      branchCode: e.target.value,
     }));
   };
 
-  // ==========================================
-  // ROLE CHANGE
-  // ==========================================
-  const handleRoleChange = (e) => {
-    const roleId = Number(e.target.value);
-
+  const handleRoleChange = (roleIdValue) => {
     setPermissions((prev) => ({
       ...prev,
-      roleId: roleId,
-      id: 0
+      roleId: Number(roleIdValue),
+      id: 0,
     }));
   };
 
-  // ==========================================
-  // PAGE CHANGE
-  // ==========================================
   const handlePageChange = (e) => {
-    const pageId = Number(e.target.value);
-
     setPermissions((prev) => ({
       ...prev,
-      pageId: pageId,
-      id: 0
+      pageId: Number(e.target.value),
+      id: 0,
     }));
   };
 
-  // ==========================================
-  // UNASSIGNED PAGES FILTER
-  // Only show pages in "Select Page" that have NOT been assigned yet
-  // ==========================================
-  const assignedPageIds = new Set(
-    permittedPages
-      .map((item) => Number(item.pageId || item.id))
-      .filter((id) => !isNaN(id) && id > 0)
+  const assignedPageIds = useMemo(
+    () =>
+      new Set(
+        permittedPages
+          .map((item) => Number(item.pageId || item.id))
+          .filter((id) => !Number.isNaN(id) && id > 0)
+      ),
+    [permittedPages]
   );
 
-  const unassignedPages = pages.filter(
-    (page) => !assignedPageIds.has(Number(page.id))
+  const unassignedPages = useMemo(
+    () => pages.filter((page) => !assignedPageIds.has(Number(page.id))),
+    [pages, assignedPageIds]
   );
 
-  // Auto-sync permissions.pageId to an available unassigned page
   useEffect(() => {
     if (pages.length > 0) {
       const isCurrentAvailable = unassignedPages.some(
@@ -212,78 +157,42 @@ export default function RBACPermissionPanel() {
       if (!isCurrentAvailable) {
         setPermissions((prev) => ({
           ...prev,
-          pageId: unassignedPages.length > 0 ? Number(unassignedPages[0].id) : ""
+          pageId: unassignedPages.length > 0 ? Number(unassignedPages[0].id) : "",
         }));
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pages, permittedPages]);
 
-  // ==========================================
-  // SELECTED PAGE (From unassigned pages)
-  // ==========================================
   const selectedPage = unassignedPages.find(
-    (page) =>
-      Number(page.id) ===
-      Number(permissions.pageId)
+    (page) => Number(page.id) === Number(permissions.pageId)
   );
 
-  // ==========================================
-  // ADD PERMISSION
-  // ==========================================
   const handleAddPermission = async () => {
-    if (!permissions.branchCode) {
-      fail("Please select branch");
-      return;
-    }
-
-    if (!permissions.roleId) {
-      fail("Please select role");
-      return;
-    }
-
-    if (!permissions.pageId) {
-      fail("Please select page");
-      return;
-    }
+    if (!permissions.branchCode) return fail("Please select branch");
+    if (!permissions.roleId) return fail("Please select role");
+    if (!permissions.pageId) return fail("Please select page");
 
     const payload = {
       id: null,
-
-      roleId: {
-        id: permissions.roleId
-      },
-
-      pageId: {
-        id: permissions.pageId
-      },
-
+      roleId: { id: permissions.roleId },
+      pageId: { id: permissions.pageId },
       canAll: true,
       canView: true,
       canCreate: true,
       canEdit: true,
       canDelete: true,
-
       ownerId: ownerId,
-
-      branchCode: permissions.branchCode
+      branchCode: permissions.branchCode,
     };
 
     try {
-      const res =
-        await API.saveRolePermissionUser(
-          dispatch,
-          payload
-        );
-
-      if (res?.payload?.code === "200") {
+      const res = await API.saveRolePermissionUser(dispatch, payload);
+      if (String(res?.payload?.code) === "200") {
         success("Permission added successfully");
-
         await fetchPermittedPages();
       } else {
-        fail(
-          res?.payload?.message ||
-            "Failed to add permission"
-        );
+        fail(res?.payload?.message || "Failed to add permission");
       }
     } catch (error) {
       console.error(error);
@@ -291,41 +200,21 @@ export default function RBACPermissionPanel() {
     }
   };
 
-  // ==========================================
-  // REMOVE FROM LEFT LIST
-  // ==========================================
-  const handleRemovePermissionById = async (
-    permissionId
-  ) => {
-    const confirmDelete =
-      window.confirm("Are you sure you want to remove permission?");
-
-    if (!confirmDelete) {
-      return;
-    }
-
+  const confirmRemovePermission = async () => {
+    if (!removeTarget?.pagePermittedId) return;
     try {
-      const res =
-        await API.removePermisstion(
-          dispatch,
-          {
-            id: permissionId,
-            userId:ownerId,
-            branchCode:permissions.branchCode
-          }
-        );
+      const res = await API.removePermisstion(dispatch, {
+        id: removeTarget.pagePermittedId,
+        userId: ownerId,
+        branchCode: permissions.branchCode,
+      });
 
-      if (res?.payload?.code === "200") {
-        success(
-          "Permission removed successfully"
-        );
-
+      if (String(res?.payload?.code) === "200") {
+        success("Permission removed successfully");
+        setRemoveTarget(null);
         await fetchPermittedPages();
       } else {
-        fail(
-          res?.payload?.message ||
-            "Failed to remove permission"
-        );
+        fail(res?.payload?.message || "Failed to remove permission");
       }
     } catch (error) {
       console.error(error);
@@ -333,510 +222,384 @@ export default function RBACPermissionPanel() {
     }
   };
 
-  // ==========================================
-  // SELECT PAGE FROM LEFT LIST
-  // ==========================================
-  const handleSelectAssignedPage = (item) => {
-    // Assigned pages are managed via the Assigned Pages list and removed via the Remove button
-  };
+  const activeBranchName =
+    branches.find((b) => b.branchCode === permissions.branchCode)?.branchName ||
+    permissions.branchCode ||
+    "-";
+
+  const activeRoleName = ROLES.find((r) => r.id === permissions.roleId)?.name || "-";
+
+  const filteredPermittedPages = useMemo(() => {
+    const q = assignedSearch.trim().toLowerCase();
+    if (!q) return permittedPages;
+    return permittedPages.filter((item) =>
+      [item.pageLabel, item.pageName, item.pageId, item.id]
+        .filter(Boolean)
+        .some((val) => String(val).toLowerCase().includes(q))
+    );
+  }, [permittedPages, assignedSearch]);
+
+  const stats = useMemo(
+    () => [
+      {
+        label: t("Total Pages", "Total Pages"),
+        value: pages.length,
+        icon: FiLayers,
+        badgeClass: "bg-primary bg-opacity-10 text-primary",
+      },
+      {
+        label: t("assigned_pages", "Assigned Pages"),
+        value: permittedPages.length,
+        valueClass: "text-success",
+        icon: FiCheckCircle,
+        badgeClass: "bg-success bg-opacity-10 text-success",
+      },
+      {
+        label: t("Remaining Pages", "Remaining Pages"),
+        value: unassignedPages.length,
+        valueClass: "text-info",
+        icon: FiLock,
+        badgeClass: "bg-info bg-opacity-10 text-info",
+      },
+      {
+        label: t("role", "Selected Role"),
+        value: activeRoleName,
+        icon: FiShield,
+        badgeClass: "bg-warning bg-opacity-10 text-warning",
+      },
+    ],
+    [pages.length, permittedPages.length, unassignedPages.length, activeRoleName, t]
+  );
 
   return (
     <div className="bg-light min-vh-100 page-scroll">
+      <div className="container-fluid px-2 px-sm-3 px-md-4 py-3">
+        <Header
+          title="RBAC Permission"
+          subTitle="Manage role based page access"
+          dashboard="1"
+        />
 
-      {/* ========================================
-          HEADER
-      ======================================== */}
-      <Header
-        title="RBAC Permission"
-        subTitle="Manage role based page access"
-        dashboard="1"
-      />
+        <AdminWorkspaceBar stats={stats} />
 
-      <div className="container-fluid px-3 py-3">
-
-        {/* NO BRANCH WARNING BANNER */}
         {branches.length === 0 && (
-          <div className="alert alert-warning border-0 shadow-sm d-flex justify-content-between align-items-center mb-3 rounded-3" role="alert">
-            <div className="d-flex align-items-center">
-              <span className="me-2 fs-5">⚠</span>
-              <div>
-                <strong>No Branch Found:</strong> Permissions assign karne ke liye pehle Office Location me ek branch add karein.
-              </div>
-            </div>
-            <Link to="/officeLocation" className="btn btn-warning btn-sm fw-bold px-3">
-              + Add Branch
-            </Link>
-          </div>
+          <NoBranchBanner message="Permissions assign karne ke liye pehle Office Location me ek branch add karein." />
         )}
 
-        {/* ========================================
-            COMMON BRANCH + ROLE HEADER
-        ======================================== */}
-        <div className="card border-0 shadow-sm mb-3">
-
-          <div className="card-header bg-white">
-
-            <div className="row align-items-center g-3">
-
-              {/* TITLE */}
-              <div className="col-lg-5">
-
-                <h5 className="mb-1 fw-bold">
-                  {t("access_management", "Access Management")}
-                </h5>
-
-                <small className="text-muted">
-                  {t("manage_role_based_access", "Manage page access for selected branch and role")}
-                </small>
-
+        {/* BRANCH & ROLE CONTROL BAR */}
+        <div className="card border-0 shadow-sm rounded-4 mb-3">
+          <div className="card-body p-3 p-md-4">
+            <div className="row g-3 align-items-end">
+              <div className="col-12 col-lg-4">
+                <div className="d-flex align-items-center gap-2">
+                  <span
+                    className="rounded-3 bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                    style={{ width: 40, height: 40 }}
+                  >
+                    <FiShield size={18} />
+                  </span>
+                  <div style={{ minWidth: 0 }}>
+                    <h6 className="mb-0 fw-bold text-dark">
+                      {t("access_management", "Access Management")}
+                    </h6>
+                    <small className="text-muted d-block text-truncate">
+                      {t("manage_role_based_access", "Manage page access for selected branch and role")}
+                    </small>
+                  </div>
+                </div>
               </div>
 
-              {/* BRANCH */}
-              <div className="col-lg-3">
-
-                <label className="form-label fw-semibold mb-1">
-                  {t("branch", "Branch")} <span className="text-danger fw-bold ms-1">*</span>
+              <div className="col-12 col-sm-6 col-lg-4">
+                <label className="form-label small fw-semibold text-dark mb-1">
+                  {t("branch", "Branch")} <span className="text-danger">*</span>
                 </label>
-
                 <select
-                  className="form-select"
-                  value={
-                    permissions.branchCode
-                  }
-                  onChange={
-                    handleBranchChange
-                  }
+                  className="form-select rounded-3"
+                  value={permissions.branchCode}
+                  onChange={handleBranchChange}
                 >
-
                   {branches.length === 0 ? (
-                    <option value="">
-                      No Branch Found
-                    </option>
+                    <option value="">No Branch Found</option>
                   ) : (
-                    branches.map(
-                      (branch) => (
-                        <option
-                          key={branch.id}
-                          value={
-                            branch.branchCode
-                          }
-                        >
-                          {branch.branchName} ({branch.branchCode})
-                        </option>
-                      )
-                    )
+                    branches.map((branch) => (
+                      <option key={branch.id} value={branch.branchCode}>
+                        {branch.branchName} ({branch.branchCode})
+                      </option>
+                    ))
                   )}
-
                 </select>
-
               </div>
 
-              {/* ROLE */}
-              <div className="col-lg-3">
-
-                <label className="form-label fw-semibold mb-1">
-                  {t("role", "Role")} <span className="text-danger fw-bold ms-1">*</span>
+              <div className="col-12 col-sm-6 col-lg-4">
+                <label className="form-label small fw-semibold text-dark mb-1">
+                  {t("role", "Role")} <span className="text-danger">*</span>
                 </label>
-
-                <select
-                  className="form-select"
-                  value={
-                    permissions.roleId
-                  }
-                  onChange={
-                    handleRoleChange
-                  }
-                >
-
-                  {roles.map(
-                    (role) => (
-                      <option
+                <div className="d-flex gap-2 flex-wrap">
+                  {ROLES.map((role) => {
+                    const active = permissions.roleId === role.id;
+                    return (
+                      <button
                         key={role.id}
-                        value={role.id}
+                        type="button"
+                        onClick={() => handleRoleChange(role.id)}
+                        aria-pressed={active}
+                        className={`btn btn-sm rounded-3 flex-fill fw-semibold py-2 ${
+                          active
+                            ? "btn-primary shadow-sm"
+                            : "btn-outline-secondary bg-white"
+                        }`}
                       >
                         {role.name}
-                      </option>
-                    )
-                  )}
-
-                </select>
-
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-
             </div>
-
           </div>
-
         </div>
 
-        {/* ========================================
-            MAIN CONTENT
-        ======================================== */}
+        {/* MAIN SPLIT PANELS */}
         <div className="row g-3">
-
-           {/* ======================================
-              LEFT SIDE
-          ======================================= */}
-          <div className="col-lg-7">
-
-            <div className="card border-0 shadow-sm h-100">
-
-              <div className="card-header bg-dark text-white">
-
-                <h6 className="mb-0 fw-bold">
-                  {t("Page Permission", "Page Permission")}
-                </h6>
-
+          {/* LEFT: ASSIGN PERMISSION */}
+          <div className="col-12 col-lg-6">
+            <div className="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
+              <div className="card-header bg-white border-bottom py-3 px-3 px-md-4 d-flex align-items-center justify-content-between gap-2">
+                <div className="d-flex align-items-center gap-2">
+                  <span
+                    className="rounded-3 bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center"
+                    style={{ width: 34, height: 34 }}
+                  >
+                    <FiPlusCircle size={17} />
+                  </span>
+                  <div>
+                    <h6 className="mb-0 fw-bold text-dark">
+                      {t("Page Permission", "Assign Page Permission")}
+                    </h6>
+                    <small className="text-muted">Grant access to available app modules</small>
+                  </div>
+                </div>
+                <span className="badge bg-light text-dark border rounded-pill">
+                  {unassignedPages.length} Available
+                </span>
               </div>
 
-              <div className="card-body">
-
-                {/* PAGE SELECT */}
-                <div className="mb-4">
-
-                  <label className="form-label fw-bold">
-                    {t("select_page", "Select Page")} <span className="text-danger fw-bold ms-1">*</span>
-                  </label>
-
-                  <select
-                    className="form-select form-select-lg"
-                    style={{
-                      height: "auto",
-                      minHeight: "44px",
-                      lineHeight: "1.5",
-                      padding: "8px 36px 8px 12px",
-                      fontSize: "15px"
-                    }}
-                    value={
-                      permissions.pageId ||
-                      ""
-                    }
-                    onChange={
-                      handlePageChange
-                    }
-                    disabled={unassignedPages.length === 0}
-                  >
-
-                    <option value="">
-                      {unassignedPages.length === 0
-                        ? "-- All pages already assigned --"
-                        : "-- Select Page --"}
-                    </option>
-
-                    {unassignedPages.map(
-                      (page) => (
-
-                        <option
-                          key={page.id}
-                          value={page.id}
-                        >
-                          {page.label ||
-                            page.pageName ||
-                            `Page ${page.id}`}
+              <div className="card-body p-3 p-md-4 d-flex flex-column justify-content-between">
+                <div>
+                  <div className="mb-3">
+                    <label className="form-label small fw-semibold text-dark mb-1">
+                      {t("select_page", "Select Page")} <span className="text-danger">*</span>
+                    </label>
+                    <select
+                      className="form-select rounded-3"
+                      style={{ minHeight: 44 }}
+                      value={permissions.pageId || ""}
+                      onChange={handlePageChange}
+                      disabled={unassignedPages.length === 0}
+                    >
+                      <option value="">
+                        {unassignedPages.length === 0
+                          ? "-- All pages already assigned --"
+                          : "-- Select Page --"}
+                      </option>
+                      {unassignedPages.map((page) => (
+                        <option key={page.id} value={page.id}>
+                          {page.label || page.pageName || `Page ${page.id}`}
                           {page.path ? ` (${page.path})` : ""}
                         </option>
-
-                      )
-                    )}
-
-                  </select>
-
-                </div>
-
-                {/* SELECTED PAGE OR ALL ASSIGNED MESSAGE */}
-                {unassignedPages.length === 0 ? (
-                  <div className="alert alert-success d-flex align-items-center gap-2 mb-4 py-2 px-3">
-                    <i className="fa fa-check-circle fs-5" />
-                    <div>
-                      <strong>All Pages Assigned!</strong> All available pages are currently assigned to this role and branch.
-                    </div>
+                      ))}
+                    </select>
                   </div>
-                ) : selectedPage ? (
 
-                  <div className="border rounded p-3 mb-4 bg-light">
-
-                    <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
-
-                      <div style={{ minWidth: 0, flex: 1 }}>
-
-                        <small className="text-muted d-block mb-1">
-                          Selected Page
-                        </small>
-
-                        <div className="fw-bold fs-5 text-break" style={{ lineHeight: "1.4", wordBreak: "break-word" }}>
-
-                          {selectedPage.label ||
-                            selectedPage.pageName ||
-                            `Page ${selectedPage.id}`}
-
+                  {unassignedPages.length === 0 ? (
+                    <div className="alert alert-success border-0 rounded-3 d-flex align-items-center gap-2 mb-3 py-3 px-3">
+                      <FiCheckCircle size={18} className="flex-shrink-0" />
+                      <div className="small">
+                        <strong>All Pages Assigned!</strong> Every available page is already enabled for{" "}
+                        <strong>{activeRoleName}</strong> in <strong>{activeBranchName}</strong>.
+                      </div>
+                    </div>
+                  ) : selectedPage ? (
+                    <div className="border rounded-4 p-3 mb-3 bg-light">
+                      <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <span className="text-uppercase text-muted fw-bold d-block" style={{ fontSize: "10px" }}>
+                            Selected Page Preview
+                          </span>
+                          <div className="fw-bold fs-6 text-dark text-break mt-1">
+                            {selectedPage.label || selectedPage.pageName || `Page ${selectedPage.id}`}
+                          </div>
+                          {selectedPage.path && (
+                            <small className="text-muted d-block mt-1 text-break">
+                              Route: <code>{selectedPage.path}</code>
+                            </small>
+                          )}
                         </div>
-
-                        {selectedPage.path && (
-                          <small className="text-muted d-block mt-1">
-                            Route: <code>{selectedPage.path}</code>
-                          </small>
-                        )}
-
+                        <span className="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2">
+                          ID #{selectedPage.id}
+                        </span>
                       </div>
-
-                      <span className="badge bg-primary px-3 py-2 fs-6">
-                        ID: {selectedPage.id}
-                      </span>
-
-                    </div>
-
-                  </div>
-
-                ) : null}
-
-                {/* BRANCH + ROLE INFO */}
-                <div className="row g-3 mb-4">
-
-                  <div className="col-md-6">
-
-                    <div className="border rounded p-3">
-
-                      <small className="text-muted">
-                        Branch
-                      </small>
-
-                      <div className="fw-bold">
-
-                        {branches.find(
-                          (branch) =>
-                            branch.branchCode ===
-                            permissions.branchCode
-                        )?.branchName ||
-                          permissions.branchCode ||
-                          "-"}
-
+                      <div className="d-flex flex-wrap gap-1 pt-2 border-top">
+                        {["View", "Create", "Edit", "Delete"].map((cap) => (
+                          <span
+                            key={cap}
+                            className="badge bg-white text-secondary border fw-normal"
+                            style={{ fontSize: "11px" }}
+                          >
+                            ✓ {cap}
+                          </span>
+                        ))}
                       </div>
-
                     </div>
+                  ) : null}
 
-                  </div>
-
-                  <div className="col-md-6">
-
-                    <div className="border rounded p-3">
-
-                      <small className="text-muted">
-                        Role
-                      </small>
-
-                      <div className="fw-bold">
-
-                        {
-                          roles.find(
-                            (role) =>
-                              role.id ===
-                              permissions.roleId
-                          )?.name
-                        }
-
+                  <div className="row g-2 mb-4">
+                    <div className="col-12 col-sm-6">
+                      <div className="border rounded-3 p-2 px-3 bg-white">
+                        <small className="text-muted d-block" style={{ fontSize: "11px" }}>
+                          Selected Branch
+                        </small>
+                        <div className="fw-semibold text-dark text-truncate">{activeBranchName}</div>
                       </div>
-
                     </div>
-
+                    <div className="col-12 col-sm-6">
+                      <div className="border rounded-3 p-2 px-3 bg-white">
+                        <small className="text-muted d-block" style={{ fontSize: "11px" }}>
+                          Target Role
+                        </small>
+                        <div className="fw-semibold text-primary text-truncate">{activeRoleName}</div>
+                      </div>
+                    </div>
                   </div>
-
                 </div>
 
-                {/* =================================
-                    ADD BUTTON
-                ================================== */}
-
-                  <button
-                    type="button"
-                    className="btn btn-primary w-100 py-2 fw-bold"
-                    disabled={!permissions.pageId || unassignedPages.length === 0}
-                    onClick={
-                      handleAddPermission
-                    }
-                  >
-                    {unassignedPages.length === 0 ? t("All Pages Assigned", "All Pages Assigned") : t("assign_permission", "Add Permission")}
-                  </button>
+                <button
+                  type="button"
+                  className="btn btn-primary w-100 rounded-3 py-2 fw-semibold"
+                  disabled={!permissions.pageId || unassignedPages.length === 0}
+                  onClick={handleAddPermission}
+                >
+                  {unassignedPages.length === 0
+                    ? t("All Pages Assigned", "All Pages Assigned")
+                    : t("assign_permission", "Add Permission")}
+                </button>
               </div>
-
             </div>
-
           </div>
 
-
-          {/* ======================================
-              RIGHT SIDE
-          ======================================= */}
-          <div className="col-lg-5">
-
-            <div className="card border-0 shadow-sm h-100">
-
-              <div className="card-header bg-primary text-white">
-
-                <div className="d-flex justify-content-between align-items-center">
-
+          {/* RIGHT: ASSIGNED PAGES */}
+          <div className="col-12 col-lg-6">
+            <div className="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
+              <div className="card-header bg-white border-bottom py-3 px-3 px-md-4">
+                <div className="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
                   <div>
-
-                    <h6 className="mb-0 fw-bold">
+                    <h6 className="mb-0 fw-bold text-dark">
                       {t("assigned_pages", "Assigned Pages")}
+                      <span className="badge bg-primary-subtle text-primary rounded-pill ms-2">
+                        {permittedPages.length}
+                      </span>
                     </h6>
-
-                    <small>
-                      {
-                        roles.find(
-                          (r) =>
-                            r.id ===
-                            permissions.roleId
-                        )?.name
-                      }
+                    <small className="text-muted">
+                      Active access for <strong>{activeRoleName}</strong> • {activeBranchName}
                     </small>
-
                   </div>
 
-                  <span className="badge bg-light text-primary">
-                    {permittedPages.length}
-                  </span>
-
+                  {permittedPages.length > 0 && (
+                    <div className="input-group input-group-sm" style={{ maxWidth: 210 }}>
+                      <span className="input-group-text bg-light border-end-0 text-muted">
+                        <FiSearch size={14} />
+                      </span>
+                      <input
+                        type="text"
+                        className="form-control border-start-0 bg-light"
+                        placeholder="Filter assigned..."
+                        value={assignedSearch}
+                        onChange={(e) => setAssignedSearch(e.target.value)}
+                      />
+                    </div>
+                  )}
                 </div>
-
               </div>
 
               <div className="card-body p-0">
-
                 {!permissions.branchCode ? (
-
-                  <div className="text-center py-5 text-warning px-3">
-
-                    <div className="mb-2 fw-semibold">
+                  <div className="text-center py-5 px-3">
+                    <div className="mb-2 fw-semibold text-warning">
                       {branches.length === 0 ? "No Branch Available" : "Please select a branch"}
                     </div>
-
                     {branches.length === 0 && (
                       <div>
-                        <small className="text-muted d-block mb-2">
+                        <small className="text-muted d-block mb-3">
                           Permissions set karne ke liye pehle branch add karein.
                         </small>
-                        <Link to="/officeLocation" className="btn btn-sm btn-outline-warning">
+                        <Link to="/officeLocation" className="btn btn-sm btn-warning rounded-pill px-3 fw-semibold">
                           + Add Branch Now
                         </Link>
                       </div>
                     )}
-
                   </div>
-
-                ) : permittedPages.length ===
-                  0 ? (
-
-                  <div className="text-center py-5 text-muted">
-
-                    <div className="mb-2">
-                      No permissions assigned
+                ) : filteredPermittedPages.length === 0 ? (
+                  <div className="text-center py-5 px-3 text-muted">
+                    <div className="fw-semibold mb-1">
+                      {permittedPages.length === 0 ? "No permissions assigned" : "No matching pages found"}
                     </div>
-
                     <small>
-                      Select a page and click
-                      Add Permission.
+                      {permittedPages.length === 0
+                        ? "Select a page on the left and click Add Permission."
+                        : "Try clearing your search filter."}
                     </small>
-
                   </div>
-
                 ) : (
-
-                  <div
-                    style={{
-                      maxHeight:
-                        "500px",
-                      overflowY:
-                        "auto"
-                    }}
-                  >
-
-                    {permittedPages.map(
-                      (item, idx) => {
-
-                        const active =
-                          Number(
-                            item.pageId || item.id
-                          ) ===
-                          Number(
-                            permissions.pageId
-                          );
-
-                        return (
-
-                          <div
-                            key={
-                              item.pagePermittedId || item.pageId || idx
-                            }
-                            className={`p-3 border-bottom ${
-                              active
-                                ? "bg-primary bg-opacity-10"
-                                : ""
-                            }`}
-                          >
-
-                            <div className="d-flex justify-content-between align-items-center gap-2">
-
-                              <div
-                                className="flex-grow-1"
-                                style={{
-                                  cursor:
-                                    "pointer"
-                                }}
-                                onClick={() =>
-                                  handleSelectAssignedPage(
-                                    item
-                                  )
-                                }
-                              >
-
-                                <div className="fw-semibold text-break" style={{ wordBreak: "break-word" }}>
-                                  {item.pageLabel}
-                                </div>
-
-                                <small className="text-muted">
-                                  Page ID:{" "}
-                                  {
-                                    item.pageId || item.id || "-"
-                                  }
-                                </small>
-
-                              </div>
-
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-outline-danger"
-                                onClick={() =>
-                                  handleRemovePermissionById(
-                                    item.pagePermittedId
-                                  )
-                                }
-                              >
-                                Remove
-                              </button>
-
+                  <div style={{ maxHeight: 460, overflowY: "auto" }}>
+                    {filteredPermittedPages.map((item, idx) => {
+                      const active = Number(item.pageId || item.id) === Number(permissions.pageId);
+                      return (
+                        <div
+                          key={item.pagePermittedId || item.pageId || idx}
+                          className={`p-3 border-bottom d-flex justify-content-between align-items-center gap-2 ${
+                            active ? "bg-primary bg-opacity-10" : "bg-white"
+                          }`}
+                        >
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div className="fw-semibold text-dark text-break">
+                              {item.pageLabel || item.pageName || `Page ${item.pageId || item.id}`}
                             </div>
-
+                            <div className="d-flex flex-wrap align-items-center gap-2 mt-1">
+                              <span className="badge bg-light text-secondary border fw-normal">
+                                Page ID: {item.pageId || item.id || "-"}
+                              </span>
+                            </div>
                           </div>
 
-                        );
-                      }
-                    )}
-
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-danger rounded-pill px-3 d-inline-flex align-items-center gap-1 flex-shrink-0"
+                            onClick={() => setRemoveTarget(item)}
+                          >
+                            <FiTrash2 size={13} />
+                            <span>Remove</span>
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
-
                 )}
-
               </div>
-
             </div>
-
           </div>
-
-         
         </div>
-
       </div>
 
+      <ConfirmModal
+        open={Boolean(removeTarget)}
+        title="Remove Page Permission"
+        message={`Remove "${removeTarget?.pageLabel || removeTarget?.pageName || "this page"}" from ${activeRoleName} in ${activeBranchName}?`}
+        confirmText="Remove"
+        cancelText="Cancel"
+        type="danger"
+        onCancel={() => setRemoveTarget(null)}
+        onConfirm={confirmRemovePermission}
+      />
     </div>
   );
 }
