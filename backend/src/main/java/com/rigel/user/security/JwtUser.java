@@ -14,7 +14,7 @@ public class JwtUser implements UserDetails {
 	 * 
 	 */
 	private static final long serialVersionUID = 1L;
-	private final long ownerId;
+	private final UserPayload  ownerId;
     private final String username;
     private final String password;
     private final Collection<? extends GrantedAuthority> authorities;
@@ -22,7 +22,7 @@ public class JwtUser implements UserDetails {
     private final Date lastPasswordResetDate;
 
     public JwtUser(
-          long ownerId,
+    	  UserPayload  ownerId,
           String username,
           String password, Collection<? extends GrantedAuthority> authorities,
           int enabled,
@@ -37,7 +37,12 @@ public class JwtUser implements UserDetails {
     }
 
     @JsonIgnore
-    public long getOwnerId() {
+    public UserPayload getOwnerId() {
+        return ownerId;
+    }
+
+    @JsonIgnore
+    public UserPayload getUserPayload() {
         return ownerId;
     }
 

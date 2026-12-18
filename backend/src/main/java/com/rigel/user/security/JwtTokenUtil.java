@@ -26,10 +26,13 @@ import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.SignatureException;
 import io.jsonwebtoken.security.Keys;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
+import com.rigel.user.util.AppUtill;
 import com.rigel.user.util.TokenSecure;
 
 @Component
@@ -40,6 +43,14 @@ public class JwtTokenUtil implements Serializable {
 
 	static final String OS_INFO = "clientOsInfo";
 	static final String BROWSER_INFO = "clientBrowserInfo";
+
+	public static final String CLAIM_OWNER_ID = "ownerId";
+	public static final String CLAIM_BRANCH_CODE = "branchCode";
+	public static final String CLAIM_APP_ID = "appId";
+	public static final String CLAIM_APP_VERSION = "appVersion";
+	public static final String CLAIM_DEVICE_ID = "deviceId";
+	public static final String CLAIM_OS_NAME = "osName";
+	public static final String CLAIM_CLIENT_IP = "clientIp";
 
 	private static final long serialVersionUID = -3301605591108950415L;
 
@@ -109,6 +120,13 @@ public class JwtTokenUtil implements Serializable {
 //	@Autowired
 //	private CryptoAES128 cryptoAES128;
 
+	@Autowired(required = false)
+	private CredentialCryptoUtil credentialCryptoUtil;
+
+	private CredentialCryptoUtil resolveCredentialCrypto() {
+		return credentialCryptoUtil != null ? credentialCryptoUtil : CredentialCryptoUtil.defaultInstance();
+	}
+
 	public String getUsernameFromToken(String token) {
 		return getClaimFromToken(token, Claims::getSubject);
 	}
@@ -172,10 +190,201 @@ public class JwtTokenUtil implements Serializable {
 	}
 
 	public String generateToken(JwtUser userDetails, HttpServletRequest request) {
+		return generateToken(userDetails, request, true);
+	}
+
+	public String generateToken(JwtUser userDetails, HttpServletRequest request, boolean includeBranchAndAppInfo) {
 		Map<String, Object> claims = new HashMap<>();
-//		claims.put(OS_INFO, TokenSecure.getOSInfo());
-//		claims.put(BROWSER_INFO, TokenSecure.getBrowserInfo(request));
-		return doGenerateToken(claims, userDetails);
+		long baseOwnerId = (userDetails != null && userDetails.getOwnerId() != null)
+				? userDetails.getOwnerId().getOwnerId()
+				: 0L;
+
+		if (isSuperAdmin(userDetails)) {
+			return doGenerateToken(claims, userDetails, baseOwnerId);
+		}
+
+		UserPayload payload = buildUserPayload(userDetails, request, includeBranchAndAppInfo);
+		if (payload.getOwnerId() > 0) {
+			claims.put(CLAIM_OWNER_ID, payload.getOwnerId());
+		}
+		if (includeBranchAndAppInfo) {
+			if (isPresent(payload.getBranchCode())) {
+				claims.put(CLAIM_BRANCH_CODE, payload.getBranchCode());
+			}
+			if (isPresent(payload.getAppId())) {
+				claims.put(CLAIM_APP_ID, payload.getAppId());
+			}
+			if (isPresent(payload.getAppVersion())) {
+				claims.put(CLAIM_APP_VERSION, payload.getAppVersion());
+			}
+			if (isPresent(payload.getDeviceId())) {
+				claims.put(CLAIM_DEVICE_ID, payload.getDeviceId());
+			}
+		}
+		if (isPresent(payload.getOsName())) {
+			claims.put(CLAIM_OS_NAME, payload.getOsName());
+		}
+		if (isPresent(payload.getClientIp())) {
+			claims.put(CLAIM_CLIENT_IP, payload.getClientIp());
+		}
+
+		return doGenerateToken(claims, userDetails, payload.getOwnerId());
+	}
+
+	public UserPayload getUserPayloadFromToken(String token) {
+		Claims claims = parseClaims(token);
+		long ownerId = 0L;
+		Object ownerClaim = claims.get(CLAIM_OWNER_ID);
+		if (ownerClaim instanceof Number) {
+			ownerId = ((Number) ownerClaim).longValue();
+		} else if (ownerClaim != null) {
+			ownerId = parsePositiveLong(String.valueOf(ownerClaim), 0L);
+		}
+		if (ownerId <= 0 && isPresent(claims.getId())) {
+			ownerId = parsePositiveLong(claims.getId(), 0L);
+		}
+
+		return UserPayload.builder()
+				.ownerId(ownerId)
+				.branchCode(claimAsString(claims, CLAIM_BRANCH_CODE))
+				.appId(claimAsString(claims, CLAIM_APP_ID))
+				.appVersion(claimAsString(claims, CLAIM_APP_VERSION))
+				.deviceId(claimAsString(claims, CLAIM_DEVICE_ID))
+				.osName(claimAsString(claims, CLAIM_OS_NAME))
+				.clientIp(claimAsString(claims, CLAIM_CLIENT_IP))
+				.build();
+	}
+
+	private boolean isSuperAdmin(JwtUser userDetails) {
+		if (userDetails == null || userDetails.getAuthorities() == null) {
+			return false;
+		}
+		for (GrantedAuthority authority : userDetails.getAuthorities()) {
+			if (authority == null || authority.getAuthority() == null) {
+				continue;
+			}
+			String auth = authority.getAuthority().trim().toUpperCase();
+			if ("ROLE_SUPERADMIN".equals(auth) || "SUPERADMIN".equals(auth)
+					|| "ROLE_SUPER_ADMIN".equals(auth) || "SUPER_ADMIN".equals(auth)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private UserPayload buildUserPayload(JwtUser userDetails, HttpServletRequest request, boolean includeBranchAndAppInfo) {
+		UserPayload base = (userDetails != null) ? userDetails.getOwnerId() : null;
+		long baseOwnerId = (base != null) ? base.getOwnerId() : 0L;
+
+		long headerOwnerId = parsePositiveLong(extractHeader(request, "ownerId", "X-Owner-Id"), 0L);
+		long effectiveOwnerId = headerOwnerId > 0 ? headerOwnerId : baseOwnerId;
+
+		String branchCode = includeBranchAndAppInfo
+				? firstNonBlank(extractHeader(request, "branchCode", "X-Branch-Code"),
+						base != null ? base.getBranchCode() : null)
+				: null;
+
+		String appId = includeBranchAndAppInfo
+				? firstNonBlank(extractHeader(request, "X-App-Id", "appId", "X-AppId", "app-id", "app_id"),
+						base != null ? base.getAppId() : null)
+				: null;
+
+		String appVersion = includeBranchAndAppInfo
+				? firstNonBlank(extractHeader(request, "X-App-Version", "appVersion", "app-version", "app_version"),
+						base != null ? base.getAppVersion() : null)
+				: null;
+
+		String deviceId = includeBranchAndAppInfo
+				? firstNonBlank(extractHeader(request, "X-Device-Id", "deviceId", "device-id", "device_id"),
+						base != null ? base.getDeviceId() : null)
+				: null;
+
+		String requestIp = null;
+		if (request != null) {
+			try {
+				requestIp = sanitizeHeaderValue(AppUtill.getRequestIP(request));
+			} catch (Exception ignored) {
+				requestIp = sanitizeHeaderValue(request.getRemoteAddr());
+			}
+		}
+
+		return UserPayload.builder()
+				.ownerId(effectiveOwnerId)
+				.branchCode(branchCode)
+				.appId(appId)
+				.appVersion(appVersion)
+				.deviceId(deviceId)
+				.osName(firstNonBlank(extractHeader(request, "X-OS-Name", "osName"),
+						base != null ? base.getOsName() : null))
+				.clientIp(firstNonBlank(extractHeader(request, "clientIP", "X-Client-IP"),
+						requestIp,
+						base != null ? base.getClientIp() : null))
+				.build();
+	}
+
+	private String extractHeader(HttpServletRequest request, String... names) {
+		if (request == null || names == null) {
+			return null;
+		}
+		CredentialCryptoUtil crypto = resolveCredentialCrypto();
+		for (String name : names) {
+			if (name == null) {
+				continue;
+			}
+			String rawVal = request.getHeader(name);
+			String decryptedVal = rawVal != null ? crypto.decrypt(rawVal) : null;
+			String val = sanitizeHeaderValue(decryptedVal);
+			if (val != null) {
+				return val;
+			}
+		}
+		return null;
+	}
+
+	private String sanitizeHeaderValue(String value) {
+		if (value == null) {
+			return null;
+		}
+		String trimmed = value.trim();
+		if (trimmed.isEmpty() || "null".equalsIgnoreCase(trimmed) || "undefined".equalsIgnoreCase(trimmed)) {
+			return null;
+		}
+		return trimmed;
+	}
+
+	private String firstNonBlank(String... values) {
+		if (values == null) {
+			return null;
+		}
+		for (String v : values) {
+			String cleaned = sanitizeHeaderValue(v);
+			if (cleaned != null) {
+				return cleaned;
+			}
+		}
+		return null;
+	}
+
+	private boolean isPresent(String value) {
+		return sanitizeHeaderValue(value) != null;
+	}
+
+	private long parsePositiveLong(String value, long fallback) {
+		String cleaned = sanitizeHeaderValue(value);
+		if (cleaned == null) {
+			return fallback;
+		}
+		try {
+			long parsed = Long.parseLong(cleaned);
+			return parsed > 0 ? parsed : fallback;
+		} catch (NumberFormatException ex) {
+			return fallback;
+		}
+	}
+
+	private String claimAsString(Claims claims, String key) {
+		Object val = claims.get(key);
+		return val != null ? sanitizeHeaderValue(String.valueOf(val)) : null;
 	}
 
 	public String pbGenerateToken(UserDetails userDetails, int experyDate) {
@@ -189,7 +398,7 @@ public class JwtTokenUtil implements Serializable {
 		return type == 1 ? os : browser;
 	}
 
-	private String doGenerateToken(Map<String, Object> claims, JwtUser userDetails) {
+	private String doGenerateToken(Map<String, Object> claims, JwtUser userDetails, long ownerId) {
 		final Date createdDate = Date.from(clock.instant());
 
 //		 return Jwts.builder()
@@ -201,7 +410,7 @@ public class JwtTokenUtil implements Serializable {
 //	    }
 
 		final Date expirationDate = calculateExpirationDate(createdDate);
-		return Jwts.builder().setClaims(claims).setId(String.valueOf(userDetails.getOwnerId()))
+		return Jwts.builder().setClaims(claims).setId(String.valueOf(ownerId))
 				.setSubject(userDetails.getUsername()).setIssuedAt(createdDate).setExpiration(expirationDate)
 				.signWith(key, SignatureAlgorithm.HS256).compact();
 	}

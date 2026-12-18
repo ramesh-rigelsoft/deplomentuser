@@ -50,7 +50,8 @@ module.exports = {
       template: './public/index.html'
     }),
      new webpack.DefinePlugin({
-    'process.env.REACT_APP_API_URL': JSON.stringify(process.env.REACT_APP_API_URL)
+    'process.env.REACT_APP_API_URL': JSON.stringify(process.env.REACT_APP_API_URL),
+    'process.env.REACT_APP_LOGIN_CRYPTO_SECRET': JSON.stringify(process.env.REACT_APP_LOGIN_CRYPTO_SECRET || '')
   })
   ],
   devServer: {

@@ -32,6 +32,7 @@ import com.rigel.user.model.SubscriptionPlan;
 import com.rigel.user.model.SuperAdmin;
 import com.rigel.user.model.SuperAdminAuditLog;
 import com.rigel.user.model.User;
+import com.rigel.user.security.CaptchaService;
 import com.rigel.user.security.JwtConfig;
 import com.rigel.user.security.JwtTokenUtil;
 import com.rigel.user.service.ICustomPaymentOfferService;
@@ -69,6 +70,9 @@ public class SuperAdminController {
     @Autowired
     private ICustomPaymentOfferService customPaymentOfferService;
 
+    @Autowired(required = false)
+    private CaptchaService captchaService;
+
     /**
      * Helper to validate super admin authentication from Bearer token
      */
@@ -102,8 +106,22 @@ public class SuperAdminController {
     // 1. AUTHENTICATION
     // ========================================================
 
+    @GetMapping("/auth/captcha")
+    public ResponseEntity<Map<String, Object>> generateCaptcha() {
+        CaptchaService service = captchaService != null ? captchaService : new CaptchaService();
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("message", "Captcha generated successfully.");
+        response.put("data", service.generateCaptcha());
+        return ResponseEntity.ok(response);
+    }
+
     @PostMapping("/auth/login")
     public ResponseEntity<Map<String, Object>> login(@RequestBody Map<String, String> credentials, HttpServletRequest request) {
+        if (captchaService != null) {
+            captchaService.verifyCaptcha(credentials.get("captchaId"), credentials.get("captchaText"));
+        }
         String username = credentials.get("username");
         String password = credentials.get("password");
 

@@ -15,6 +15,7 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -100,7 +101,12 @@ public class LoginLowStockAlertTest {
         request.setUsername("owner@test.com");
         request.setPassword("secret123");
 
-        ResponseEntity<Map<String, Object>> response = userController.login(request, null);
+        MockHttpServletRequest httpRequest = new MockHttpServletRequest();
+        httpRequest.addHeader("ownerId", "1");
+        httpRequest.addHeader("branchCode", "BR001");
+        httpRequest.addHeader("X-Device-Id", "test-device-1");
+
+        ResponseEntity<Map<String, Object>> response = userController.login(request, httpRequest);
 
         assertNotNull(response);
         assertEquals(200, response.getStatusCode().value());

@@ -2,6 +2,7 @@ package com.rigel.user.controller;
 
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.HashMap;
@@ -65,8 +66,11 @@ import com.rigel.user.model.dto.SearchCriteria;
 import com.rigel.user.model.dto.SubscriptionPlanDto;
 import com.rigel.user.model.dto.UserDto;
 import com.rigel.user.model.dto.UserSubscriptionDto;
+import com.rigel.user.security.CaptchaService;
+import com.rigel.user.security.CredentialCryptoUtil;
 import com.rigel.user.security.JwtTokenUtil;
 import com.rigel.user.security.JwtUser;
+import com.rigel.user.security.UserPayload;
 import com.rigel.user.service.ICustomPaymentOfferService;
 import com.rigel.user.service.IDiscountCouponService;
 import com.rigel.user.service.ILanguageService;
@@ -135,6 +139,16 @@ public class UserController {
 
 	@Autowired(required = false)
 	private ICustomPaymentOfferService customPaymentOfferService;
+
+	@Autowired(required = false)
+	private CredentialCryptoUtil credentialCryptoUtil;
+
+	@Autowired(required = false)
+	private CaptchaService captchaService;
+
+	private CredentialCryptoUtil resolveCredentialCrypto() {
+		return credentialCryptoUtil != null ? credentialCryptoUtil : CredentialCryptoUtil.defaultInstance();
+	}
 	
 //	@Autowired
 //	private IUserLogOutIn userLogOutIn;
@@ -345,32 +359,179 @@ public class UserController {
 		return "SUPER_ADMIN".equals(r) || "SUPERADMIN".equals(r);
 	}
 
+	private String sanitizeValue(String val) {
+		if (val == null) {
+			return null;
+		}
+		String trimmed = val.trim();
+		if (trimmed.isEmpty() || "null".equalsIgnoreCase(trimmed) || "undefined".equalsIgnoreCase(trimmed)) {
+			return null;
+		}
+		return trimmed;
+	}
+
+	private String extractCleanHeader(HttpServletRequest request, String... names) {
+		if (request == null || names == null) {
+			return null;
+		}
+		CredentialCryptoUtil crypto = resolveCredentialCrypto();
+		for (String name : names) {
+			if (name == null) {
+				continue;
+			}
+			String rawVal = request.getHeader(name);
+			String decryptedVal = rawVal != null ? crypto.decrypt(rawVal) : null;
+			String cleaned = sanitizeValue(decryptedVal);
+			if (cleaned != null) {
+				return cleaned;
+			}
+		}
+		return null;
+	}
+
+	private LoginRequest decryptLoginRequest(LoginRequest login) {
+		if (login == null) {
+			return null;
+		}
+		CredentialCryptoUtil crypto = resolveCredentialCrypto();
+		LoginRequest decrypted = new LoginRequest();
+		decrypted.setUsername(crypto.decrypt(login.getUsername()));
+		decrypted.setPassword(crypto.decrypt(login.getPassword()));
+		decrypted.setOwnerId(crypto.decrypt(login.getOwnerId()));
+		decrypted.setBranchCode(crypto.decrypt(login.getBranchCode()));
+		decrypted.setDeviceId(crypto.decrypt(login.getDeviceId()));
+		decrypted.setAppId(crypto.decrypt(login.getAppId()));
+		decrypted.setAppVersion(crypto.decrypt(login.getAppVersion()));
+		decrypted.setCaptchaId(login.getCaptchaId());
+		decrypted.setCaptchaText(login.getCaptchaText());
+		return decrypted;
+	}
+
+	private String resolveHeaderOrBodyValue(HttpServletRequest request, String bodyValue, String... headerNames) {
+		String headerVal = extractCleanHeader(request, headerNames);
+		return headerVal != null ? headerVal : sanitizeValue(bodyValue);
+	}
+
+	private JwtUser buildJwtUserWithPayload(JwtUser base, long ownerId, String branchCode,
+			String deviceId, String appId, String appVersion) {
+		return new JwtUser(
+				UserPayload.builder()
+						.ownerId(ownerId)
+						.branchCode(branchCode)
+						.deviceId(deviceId)
+						.appId(appId)
+						.appVersion(appVersion)
+						.build(),
+				base.getUsername(),
+				base.getPassword(),
+				base.getAuthorities(),
+				base.isEnabled() ? 1 : 0,
+				base.getLastPasswordResetDate()
+		);
+	}
+
+	private long parsePositiveLong(String value) {
+		String cleaned = sanitizeValue(value);
+		if (cleaned == null) {
+			return 0L;
+		}
+		try {
+			long parsed = Long.parseLong(cleaned);
+			return parsed > 0 ? parsed : 0L;
+		} catch (NumberFormatException ex) {
+			return 0L;
+		}
+	}
+
+	private long resolveMandatoryOwnerId(LoginRequest login, HttpServletRequest request) {
+		long headerOwnerId = parsePositiveLong(extractCleanHeader(request, "ownerId", "X-Owner-Id"));
+		if (headerOwnerId > 0) {
+			return headerOwnerId;
+		}
+		if (login != null && login.getOwnerId() != null) {
+			long bodyOwnerId = parsePositiveLong(resolveCredentialCrypto().decrypt(login.getOwnerId()));
+			if (bodyOwnerId > 0) {
+				return bodyOwnerId;
+			}
+		}
+		return 0L;
+	}
+
+	private void validateMandatoryLoginFields(long ownerId, String branchCode, String deviceId) {
+		List<String> missing = new ArrayList<>();
+		if (ownerId <= 0) {
+			missing.add("ownerId");
+		}
+		if (sanitizeValue(branchCode) == null) {
+			missing.add("branchCode");
+		}
+		if (sanitizeValue(deviceId) == null) {
+			missing.add("deviceId");
+		}
+		if (!missing.isEmpty()) {
+			throw new TaskTitleException(
+					String.join(", ", missing) + (missing.size() == 1 ? " is required." : " are required."));
+		}
+	}
+
+	private JwtUser buildLoginTokenUser(JwtUser base, LoginRequest login, HttpServletRequest request,
+			long effectiveOwnerId, String branchCode) {
+		String deviceId = resolveHeaderOrBodyValue(request, login != null ? login.getDeviceId() : null,
+				"X-Device-Id", "deviceId", "device-id", "device_id");
+		String appId = resolveHeaderOrBodyValue(request, login != null ? login.getAppId() : null,
+				"X-App-Id", "appId", "X-AppId", "app-id", "app_id");
+		String appVersion = resolveHeaderOrBodyValue(request, login != null ? login.getAppVersion() : null,
+				"X-App-Version", "appVersion", "app-version", "app_version");
+		return buildJwtUserWithPayload(base, effectiveOwnerId, branchCode, deviceId, appId, appVersion);
+	}
+
+	@GetMapping(value = "captcha")
+	public ResponseEntity<Map<String, Object>> generateCaptcha() {
+		Map<String, Object> response = new HashMap<>();
+		CaptchaService service = captchaService != null ? captchaService : new CaptchaService();
+		response.put("data", service.generateCaptcha());
+		response.put("status", "OK");
+		response.put("code", "200");
+		response.put("message", "Captcha generated successfully.");
+		return new ResponseEntity<>(response, HttpStatus.OK);
+	}
+
 	@RequestMapping(value = "adminLogin", method = RequestMethod.POST)
 	public ResponseEntity<Map<String, Object>> adminLogin(@RequestBody(required = true) @Valid LoginRequest login,
 			HttpServletRequest request) {
+		if (captchaService != null) {
+			captchaService.verifyCaptcha(login.getCaptchaId(), login.getCaptchaText());
+		}
+		login = decryptLoginRequest(login);
 		Map<String, Object> response = new HashMap<>();
 		Map<String, Object> data = new HashMap<>();
-		String username = login.getUsername() != null && login.getUsername().endsWith("|admin")
-				? login.getUsername()
-				: (login.getUsername() + "|admin");
+		String rawUsername = login.getUsername() != null ? login.getUsername().trim() : null;
+		String rawPassword = login.getPassword();
+		if (rawUsername == null || rawUsername.isEmpty() || rawPassword == null || rawPassword.isEmpty()) {
+			throw new TaskTitleException("Username and password are required.");
+		}
+		String username = rawUsername.endsWith("|admin")
+				? rawUsername
+				: (rawUsername + "|admin");
 		User user = userService.findUserByEmailId(username, 0);
 		if (user == null) {
-			user = userService.findUserByEmailId(login.getUsername(), 0);
+			user = userService.findUserByEmailId(rawUsername, 0);
 		}
 		if (user == null) {
 			throw new TaskTitleNotFound("Email id not existing with us.");
 		} else if (isSuperAdminRole(user)) {
 			throw new TaskTitleException("Super Admin account cannot login from this endpoint.");
-		} else if (!(User.PASSWORD_ENCODER.matches(login.getPassword(), user.getPassword()))) {
+		} else if (!(User.PASSWORD_ENCODER.matches(rawPassword, user.getPassword()))) {
 			throw new TaskTitleException("Wrong password");
 		} else {
-			final JwtUser userDetails = (JwtUser) userDetailsService.loadUserByUsername(user.getEmail_id());
-			final String token = jwtTokenUtil.generateToken(userDetails, request);
-
 			int effectiveOwnerId = (user.getOwnerId() > 0) ? user.getOwnerId() : user.getId();
 			if (user.getOwnerId() <= 0) {
 				user.setOwnerId(effectiveOwnerId);
 			}
+
+			final JwtUser userDetails = (JwtUser) userDetailsService.loadUserByUsername(user.getEmail_id());
+			final JwtUser tokenUser = buildJwtUserWithPayload(userDetails, effectiveOwnerId, null, null, null, null);
+			final String token = jwtTokenUtil.generateToken(tokenUser, request, false);
 
 			String branchCode = (login.getBranchCode() != null && !login.getBranchCode().trim().isEmpty())
 					? login.getBranchCode().trim()
@@ -435,33 +596,45 @@ public class UserController {
 	@RequestMapping(value = "login", method = RequestMethod.POST)
 	public ResponseEntity<Map<String, Object>> login(@RequestBody(required = true) @Valid LoginRequest login,
 			HttpServletRequest request) {
+		login = decryptLoginRequest(login);
+		long requiredOwnerId = resolveMandatoryOwnerId(login, request);
+		String requiredBranchCode = resolveHeaderOrBodyValue(request, login != null ? login.getBranchCode() : null,
+				"branchCode", "X-Branch-Code");
+		String requiredDeviceId = resolveHeaderOrBodyValue(request, login != null ? login.getDeviceId() : null,
+				"X-Device-Id", "deviceId", "device-id", "device_id");
+		validateMandatoryLoginFields(requiredOwnerId, requiredBranchCode, requiredDeviceId);
+
 		Map<String, Object> response = new HashMap<>();
 		Map<String, Object> data = new HashMap<>();
-		String username = login.getUsername();
+		String username = login.getUsername() != null ? login.getUsername().trim() : null;
+		String password = login.getPassword();
+		if (username == null || username.isEmpty() || password == null || password.isEmpty()) {
+			throw new TaskTitleException("Username and password are required.");
+		}
 		User user = userService.findUserByEmailId(username, 0);
-		if (user == null && username != null && !username.endsWith("|admin")) {
+		if (user == null && !username.endsWith("|admin")) {
 			user = userService.findUserByEmailId(username + "|admin", 0);
 		}
 		if (user == null) {
 			throw new TaskTitleNotFound("Email id not existing with us.");
 		} else if (isSuperAdminRole(user)) {
 			throw new TaskTitleException("Super Admin account cannot login from this endpoint.");
-		} else if (!(User.PASSWORD_ENCODER.matches(login.getPassword(), user.getPassword()))) {
+		} else if (!(User.PASSWORD_ENCODER.matches(password, user.getPassword()))) {
 			throw new TaskTitleException("Wrong password");
 		} else {
-			final JwtUser userDetails = (JwtUser) userDetailsService.loadUserByUsername(user.getEmail_id());
-			final String token = jwtTokenUtil.generateToken(userDetails, request);
-
 			int effectiveOwnerId = (user.getOwnerId() > 0) ? user.getOwnerId() : user.getId();
 			if (user.getOwnerId() <= 0) {
 				user.setOwnerId(effectiveOwnerId);
 			}
 
+			String headerBranchCode = extractCleanHeader(request, "branchCode", "X-Branch-Code");
 			String branchCode = (login.getBranchCode() != null && !login.getBranchCode().trim().isEmpty())
 					? login.getBranchCode().trim()
-					: (user.getBranchCode() != null && !user.getBranchCode().trim().isEmpty()
-							? user.getBranchCode().trim()
-							: null);
+					: (headerBranchCode != null
+							? headerBranchCode
+							: (user.getBranchCode() != null && !user.getBranchCode().trim().isEmpty()
+									? user.getBranchCode().trim()
+									: null));
 
 			OfficeBranch branch = rolesManagementService.searchOfficeBranch(
 					SearchCriteria.builder().userId(effectiveOwnerId).branchCode(branchCode).build()
@@ -476,6 +649,10 @@ public class UserController {
 			if (branch != null && branchCode == null) {
 				branchCode = branch.getBranchCode();
 			}
+
+			final JwtUser userDetails = (JwtUser) userDetailsService.loadUserByUsername(user.getEmail_id());
+			final JwtUser tokenUser = buildLoginTokenUser(userDetails, login, request, requiredOwnerId, branchCode);
+			final String token = jwtTokenUtil.generateToken(tokenUser, request);
 
 			OfficeBranchDto officeBranchDto = (branch != null) ? objectMapper.convertValue(branch, OfficeBranchDto.class) : null;
 //			Map<String, Object> langInfo = languageService.resolveLanguage(user, branch);
@@ -521,25 +698,37 @@ public class UserController {
 	@RequestMapping(value = "employee-login", method = RequestMethod.POST)
 	public ResponseEntity<Map<String, Object>> employeeLogin(@RequestBody(required = true) @Valid LoginRequest login,
 			HttpServletRequest request) {
+		login = decryptLoginRequest(login);
+		long requiredOwnerId = resolveMandatoryOwnerId(login, request);
+		String requiredBranchCode = resolveHeaderOrBodyValue(request, login != null ? login.getBranchCode() : null,
+				"branchCode", "X-Branch-Code");
+		String requiredDeviceId = resolveHeaderOrBodyValue(request, login != null ? login.getDeviceId() : null,
+				"X-Device-Id", "deviceId", "device-id", "device_id");
+		validateMandatoryLoginFields(requiredOwnerId, requiredBranchCode, requiredDeviceId);
+
 		Map<String, Object> response = new HashMap<>();
 		Map<String, Object> data = new HashMap<>();
-		User user = userService.findUserById(login.getOwnerId());
+		long bodyOwnerId = login != null ? parsePositiveLong(login.getOwnerId()) : 0L;
+		Integer lookupUserId = bodyOwnerId > 0
+				? Integer.valueOf((int) bodyOwnerId)
+				: Integer.valueOf((int) requiredOwnerId);
+		User user = userService.findUserById(lookupUserId);
 		if (user == null) {
 			throw new TaskTitleNotFound("Email id not existing with us.");
 		} else {
-			final JwtUser userDetails = (JwtUser) userDetailsService.loadUserByUsername(user.getEmail_id());
-			final String token = jwtTokenUtil.generateToken(userDetails, request);
-
 			int effectiveOwnerId = (user.getOwnerId() > 0) ? user.getOwnerId() : user.getId();
 			if (user.getOwnerId() <= 0) {
 				user.setOwnerId(effectiveOwnerId);
 			}
 
+			String headerBranchCode = extractCleanHeader(request, "branchCode", "X-Branch-Code");
 			String branchCode = (login.getBranchCode() != null && !login.getBranchCode().trim().isEmpty())
 					? login.getBranchCode().trim()
-					: (user.getBranchCode() != null && !user.getBranchCode().trim().isEmpty()
-							? user.getBranchCode().trim()
-							: null);
+					: (headerBranchCode != null
+							? headerBranchCode
+							: (user.getBranchCode() != null && !user.getBranchCode().trim().isEmpty()
+									? user.getBranchCode().trim()
+									: null));
 
 			OfficeBranch branch = rolesManagementService.searchOfficeBranch(
 					SearchCriteria.builder().userId(effectiveOwnerId).branchCode(branchCode).build()
@@ -554,6 +743,10 @@ public class UserController {
 			if (branch != null && branchCode == null) {
 				branchCode = branch.getBranchCode();
 			}
+
+			final JwtUser userDetails = (JwtUser) userDetailsService.loadUserByUsername(user.getEmail_id());
+			final JwtUser tokenUser = buildLoginTokenUser(userDetails, login, request, requiredOwnerId, branchCode);
+			final String token = jwtTokenUtil.generateToken(tokenUser, request);
 
 			OfficeBranchDto officeBranchDto = (branch != null) ? objectMapper.convertValue(branch, OfficeBranchDto.class) : null;
 			Map<String, Object> langInfo = languageService.resolveLanguage(user, branch);

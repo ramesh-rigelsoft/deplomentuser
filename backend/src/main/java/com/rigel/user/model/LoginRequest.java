@@ -1,28 +1,31 @@
 package com.rigel.user.model;
 
-import java.io.Serializable;
-import java.util.UUID;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonSetter;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
-
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 import lombok.Setter;
-import lombok.ToString;
-import lombok.Builder.Default;
 
 @Setter
 @Getter
-public class LoginRequest{
+public class LoginRequest {
     private String username;
     private String password;
-    private Integer ownerId;
+    private String ownerId;
     private String branchCode;
+    private String deviceId;
+    private String appId;
+    private String appVersion;
+    private String captchaId;
+    private String captchaText;
+
+    @JsonSetter("ownerId")
+    public void setOwnerId(String ownerId) {
+        this.ownerId = ownerId;
+    }
+
+    @JsonIgnore
+    public void setOwnerId(Integer ownerId) {
+        this.ownerId = ownerId == null ? null : String.valueOf(ownerId);
+    }
 }

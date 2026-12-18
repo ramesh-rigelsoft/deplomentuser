@@ -73,6 +73,7 @@ module.exports = {
     }),
      new webpack.DefinePlugin({
       "process.env.REACT_APP_API_URL": JSON.stringify(env.parsed.REACT_APP_API_URL),
+      "process.env.REACT_APP_LOGIN_CRYPTO_SECRET": JSON.stringify((env.parsed && env.parsed.REACT_APP_LOGIN_CRYPTO_SECRET) || process.env.REACT_APP_LOGIN_CRYPTO_SECRET || ""),
     }),
     new CopyPublicStaticPlugin(),
   ],

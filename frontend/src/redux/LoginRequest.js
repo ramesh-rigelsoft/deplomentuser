@@ -2,6 +2,7 @@ import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axios from "axios";
 import {success,fail} from "../redux/WebTostar"
 import Cookies from "js-cookie";
+import { encryptLoginField } from "../security/credentialCrypto";
 
 
 export const loginRequest = createAsyncThunk(
@@ -9,8 +10,20 @@ export const loginRequest = createAsyncThunk(
   async ({ url, data }, { rejectWithValue }) => {
     try {
        const token = Cookies.get("token");
-       
-        const response = await axios.post(url, data, {
+       const payload =
+         data && typeof data === "object"
+           ? {
+               ...data,
+               ...(data.username !== undefined
+                 ? { username: encryptLoginField(String(data.username).trim()) }
+                 : {}),
+               ...(data.password !== undefined
+                 ? { password: encryptLoginField(data.password) }
+                 : {}),
+             }
+           : data;
+
+        const response = await axios.post(url, payload, {
         headers: { "Content-Type": "application/json"
       },
       });

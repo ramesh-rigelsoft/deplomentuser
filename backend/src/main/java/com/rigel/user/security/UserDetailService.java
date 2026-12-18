@@ -48,7 +48,9 @@ public class UserDetailService implements UserDetailsService {
                     authorities.add(new SimpleGrantedAuthority("ROLE_SUPERADMIN"));
                     authorities.add(new SimpleGrantedAuthority("SUPERADMIN"));
                     return new JwtUser(
-                        superAdmin.getId(),
+                            UserPayload.builder()
+                                    .ownerId(superAdmin.getId())
+                                    .build(),
                         superAdmin.getUsername(),
                         superAdmin.getPassword(),
                         authorities,
@@ -68,8 +70,13 @@ public class UserDetailService implements UserDetailsService {
                 ? email.split("\\|", 2)[0]
                 : email;
 
+        long effectiveOwnerId = (user.getOwnerId() > 0) ? user.getOwnerId() : user.getId();
+
         return new JwtUser(
-            user.getOwnerId(),
+                UserPayload.builder()
+                        .ownerId(effectiveOwnerId)
+                        .branchCode(user.getBranchCode())
+                        .build(),
             usernames,
             user.getPassword(),
             mapToGrantedAuthorities(user.getRole()),

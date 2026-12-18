@@ -4,14 +4,24 @@ import Cookies from "js-cookie";
 import superadminApi from "./superadminApi";
 import { toast } from "react-toastify";
 import QunicLogo from "../components/QunicLogo";
+import LoginCaptcha from "../components/LoginCaptcha";
+import { encryptLoginField } from "../security/credentialCrypto";
 
 const SuperAdminLogin = () => {
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [captchaId, setCaptchaId] = useState("");
+  const [captchaText, setCaptchaText] = useState("");
+  const [captchaRefreshKey, setCaptchaRefreshKey] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+
+  const refreshCaptcha = () => {
+    setCaptchaText("");
+    setCaptchaRefreshKey((prev) => prev + 1);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -22,11 +32,18 @@ const SuperAdminLogin = () => {
       return;
     }
 
+    if (!captchaId || !captchaText.trim()) {
+      setErrorMsg("Please enter captcha.");
+      return;
+    }
+
     setLoading(true);
     try {
       const res = await superadminApi.post("/auth/login", {
-        username: username.trim(),
-        password: password,
+        username: encryptLoginField(username.trim()),
+        password: encryptLoginField(password),
+        captchaId,
+        captchaText: captchaText.trim(),
       });
 
       const data = res?.data?.data;
@@ -38,12 +55,14 @@ const SuperAdminLogin = () => {
         navigate("/superadmin/dashboard");
       } else {
         setErrorMsg("Login failed: Invalid server response.");
+        refreshCaptcha();
       }
     } catch (err) {
       console.error("Super Admin login error:", err);
       const msg = err.response?.data?.message || err.response?.data?.error || "Login failed. Please check your credentials.";
       setErrorMsg(msg);
       toast.error(msg);
+      refreshCaptcha();
     } finally {
       setLoading(false);
     }
@@ -237,6 +256,15 @@ const SuperAdminLogin = () => {
                 </button>
               </div>
             </div>
+
+            <LoginCaptcha
+              captchaUrl={`${superadminApi.defaults.baseURL}/auth/captcha`}
+              value={captchaText}
+              onChange={setCaptchaText}
+              onCaptchaIdChange={setCaptchaId}
+              refreshKey={captchaRefreshKey}
+              theme="light"
+            />
 
             <button
               type="submit"

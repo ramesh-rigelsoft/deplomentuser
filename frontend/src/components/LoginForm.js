@@ -8,8 +8,10 @@ import { navigateTo } from "../components/navigationService";
 import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "../i18n";
 import axios from "axios";
-import { BASE_URL } from "../redux/config";
+import { BASE_URL, ENDPOINT } from "../redux/config";
 import QunicLogo from "./QunicLogo";
+import LoginCaptcha from "./LoginCaptcha";
+import { encryptLoginField } from "../security/credentialCrypto";
 
 
 const HomePage = () => {
@@ -18,29 +20,50 @@ const HomePage = () => {
   const { syncLoginLanguage, t } = useTranslation();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [captchaId, setCaptchaId] = useState("");
+  const [captchaText, setCaptchaText] = useState("");
+  const [captchaRefreshKey, setCaptchaRefreshKey] = useState(0);
   const [loading, setLoading] = useState(false);
+
+  const refreshCaptcha = () => {
+    setCaptchaText("");
+    setCaptchaRefreshKey((prev) => prev + 1);
+  };
 
   const loginAccount = async () => {
     try {
-      setLoading(true);
       const trimmedUser = username.trim();
       const lowerUser = trimmedUser.toLowerCase();
+      const trimmedCaptcha = captchaText.trim();
 
       if (lowerUser === "superadmin" || lowerUser === "superadmin@qunicapp.com" || lowerUser === "superadmin@qunic.com" || lowerUser === "superadmin@rigelsoft.com") {
         fail("Super Admin account cannot login from this page.");
         return;
       }
 
-      const res = await API.loginAccount(dispatch, { username: trimmedUser, password });
+      if (!captchaId || !trimmedCaptcha) {
+        fail("Please enter captcha.");
+        return;
+      }
+
+      setLoading(true);
+      const res = await API.loginAccount(dispatch, {
+        username: encryptLoginField(trimmedUser),
+        password: encryptLoginField(password),
+        captchaId,
+        captchaText: trimmedCaptcha,
+      });
       const data = res?.payload?.data;
 
       if (data?.user?.role && ["SUPER_ADMIN", "SUPERADMIN"].includes(String(data.user.role).toUpperCase())) {
         fail("Super Admin account cannot login from this page.");
+        refreshCaptcha();
         return;
       }
 
       if (!data || !data.access_token) {
         fail(res?.payload?.message || "Wrong password");
+        refreshCaptcha();
         return;
       }
       if (res.payload.code === "200") {
@@ -72,10 +95,12 @@ const HomePage = () => {
         navigateTo("/dashboard");
       }else{
         fail(res.payload.message);
+        refreshCaptcha();
       }
     } catch (err) {
       console.log(err);
       fail(err?.response?.data?.message || "Invalid credentials or server unreachable.");
+      refreshCaptcha();
     } finally {
       setLoading(false);
     }
@@ -180,6 +205,15 @@ const HomePage = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   style={{ minHeight: "42px" }}
+                />
+
+                <LoginCaptcha
+                  captchaUrl={ENDPOINT.CAPTCHA}
+                  value={captchaText}
+                  onChange={setCaptchaText}
+                  onCaptchaIdChange={setCaptchaId}
+                  refreshKey={captchaRefreshKey}
+                  theme="dark"
                 />
 
                 <button

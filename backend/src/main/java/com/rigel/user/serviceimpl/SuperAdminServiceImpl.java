@@ -40,8 +40,10 @@ import com.rigel.user.model.SuperAdminAuditLog;
 import com.rigel.user.model.User;
 import com.rigel.user.model.UserSubscription;
 import com.rigel.user.model.UserSubscriptionLog;
+import com.rigel.user.security.CredentialCryptoUtil;
 import com.rigel.user.security.JwtTokenUtil;
 import com.rigel.user.security.JwtUser;
+import com.rigel.user.security.UserPayload;
 import com.rigel.user.service.IDiscountCouponService;
 import com.rigel.user.service.ILanguageService;
 import com.rigel.user.service.IRazorpayService;
@@ -79,6 +81,13 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
 
     @Autowired(required = false)
     private IOnlineOrderDao onlineOrderDao;
+
+    @Autowired(required = false)
+    private CredentialCryptoUtil credentialCryptoUtil;
+
+    private CredentialCryptoUtil resolveCredentialCrypto() {
+        return credentialCryptoUtil != null ? credentialCryptoUtil : CredentialCryptoUtil.defaultInstance();
+    }
 
     @EventListener(ApplicationReadyEvent.class)
     public void initDefaultSuperAdmin() {
@@ -124,6 +133,10 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
 
     @Override
     public Map<String, Object> login(String username, String password, HttpServletRequest request) {
+        CredentialCryptoUtil crypto = resolveCredentialCrypto();
+        username = crypto.decrypt(username);
+        password = crypto.decrypt(password);
+
         if (username == null || username.trim().isEmpty() || password == null || password.trim().isEmpty()) {
             throw new BadGatewayRequest("Username and password are required.");
         }
@@ -154,7 +167,9 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         authorities.add(new SimpleGrantedAuthority("SUPERADMIN"));
 
         JwtUser jwtUser = new JwtUser(
-                admin.getId(),
+                UserPayload.builder()
+                        .ownerId(admin.getId())
+                        .build(),
                 admin.getUsername(),
                 admin.getPassword(),
                 authorities,
