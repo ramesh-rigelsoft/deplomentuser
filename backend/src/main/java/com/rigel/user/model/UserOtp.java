@@ -59,7 +59,8 @@ public class UserOtp implements Serializable{
 	
 	private String softwareType;
 	
-	private int userId;
+	@Builder.Default
+	private Long userId = 0L;
 	
     
 	

@@ -234,7 +234,12 @@ public class UserController {
 			String username = resetPassword.getMobile_no();
 			User user = userService.findUserByEmailId(username, 0L);
 			if (user != null) {
-				UserOtp userOtp = UserOtp.builder().emailId(user.getEmail_id()).softwareType(user.getSoftwareType()).mobile_no(username).build();
+				UserOtp userOtp = UserOtp.builder()
+						.userId(user.getId() != null ? user.getId() : 0L)
+						.emailId(user.getEmail_id())
+						.softwareType(user.getSoftwareType())
+						.mobile_no(username)
+						.build();
 				userService.saveUserOTP(userOtp);
 				data.put("access_token", "sdfghjk");
 				data.put("user", userOtp);
