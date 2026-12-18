@@ -346,7 +346,7 @@ export default function RBACPermissionPanel() {
                         className={`btn btn-sm rounded-3 flex-fill fw-semibold py-2 ${
                           active
                             ? "btn-primary shadow-sm"
-                            : "btn-outline-secondary bg-white"
+                            : "btn-outline-secondary"
                         }`}
                       >
                         {role.name}

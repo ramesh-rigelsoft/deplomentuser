@@ -61,7 +61,7 @@ export default function BlogIndexPage() {
                         type="button"
                         onClick={() => setActiveCategory(cat)}
                         className={`btn btn-sm fw-bold rounded-pill px-3 py-2 ${
-                          activeCategory === cat ? "btn-primary" : "btn-outline-secondary bg-white"
+                          activeCategory === cat ? "btn-primary" : "btn-outline-secondary"
                         }`}
                       >
                         {cat}
