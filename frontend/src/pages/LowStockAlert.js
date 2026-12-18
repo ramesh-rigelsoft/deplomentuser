@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useDispatch } from "react-redux";
 import Cookies from "js-cookie";
+import CreatableSelect from "react-select/creatable";
 import {
   FaBoxes,
   FaPlus,
@@ -18,6 +19,7 @@ import { success, fail } from "../redux/WebTostar";
 import { useTranslation } from "../i18n";
 import devicesData from "../components/data/device.json";
 import itemBrandsData from "../components/data/itembrand.json";
+import { getModelOptions } from "../components/data/deviceModelHelper";
 
 const EMPTY_FORM = (ownerId, branchCode = "") => ({
   id: null,
@@ -81,6 +83,14 @@ export default function LowStockAlert() {
   const [modalMode, setModalMode] = useState("add"); // "add" | "edit"
   const [formData, setFormData] = useState(EMPTY_FORM(ownerId));
   const [formErrors, setFormErrors] = useState({});
+  const [modelInputValue, setModelInputValue] = useState("");
+  const [modelMenuOpen, setModelMenuOpen] = useState(false);
+
+  const closeModal = () => {
+    setShowModal(false);
+    setModelInputValue("");
+    setModelMenuOpen(false);
+  };
 
   useEffect(() => {
     if (ownerId) {
@@ -90,15 +100,17 @@ export default function LowStockAlert() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ownerId]);
 
-  // Escape key closes modal
+  // Escape key closes modal (unless model dropdown menu is open)
   useEffect(() => {
     if (!showModal) return undefined;
     const onKey = (e) => {
-      if (e.key === "Escape" && !submitting) setShowModal(false);
+      if (e.key === "Escape" && !submitting && !modelMenuOpen) {
+        closeModal();
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [showModal, submitting]);
+  }, [showModal, submitting, modelMenuOpen]);
 
   const loadBranches = () => {
     if (!ownerId) return;
@@ -148,6 +160,8 @@ export default function LowStockAlert() {
     setModalMode("add");
     setFormData(EMPTY_FORM(ownerId, branches.length > 0 ? branches[0].branchCode : ""));
     setFormErrors({});
+    setModelInputValue("");
+    setModelMenuOpen(false);
     setShowModal(true);
   };
 
@@ -188,6 +202,8 @@ export default function LowStockAlert() {
       status: alert.status
     });
     setFormErrors({});
+    setModelInputValue("");
+    setModelMenuOpen(false);
     setShowModal(true);
   };
 
@@ -230,6 +246,8 @@ export default function LowStockAlert() {
 
     const itemId = findItemId(formData.categoryType);
     const alertSKUCode = `${resolvedBrand}|${itemId}`;
+    const typedModel = modelInputValue && modelInputValue.trim() ? modelInputValue.trim() : "";
+    const finalModel = typedModel || (formData.model && formData.model.trim() ? formData.model.trim() : "");
 
     const payload = {
       id: formData.id,
@@ -237,7 +255,7 @@ export default function LowStockAlert() {
       branchCode: formData.branchCode.trim(),
       categoryType: formData.categoryType.trim(),
       brand: resolvedBrand,
-      model: formData.model && formData.model.trim() ? formData.model.trim() : "All Models",
+      model: finalModel || "All Models",
       skuCode: alertSKUCode,
       minimumStockCount: parseInt(formData.minimumStockCount, 10),
       status: formData.status
@@ -249,7 +267,7 @@ export default function LowStockAlert() {
         const code = res?.payload?.code || res?.code;
         if (code === "200" || res?.payload?.status === "OK") {
           success(modalMode === "add" ? "Alert created" : "Alert updated");
-          setShowModal(false);
+          closeModal();
           loadAlerts(selectedBranchFilter);
         } else {
           fail(res?.payload?.message || res?.message || "Could not save the alert");
@@ -308,6 +326,118 @@ export default function LowStockAlert() {
   if (!brandOptions.some((b) => b.value && b.value.toLowerCase() === "other")) {
     brandOptions.push({ value: "Other", label: "Other" });
   }
+
+  const effectiveBrand =
+    formData.selectedBrand === "Other" ? formData.customBrand : formData.selectedBrand;
+
+  const modelOptions = useMemo(() => {
+    const list = [{ value: "All Models", label: "All Models" }];
+    const seen = new Set(["all models"]);
+
+    const suggested = getModelOptions(formData.categoryType, effectiveBrand);
+    for (const opt of suggested) {
+      const val = String(opt?.value || "").trim();
+      const key = val.toLowerCase();
+      if (val && !seen.has(key)) {
+        seen.add(key);
+        list.push({ value: val, label: opt.label || val });
+      }
+    }
+
+    const typeLower = (formData.categoryType || "").trim().toLowerCase();
+    const brandLower = (effectiveBrand || "").trim().toLowerCase();
+    for (const alert of alerts) {
+      const m = String(alert?.model || "").trim();
+      if (!m) continue;
+      const alertTypeLower = String(alert?.categoryType || "").trim().toLowerCase();
+      const alertBrandLower = String(alert?.brand || "").trim().toLowerCase();
+      const matchesType = !typeLower || alertTypeLower === typeLower;
+      const matchesBrand = !brandLower || alertBrandLower === brandLower;
+      const key = m.toLowerCase();
+      if (matchesType && matchesBrand && !seen.has(key)) {
+        seen.add(key);
+        list.push({ value: m, label: m });
+      }
+    }
+
+    return list;
+  }, [formData.categoryType, effectiveBrand, alerts]);
+
+  const selectedModelOption = formData.model
+    ? modelOptions.find((o) => o.value.toLowerCase() === formData.model.trim().toLowerCase()) || {
+        value: formData.model,
+        label: formData.model
+      }
+    : null;
+
+  const modelSelectStyles = {
+    control: (base, state) => ({
+      ...base,
+      minHeight: 38,
+      borderRadius: "0.375rem",
+      borderColor: state.isFocused ? "#86b7fe" : "#dee2e6",
+      boxShadow: state.isFocused ? "0 0 0 0.25rem rgba(13, 110, 253, 0.25)" : "none",
+      fontSize: "0.95rem",
+      "&:hover": {
+        borderColor: state.isFocused ? "#86b7fe" : "#adb5bd"
+      }
+    }),
+    valueContainer: (base) => ({
+      ...base,
+      padding: "2px 12px"
+    }),
+    placeholder: (base) => ({
+      ...base,
+      color: "#6c757d",
+      fontSize: "0.9rem"
+    }),
+    indicatorsContainer: (base) => ({
+      ...base,
+      height: 36
+    }),
+    dropdownIndicator: (base) => ({
+      ...base,
+      padding: "4px 8px",
+      color: "#495057"
+    }),
+    clearIndicator: (base) => ({
+      ...base,
+      padding: "4px 6px",
+      color: "#6c757d"
+    }),
+    indicatorSeparator: (base) => ({
+      ...base,
+      backgroundColor: "#dee2e6"
+    }),
+    menuPortal: (base) => ({
+      ...base,
+      zIndex: 2000
+    }),
+    menu: (base) => ({
+      ...base,
+      zIndex: 2000,
+      borderRadius: "0.5rem",
+      boxShadow: "0 10px 25px rgba(15, 23, 42, 0.14)",
+      overflow: "hidden"
+    }),
+    menuList: (base) => ({
+      ...base,
+      maxHeight: 240,
+      padding: "4px 0"
+    }),
+    option: (base, state) => ({
+      ...base,
+      fontSize: "0.9rem",
+      padding: "8px 12px",
+      cursor: "pointer",
+      backgroundColor: state.isSelected
+        ? "#0d6efd"
+        : state.isFocused
+          ? "#e9f2ff"
+          : "#fff",
+      color: state.isSelected ? "#fff" : "#212529"
+    })
+  };
 
   // Filtering
   const q = searchQuery.toLowerCase();
@@ -591,7 +721,7 @@ export default function LowStockAlert() {
         <div
           className="lsa-modal-backdrop"
           onMouseDown={(e) => {
-            if (e.target === e.currentTarget && !submitting) setShowModal(false);
+            if (e.target === e.currentTarget && !submitting) closeModal();
           }}
         >
           <div className="lsa-modal" role="dialog" aria-modal="true" aria-labelledby="lsa-modal-title">
@@ -606,7 +736,7 @@ export default function LowStockAlert() {
                 type="button"
                 className="btn-close"
                 aria-label="Close"
-                onClick={() => setShowModal(false)}
+                onClick={closeModal}
                 disabled={submitting}
               />
             </div>
@@ -643,16 +773,18 @@ export default function LowStockAlert() {
                       id="lsa-f-cat"
                       className="form-select"
                       value={formData.category}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        setModelInputValue("");
                         setFormData({
                           ...formData,
                           category: e.target.value,
                           categoryType: "",
                           selectedBrand: "",
                           customBrand: "",
-                          brand: ""
-                        })
-                      }
+                          brand: "",
+                          model: ""
+                        });
+                      }}
                     >
                       <option value="">{t("select_category", "Select category")}</option>
                       {devicesData?.categories?.map((cat) => (
@@ -672,15 +804,17 @@ export default function LowStockAlert() {
                         id="lsa-f-type"
                         className={`form-select ${formErrors.categoryType ? "is-invalid" : ""}`}
                         value={formData.categoryType}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          setModelInputValue("");
                           setFormData({
                             ...formData,
                             categoryType: e.target.value,
                             selectedBrand: "",
                             customBrand: "",
-                            brand: ""
-                          })
-                        }
+                            brand: "",
+                            model: ""
+                          });
+                        }}
                       >
                         <option value="">{t("select_item_type", "Select item type")}</option>
                         {itemTypeOptions.map((name) => (
@@ -714,10 +848,12 @@ export default function LowStockAlert() {
                           value={formData.selectedBrand}
                           onChange={(e) => {
                             const val = e.target.value;
+                            setModelInputValue("");
                             setFormData((prev) => ({
                               ...prev,
                               selectedBrand: val,
-                              brand: val === "Other" ? prev.customBrand : val
+                              brand: val === "Other" ? prev.customBrand : val,
+                              model: ""
                             }));
                           }}
                         >
@@ -773,13 +909,62 @@ export default function LowStockAlert() {
                     <label className="form-label small fw-semibold" htmlFor="lsa-f-model">
                       {t("model", "Model name / number")}
                     </label>
-                    <input
-                      id="lsa-f-model"
-                      type="text"
-                      className="form-control"
-                      placeholder="e.g. iPhone 15, Galaxy S23, Latitude 5420 (optional)"
-                      value={formData.model}
-                      onChange={(e) => setFormData({ ...formData, model: e.target.value })}
+                    <CreatableSelect
+                      inputId="lsa-f-model"
+                      isClearable
+                      isSearchable
+                      options={modelOptions}
+                      value={selectedModelOption}
+                      inputValue={modelInputValue}
+                      onInputChange={(val, meta) => {
+                        if (meta.action === "input-change") {
+                          setModelInputValue(val);
+                        } else if (meta.action === "set-value") {
+                          setModelInputValue("");
+                        }
+                      }}
+                      onChange={(option) => {
+                        setModelInputValue("");
+                        setFormData((prev) => ({
+                          ...prev,
+                          model: option ? option.value : ""
+                        }));
+                      }}
+                      onCreateOption={(inputVal) => {
+                        const trimmed = inputVal.trim();
+                        setModelInputValue("");
+                        if (trimmed) {
+                          setFormData((prev) => ({ ...prev, model: trimmed }));
+                        }
+                      }}
+                      onBlur={() => {
+                        const trimmed = modelInputValue.trim();
+                        if (trimmed) {
+                          setFormData((prev) => ({ ...prev, model: trimmed }));
+                          setModelInputValue("");
+                        }
+                      }}
+                      onMenuOpen={() => setModelMenuOpen(true)}
+                      onMenuClose={() => setModelMenuOpen(false)}
+                      createOptionPosition="first"
+                      formatCreateLabel={(val) => `Use "${val}"`}
+                      isValidNewOption={(val, _selected, opts) => {
+                        const trimmed = (val || "").trim();
+                        return (
+                          Boolean(trimmed) &&
+                          !opts.some((o) => o.value.toLowerCase() === trimmed.toLowerCase())
+                        );
+                      }}
+                      noOptionsMessage={({ inputValue }) =>
+                        inputValue
+                          ? `Press Enter or click outside to use "${inputValue}"`
+                          : "Select item type & brand or type any model"
+                      }
+                      placeholder={t("model_select_placeholder", "Search, select or type model (optional)")}
+                      menuPortalTarget={typeof document !== "undefined" ? document.body : null}
+                      menuPosition="fixed"
+                      menuPlacement="auto"
+                      styles={modelSelectStyles}
                     />
                   </div>
 
@@ -852,7 +1037,7 @@ export default function LowStockAlert() {
                 <button
                   type="button"
                   className="btn btn-outline-secondary btn-sm px-3"
-                  onClick={() => setShowModal(false)}
+                  onClick={closeModal}
                   disabled={submitting}
                 >
                   {t("cancel", "Cancel")}
