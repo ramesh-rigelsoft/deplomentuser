@@ -587,6 +587,10 @@ public class SuperAdminDaoImpl implements ISuperAdminDao {
         if (log.getCreatedAt() == null) {
             log.setCreatedAt(LocalDateTime.now());
         }
+        if (log.getId() != null && !log.getId().isBlank()) {
+            return entityManager.merge(log);
+        }
+        log.setId(null);
         entityManager.persist(log);
         return log;
     }
