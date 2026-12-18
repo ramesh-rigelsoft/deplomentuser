@@ -58,7 +58,7 @@ public class LowStockAlertServiceTest {
         when(dao.save(any(LowStockAlert.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         LowStockAlertDto dto = LowStockAlertDto.builder()
-                .ownerId(1)
+                .ownerId(1L)
                 .branchCode("BR001")
                 .brand("Apple")
                 .categoryType("Smartphone")

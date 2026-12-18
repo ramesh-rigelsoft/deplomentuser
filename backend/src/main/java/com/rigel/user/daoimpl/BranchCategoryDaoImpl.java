@@ -51,7 +51,7 @@ public class BranchCategoryDaoImpl implements IBranchCategoryDao {
     }
 
     @Override
-    public List<BranchCategory> findByOwner(Integer ownerId) {
+    public List<BranchCategory> findByOwner(Long ownerId) {
         return entityManager.createQuery(
                 "SELECT b FROM BranchCategory b WHERE b.ownerId = :ownerId ORDER BY b.category ASC, b.categoryType ASC",
                 BranchCategory.class)
@@ -60,7 +60,7 @@ public class BranchCategoryDaoImpl implements IBranchCategoryDao {
     }
 
     @Override
-    public List<BranchCategory> findByOwnerAndBranch(Integer ownerId, String branchCode) {
+    public List<BranchCategory> findByOwnerAndBranch(Long ownerId, String branchCode) {
         if (branchCode == null || branchCode.trim().isEmpty() || "ALL".equalsIgnoreCase(branchCode.trim())) {
             return findByOwner(ownerId);
         }
@@ -73,7 +73,7 @@ public class BranchCategoryDaoImpl implements IBranchCategoryDao {
     }
 
     @Override
-    public boolean exists(Integer ownerId, String branchCode, String category, String categoryType) {
+    public boolean exists(Long ownerId, String branchCode, String category, String categoryType) {
         Long count = entityManager.createQuery(
                 "SELECT COUNT(b) FROM BranchCategory b WHERE b.ownerId = :ownerId AND LOWER(b.branchCode) = LOWER(:branchCode) AND LOWER(b.category) = LOWER(:category) AND LOWER(b.categoryType) = LOWER(:categoryType)",
                 Long.class)
@@ -96,7 +96,7 @@ public class BranchCategoryDaoImpl implements IBranchCategoryDao {
     }
 
     @Override
-    public int deleteByBranch(Integer ownerId, String branchCode) {
+    public int deleteByBranch(Long ownerId, String branchCode) {
         return entityManager.createQuery(
                 "DELETE FROM BranchCategory b WHERE b.ownerId = :ownerId AND LOWER(b.branchCode) = LOWER(:branchCode)")
                 .setParameter("ownerId", ownerId)

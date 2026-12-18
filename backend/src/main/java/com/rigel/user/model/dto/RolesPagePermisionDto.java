@@ -39,7 +39,7 @@ public class RolesPagePermisionDto {
  	@Column(name = "can_delete")
  	private boolean canDelete;
  	
- 	private int ownerId;
+ 	private Long ownerId;
  	
  	private String branchCode;
  	

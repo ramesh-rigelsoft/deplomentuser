@@ -85,7 +85,7 @@ public class LoginLowStockAlertTest {
 
         LowStockAlert alert1 = LowStockAlert.builder()
                 .id(101L)
-                .ownerId(1)
+                .ownerId(1L)
                 .branchCode("BR001")
                 .categoryType("Smartphone")
                 .brand("Apple")
@@ -95,7 +95,7 @@ public class LoginLowStockAlertTest {
                 .status(true)
                 .build();
 
-        when(lowStockAlertService.getAlerts(eq(1), any())).thenReturn(List.of(alert1));
+        when(lowStockAlertService.getAlerts(eq(1L), any())).thenReturn(List.of(alert1));
 
         LoginRequest request = new LoginRequest();
         request.setUsername("owner@test.com");

@@ -28,7 +28,7 @@ public class SubscriptionPlanDaoImpl implements ISubscriptionPlanDao {
 	}
 	
 	@Override
-	public void deactivateSubscription(Integer ownerId, String branchCode) {
+	public void deactivateSubscription(Long ownerId, String branchCode) {
 
 	    entityManager.createQuery(
 	            "UPDATE UserSubscription u " +
@@ -65,7 +65,7 @@ public class SubscriptionPlanDaoImpl implements ISubscriptionPlanDao {
 		}
 		jpql.append("ORDER BY us.createdAt DESC");
 		TypedQuery<UserSubscription> query = entityManager.createQuery(jpql.toString(), UserSubscription.class);
-		query.setParameter("ownerId", searchCriteria.getUserId());
+		query.setParameter("ownerId", searchCriteria.getOwnerId() != null ? searchCriteria.getOwnerId() : 0L);
 		if (searchCriteria.getBranchCode() != null && !searchCriteria.getBranchCode().strip().isEmpty()) {
 			query.setParameter("branchCode", searchCriteria.getBranchCode());
 		}

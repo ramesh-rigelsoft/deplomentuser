@@ -41,7 +41,7 @@ public class BranchCategory implements Serializable {
     private Long id;
 
     @Column(name = "owner_id", nullable = false)
-    private Integer ownerId;
+    private Long ownerId;
 
     @Column(name = "branch_id", length = 100)
     private String branchId;

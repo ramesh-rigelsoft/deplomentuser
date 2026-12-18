@@ -180,7 +180,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 	}
 
 	@Override
-	public UserSubscription getSubscriptionPlanByOwnerId(Integer ownerId,String branchCode) {
+	public UserSubscription getSubscriptionPlanByOwnerId(Long ownerId,String branchCode) {
 		return rolesManagementDao.getSubscriptionPlanByOwnerId(ownerId,branchCode);
 	}
 
@@ -190,7 +190,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 	}
 
 	@Override
-	public void deactivateSubscription(Integer ownerId, String branchCode) {
+	public void deactivateSubscription(Long ownerId, String branchCode) {
 		 subscriptionPlanDao.deactivateSubscription(ownerId, branchCode);		
 	}
 

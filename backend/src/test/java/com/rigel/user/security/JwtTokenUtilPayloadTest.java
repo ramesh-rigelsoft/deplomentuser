@@ -273,7 +273,7 @@ public class JwtTokenUtilPayloadTest {
         when(userDetailsService.loadUserByUsername(eq("owner@test.com|admin"))).thenReturn(loadedJwtUser);
         when(rolesManagementService.searchOfficeBranch(any())).thenReturn(Collections.emptyList());
         when(languageService.resolveLanguage(any(), any())).thenReturn(Collections.emptyMap());
-        when(lowStockAlertService.getAlerts(eq(10), any())).thenReturn(Collections.emptyList());
+        when(lowStockAlertService.getAlerts(eq(10L), any())).thenReturn(Collections.emptyList());
 
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("X-Device-Id", "dev-hdr");
@@ -288,7 +288,7 @@ public class JwtTokenUtilPayloadTest {
         LoginRequest reqBody = new LoginRequest();
         reqBody.setUsername("owner@test.com");
         reqBody.setPassword("pass123");
-        reqBody.setOwnerId(10);
+        reqBody.setOwnerId(10L);
         reqBody.setBranchCode("BR_BODY");
         reqBody.setDeviceId("dev-body");
         reqBody.setAppId("2");
@@ -388,7 +388,7 @@ public class JwtTokenUtilPayloadTest {
                 .thenReturn(buildRegularJwtUser(10L, null, "owner@test.com"));
         when(rolesManagementService.searchOfficeBranch(any())).thenReturn(Collections.emptyList());
         when(languageService.resolveLanguage(any(), any())).thenReturn(Collections.emptyMap());
-        when(lowStockAlertService.getAlerts(eq(10), any())).thenReturn(Collections.emptyList());
+        when(lowStockAlertService.getAlerts(eq(10L), any())).thenReturn(Collections.emptyList());
 
         LoginRequest minimalBody = new LoginRequest();
         minimalBody.setUsername("owner@test.com");

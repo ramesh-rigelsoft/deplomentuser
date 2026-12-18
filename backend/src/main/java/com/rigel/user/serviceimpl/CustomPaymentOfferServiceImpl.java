@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -48,7 +49,7 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
     private EmailService emailService;
 
     @Override
-    public Map<String, Object> getAllOffersWithStats(String search, String status, Integer ownerId) {
+    public Map<String, Object> getAllOffersWithStats(String search, String status, Long ownerId) {
         List<CustomPaymentOffer> offers = offerDao.getAllOffers(search, status, ownerId);
         LocalDateTime now = LocalDateTime.now();
 
@@ -87,13 +88,13 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
         LocalDateTime validUntil = parseDateTime(getString(payload, "validUntil"), true);
         boolean sendEmail = payload.get("sendEmail") == null || Boolean.parseBoolean(String.valueOf(payload.get("sendEmail")));
 
-        Map<Integer, String> targetBranchByOwner = new LinkedHashMap<>();
+        Map<Long, String> targetBranchByOwner = new LinkedHashMap<>();
         if (payload.get("targets") instanceof List<?>) {
             for (Object item : (List<?>) payload.get("targets")) {
                 if (item instanceof Map<?, ?>) {
                     Map<?, ?> tm = (Map<?, ?>) item;
-                    Integer id = parseIntOrNull(tm.get("ownerId"));
-                    if (id != null && id > 0) {
+                    Long id = parseLongOrNull(tm.get("ownerId"));
+                    if (id != null && id > 0L) {
                         Object bObj = tm.get("branchCode");
                         String bCode = bObj != null ? trimOrNull(String.valueOf(bObj)) : null;
                         targetBranchByOwner.put(id, bCode);
@@ -113,15 +114,15 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
 
         if (payload.get("ownerIds") instanceof List<?>) {
             for (Object item : (List<?>) payload.get("ownerIds")) {
-                Integer id = parseIntOrNull(item);
-                if (id != null && id > 0 && !targetBranchByOwner.containsKey(id)) {
+                Long id = parseLongOrNull(item);
+                if (id != null && id > 0L && !targetBranchByOwner.containsKey(id)) {
                     String mappedBranch = ownerBranchMap.get(String.valueOf(id));
                     targetBranchByOwner.put(id, mappedBranch);
                 }
             }
         }
-        Integer singleOwnerId = parseIntOrNull(payload.get("ownerId"));
-        if (singleOwnerId != null && singleOwnerId > 0) {
+        Long singleOwnerId = parseLongOrNull(payload.get("ownerId"));
+        if (singleOwnerId != null && singleOwnerId > 0L) {
             String singleBranch = trimOrNull(getString(payload, "branchCode"));
             if (singleBranch == null) {
                 singleBranch = trimOrNull(getString(payload, "assignedBranchCode"));
@@ -139,8 +140,8 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
         LocalDateTime now = LocalDateTime.now();
         List<Map<String, Object>> createdOffers = new ArrayList<>();
 
-        for (Map.Entry<Integer, String> entry : targetBranchByOwner.entrySet()) {
-            Integer ownerId = entry.getKey();
+        for (Map.Entry<Long, String> entry : targetBranchByOwner.entrySet()) {
+            Long ownerId = entry.getKey();
             String requestedBranch = entry.getValue();
             User owner = superAdminDao.getOwnerById(ownerId);
             if (owner == null) {
@@ -298,7 +299,7 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
     }
 
     @Override
-    public List<Map<String, Object>> getOwnerOffers(int ownerId) {
+    public List<Map<String, Object>> getOwnerOffers(Long ownerId) {
         List<CustomPaymentOffer> list = offerDao.getOffersByOwnerId(ownerId);
         LocalDateTime now = LocalDateTime.now();
         List<Map<String, Object>> result = new ArrayList<>();
@@ -313,12 +314,12 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
 
     @Override
     @Transactional
-    public Map<String, Object> initiateOfferPayment(int ownerId, int offerId, String branchCode) {
+    public Map<String, Object> initiateOfferPayment(Long ownerId, int offerId, String branchCode) {
         CustomPaymentOffer offer = offerDao.findById(offerId);
         if (offer == null) {
             throw new TaskTitleNotFound("Offer not found.");
         }
-        if (offer.getOwnerId() != ownerId) {
+        if (ownerId == null || !Objects.equals(offer.getOwnerId(), ownerId)) {
             throw new BadGatewayRequest("This offer does not belong to your account.");
         }
         if (!"PENDING".equalsIgnoreCase(offer.getStatus())) {
@@ -403,13 +404,13 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
 
     @Override
     @Transactional
-    public Map<String, Object> verifyOfferPayment(int ownerId, int offerId, String branchCode, String orderId,
+    public Map<String, Object> verifyOfferPayment(Long ownerId, int offerId, String branchCode, String orderId,
             String paymentId, String signature) {
         CustomPaymentOffer offer = offerDao.findById(offerId);
         if (offer == null) {
             throw new TaskTitleNotFound("Offer not found.");
         }
-        if (offer.getOwnerId() != ownerId) {
+        if (ownerId == null || !Objects.equals(offer.getOwnerId(), ownerId)) {
             throw new BadGatewayRequest("This offer does not belong to your account.");
         }
         if ("PAID".equalsIgnoreCase(offer.getStatus())) {
@@ -556,7 +557,7 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
         return m;
     }
 
-    private String resolveOwnerBranch(int ownerId, String requestedBranch) {
+    private String resolveOwnerBranch(Long ownerId, String requestedBranch) {
         String clean = trimOrNull(requestedBranch);
         if (clean == null) {
             return null;
@@ -637,12 +638,12 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
         }
     }
 
-    private Integer parseIntOrNull(Object val) {
+    private Long parseLongOrNull(Object val) {
         if (val == null) return null;
-        if (val instanceof Number) return ((Number) val).intValue();
+        if (val instanceof Number) return ((Number) val).longValue();
         try {
             String s = String.valueOf(val).trim();
-            return s.isEmpty() ? null : Integer.parseInt(s);
+            return s.isEmpty() ? null : Long.parseLong(s);
         } catch (NumberFormatException e) {
             return null;
         }

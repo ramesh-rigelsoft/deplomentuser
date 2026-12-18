@@ -39,7 +39,7 @@ public class CouponRedemptionLog implements Serializable {
     @Column(length = 50)
     private String couponCode;
 
-    private int ownerId;
+    private Long ownerId;
 
     @Column(length = 80)
     private String branchCode;

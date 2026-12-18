@@ -7,7 +7,7 @@ import com.rigel.user.model.CustomPaymentOffer;
 
 public interface ICustomPaymentOfferService {
 
-    Map<String, Object> getAllOffersWithStats(String search, String status, Integer ownerId);
+    Map<String, Object> getAllOffersWithStats(String search, String status, Long ownerId);
 
     Map<String, Object> createOffersForOwners(Map<String, Object> payload, String adminUsername);
 
@@ -17,10 +17,10 @@ public interface ICustomPaymentOfferService {
 
     void deleteOffer(int id, String adminUsername);
 
-    List<Map<String, Object>> getOwnerOffers(int ownerId);
+    List<Map<String, Object>> getOwnerOffers(Long ownerId);
 
-    Map<String, Object> initiateOfferPayment(int ownerId, int offerId, String branchCode);
+    Map<String, Object> initiateOfferPayment(Long ownerId, int offerId, String branchCode);
 
-    Map<String, Object> verifyOfferPayment(int ownerId, int offerId, String branchCode, String orderId,
+    Map<String, Object> verifyOfferPayment(Long ownerId, int offerId, String branchCode, String orderId,
             String paymentId, String signature);
 }

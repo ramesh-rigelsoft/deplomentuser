@@ -40,7 +40,7 @@ public class CouponUserAssignment implements Serializable {
     @Column(length = 50)
     private String couponCode;
 
-    private int ownerId;
+    private Long ownerId;
 
     @Builder.Default
     private int usedCount = 0;

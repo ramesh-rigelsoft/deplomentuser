@@ -42,7 +42,7 @@ public class LowStockAlertDaoImpl implements ILowStockAlertDao {
     }
 
     @Override
-    public List<LowStockAlert> findByOwner(Integer ownerId) {
+    public List<LowStockAlert> findByOwner(Long ownerId) {
         return entityManager.createQuery(
                 "SELECT a FROM LowStockAlert a WHERE a.ownerId = :ownerId ORDER BY a.updatedAt DESC",
                 LowStockAlert.class)
@@ -51,7 +51,7 @@ public class LowStockAlertDaoImpl implements ILowStockAlertDao {
     }
 
     @Override
-    public List<LowStockAlert> findByOwnerAndBranch(Integer ownerId, String branchCode) {
+    public List<LowStockAlert> findByOwnerAndBranch(Long ownerId, String branchCode) {
         if (branchCode == null || branchCode.trim().isEmpty() || "ALL".equalsIgnoreCase(branchCode.trim())) {
             return findByOwner(ownerId);
         }

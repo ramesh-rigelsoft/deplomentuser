@@ -65,7 +65,7 @@ public class LowStockAlertController {
                 return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
             }
 
-            Integer ownerId = Integer.parseInt(ownerIdObj.toString());
+            Long ownerId = Long.parseLong(ownerIdObj.toString().trim());
             String branchCode = request.get("branchCode") != null ? request.get("branchCode").toString() : null;
 
             List<LowStockAlert> alerts = lowStockAlertService.getAlerts(ownerId, branchCode);

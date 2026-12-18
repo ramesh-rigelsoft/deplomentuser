@@ -19,7 +19,7 @@ public class LowStockAlertDto implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private Long id;
-    private Integer ownerId;
+    private Long ownerId;
     private String branchCode;
     private String brand;
     private String categoryType;

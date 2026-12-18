@@ -19,7 +19,7 @@ public class BranchCategoryDto implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private Long id;
-    private Integer ownerId;
+    private Long ownerId;
     private String branchId;
     private String branchCode;
     private String category;

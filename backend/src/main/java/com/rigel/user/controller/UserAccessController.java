@@ -128,7 +128,7 @@ public class UserAccessController {
 							.pageId(p.getPageId() != null ? p.getPageId().getId() : null)
 							.pageLabel(p.getPageId() != null ? p.getPageId().getLabel() : null)
 							.pagePermittedId(p.getId())
-							.ownerId((long) p.getOwnerId())
+							.ownerId(p.getOwnerId())
 							.branchCode(p.getBranchCode())
 							.roleId(p.getRoleId() != null ? String.valueOf(p.getRoleId().getId()) : null)
 							.build())
@@ -214,14 +214,14 @@ public class UserAccessController {
 				userCount=userSubscriptionDto.getPerBranchUser();
 			}
 			
-			List<User> users = userService.findUsersByOwnerIdAndBranch(SearchCriteria.builder().branchCode(userDtoReq.getBranchCode()).userId(userDtoReq.getOwnerId()).build());
-			boolean isUpdate = userDtoReq.getId() != null && userDtoReq.getId() > 0;
+			List<User> users = userService.findUsersByOwnerIdAndBranch(SearchCriteria.builder().branchCode(userDtoReq.getBranchCode()).ownerId(userDtoReq.getOwnerId()).build());
+			boolean isUpdate = userDtoReq.getId() != null && userDtoReq.getId() > 0L;
 			int userExistingCount = isUpdate ? users.size() : users.size() + 1;
 			if (userExistingCount > userCount) {
 				throw new TaskTitleException("Max number of user already has been created in this Office");
 			}
 			
-			int targetId = isUpdate ? userDtoReq.getId() : 0;
+			Long targetId = isUpdate ? userDtoReq.getId() : 0L;
 			
 			// Check email uniqueness (excluding target user)
 			User userByEmail = userService.findOtherUserByEmail(userDtoReq.getEmail_id(), targetId);
@@ -257,7 +257,7 @@ public class UserAccessController {
 				}
 			} else {
 				user = objectMapper.convertValue(userDtoReq, User.class);
-				user.setId(0);
+				user.setId(null);
 				user.setPassword(User.PASSWORD_ENCODER.encode(userDtoReq.getPassword()));
 				user.setCreated_at(new Timestamp(new Date().getTime()));
 				user.setSoftwareKey(LicenseKeyGenerator.generateLicenseKey());

@@ -144,7 +144,7 @@ public class LowStockAlertServiceImpl implements ILowStockAlertService {
     }
 
     @Override
-    public List<LowStockAlert> getAlerts(Integer ownerId, String branchCode) {
+    public List<LowStockAlert> getAlerts(Long ownerId, String branchCode) {
         if (ownerId == null) {
             throw new IllegalArgumentException("Owner ID is required");
         }

@@ -8,9 +8,9 @@ public interface IBranchCategoryService {
 
     List<BranchCategory> saveCategories(BranchCategoryDto dto);
 
-    List<BranchCategory> getCategories(Integer ownerId, String branchCode);
+    List<BranchCategory> getCategories(Long ownerId, String branchCode);
 
     boolean deleteCategory(Long id);
 
-    int deleteByBranch(Integer ownerId, String branchCode);
+    int deleteByBranch(Long ownerId, String branchCode);
 }

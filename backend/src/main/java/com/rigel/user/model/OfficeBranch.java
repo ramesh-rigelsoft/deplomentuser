@@ -41,7 +41,7 @@ public class OfficeBranch implements Serializable {
 	private String address;
 
 	@Column(name = "ownerId", insertable = true, updatable = false)
-	private int ownerId; // reference to the user/owner
+	private Long ownerId; // reference to the user/owner
 
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;

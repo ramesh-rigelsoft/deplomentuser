@@ -24,7 +24,7 @@ public class UserSubscriptionDto{
 	
 	private int id;
     
-    private int ownerId;
+    private Long ownerId;
     private String branchCode;
     
     private boolean status;

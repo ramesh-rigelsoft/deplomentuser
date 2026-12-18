@@ -21,11 +21,11 @@ public interface IDiscountCouponDao {
 
     CouponUserAssignment saveAssignment(CouponUserAssignment assignment);
 
-    CouponUserAssignment findAssignment(int couponId, int ownerId);
+    CouponUserAssignment findAssignment(int couponId, Long ownerId);
 
     List<CouponUserAssignment> getAssignmentsByCouponId(int couponId);
 
-    List<CouponUserAssignment> getAssignmentsByOwnerId(int ownerId);
+    List<CouponUserAssignment> getAssignmentsByOwnerId(Long ownerId);
 
     void deleteAssignment(int id);
 
@@ -33,7 +33,7 @@ public interface IDiscountCouponDao {
 
     CouponRedemptionLog saveRedemptionLog(CouponRedemptionLog log);
 
-    long countRedemptionsByCouponAndOwner(int couponId, int ownerId);
+    long countRedemptionsByCouponAndOwner(int couponId, Long ownerId);
 
     List<CouponRedemptionLog> getRedemptionsByCouponId(int couponId);
 

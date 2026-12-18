@@ -13,9 +13,9 @@ public interface ICustomPaymentOfferDao {
 
     CustomPaymentOffer findByOfferCode(String offerCode);
 
-    List<CustomPaymentOffer> getAllOffers(String search, String status, Integer ownerId);
+    List<CustomPaymentOffer> getAllOffers(String search, String status, Long ownerId);
 
-    List<CustomPaymentOffer> getOffersByOwnerId(int ownerId);
+    List<CustomPaymentOffer> getOffersByOwnerId(Long ownerId);
 
     void delete(int id);
 

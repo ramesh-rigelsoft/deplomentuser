@@ -1,5 +1,6 @@
 package com.rigel.user.daoimpl;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -54,7 +55,7 @@ public class CustomPaymentOfferDaoImpl implements ICustomPaymentOfferDao {
     }
 
     @Override
-    public List<CustomPaymentOffer> getAllOffers(String search, String status, Integer ownerId) {
+    public List<CustomPaymentOffer> getAllOffers(String search, String status, Long ownerId) {
         StringBuilder jpql = new StringBuilder("SELECT o FROM CustomPaymentOffer o WHERE 1=1 ");
         Map<String, Object> params = new HashMap<>();
 
@@ -63,7 +64,7 @@ public class CustomPaymentOfferDaoImpl implements ICustomPaymentOfferDao {
             params.put("status", status.trim());
         }
 
-        if (ownerId != null && ownerId > 0) {
+        if (ownerId != null && ownerId > 0L) {
             jpql.append("AND o.ownerId = :ownerId ");
             params.put("ownerId", ownerId);
         }
@@ -80,7 +81,10 @@ public class CustomPaymentOfferDaoImpl implements ICustomPaymentOfferDao {
     }
 
     @Override
-    public List<CustomPaymentOffer> getOffersByOwnerId(int ownerId) {
+    public List<CustomPaymentOffer> getOffersByOwnerId(Long ownerId) {
+        if (ownerId == null) {
+            return Collections.emptyList();
+        }
         return entityManager.createQuery(
                 "SELECT o FROM CustomPaymentOffer o WHERE o.ownerId = :ownerId ORDER BY o.id DESC",
                 CustomPaymentOffer.class)

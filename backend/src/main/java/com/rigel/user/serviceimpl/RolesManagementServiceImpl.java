@@ -33,7 +33,7 @@ public class RolesManagementServiceImpl implements IRolesManagementService {
 
 	@Override
 	public RolesPagePermision saveRolesPagePermission(RolesPagePermision rolesPagePermision) {
-		if(rolesPagePermision.getOwnerId()<1) {
+		if (rolesPagePermision.getOwnerId() == null || rolesPagePermision.getOwnerId() < 1L) {
 			throw new ValidationException("Session Expired, Please Login again then try....");			
 		}
 		return rolesManagementDao.saveRolesPagePermission(rolesPagePermision);
@@ -55,7 +55,7 @@ public class RolesManagementServiceImpl implements IRolesManagementService {
 	}
 
 	@Override
-	public List<MenuDto> getMenus(Long roleId, Integer ownerId,String branchCode) {
+	public List<MenuDto> getMenus(Long roleId, Long ownerId,String branchCode) {
 		return rolesManagementDao.getMenus(roleId, ownerId,branchCode);
 	}
 

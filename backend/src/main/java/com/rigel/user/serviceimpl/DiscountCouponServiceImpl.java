@@ -326,7 +326,7 @@ public class DiscountCouponServiceImpl implements IDiscountCouponService {
 
     @Override
     @Transactional
-    public Map<String, Object> assignCouponToOwners(int couponId, List<Integer> ownerIds, String remarks,
+    public Map<String, Object> assignCouponToOwners(int couponId, List<Long> ownerIds, String remarks,
             boolean sendEmail, String adminUsername) {
         DiscountCoupon coupon = couponDao.findById(couponId);
         if (coupon == null) {
@@ -341,9 +341,9 @@ public class DiscountCouponServiceImpl implements IDiscountCouponService {
         int assignedCount = 0;
         int skippedCount = 0;
 
-        Set<Integer> uniqueIds = new HashSet<>(ownerIds);
-        for (Integer ownerId : uniqueIds) {
-            if (ownerId == null || ownerId <= 0) {
+        Set<Long> uniqueIds = new HashSet<>(ownerIds);
+        for (Long ownerId : uniqueIds) {
+            if (ownerId == null || ownerId <= 0L) {
                 skippedCount++;
                 continue;
             }
@@ -431,7 +431,7 @@ public class DiscountCouponServiceImpl implements IDiscountCouponService {
 
     @Override
     @Transactional
-    public void revokeAssignment(int couponId, int ownerId, String adminUsername) {
+    public void revokeAssignment(int couponId, Long ownerId, String adminUsername) {
         CouponUserAssignment assignment = couponDao.findAssignment(couponId, ownerId);
         if (assignment == null) {
             throw new TaskTitleNotFound("Assignment not found for this coupon and owner.");
@@ -472,7 +472,7 @@ public class DiscountCouponServiceImpl implements IDiscountCouponService {
     }
 
     @Override
-    public List<Map<String, Object>> getOwnerAssignedCoupons(int ownerId) {
+    public List<Map<String, Object>> getOwnerAssignedCoupons(Long ownerId) {
         List<CouponUserAssignment> assignments = couponDao.getAssignmentsByOwnerId(ownerId);
         LocalDateTime now = LocalDateTime.now();
         List<Map<String, Object>> list = new ArrayList<>();
@@ -521,7 +521,7 @@ public class DiscountCouponServiceImpl implements IDiscountCouponService {
     }
 
     @Override
-    public Map<String, Object> validateAndCalculate(String couponCode, int ownerId, SubscriptionPlan plan) {
+    public Map<String, Object> validateAndCalculate(String couponCode, Long ownerId, SubscriptionPlan plan) {
         if (couponCode == null || couponCode.trim().isEmpty()) {
             throw new BadGatewayRequest("Coupon code is required.");
         }
@@ -599,7 +599,7 @@ public class DiscountCouponServiceImpl implements IDiscountCouponService {
 
     @Override
     @Transactional
-    public CouponRedemptionLog recordRedemption(String couponCode, int ownerId, String branchCode, UserSubscription sub,
+    public CouponRedemptionLog recordRedemption(String couponCode, Long ownerId, String branchCode, UserSubscription sub,
             String gateway, String paymentId) {
         if (couponCode == null || couponCode.trim().isEmpty()) {
             return null;
@@ -646,7 +646,7 @@ public class DiscountCouponServiceImpl implements IDiscountCouponService {
     }
 
     @Override
-    public List<Map<String, Object>> getAvailableCouponsForOwner(int ownerId, String subscriptionCode) {
+    public List<Map<String, Object>> getAvailableCouponsForOwner(Long ownerId, String subscriptionCode) {
         List<DiscountCoupon> activeCoupons = couponDao.getAllCoupons(null, true, null);
         List<CouponUserAssignment> ownerAssignments = couponDao.getAssignmentsByOwnerId(ownerId);
         Set<Integer> assignedCouponIds = ownerAssignments.stream()

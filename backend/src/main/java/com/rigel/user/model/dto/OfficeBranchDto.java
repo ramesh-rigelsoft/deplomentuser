@@ -34,7 +34,7 @@ public class OfficeBranchDto  {
     @NotNull(message = "Branch Name is required")
     private String address;
    
-    private int ownerId; // reference to the user/owner
+    private Long ownerId; // reference to the user/owner
     
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

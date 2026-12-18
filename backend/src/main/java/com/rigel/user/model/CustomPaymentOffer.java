@@ -38,7 +38,7 @@ public class CustomPaymentOffer implements Serializable {
     @Column(unique = true, nullable = false, length = 50)
     private String offerCode;
 
-    private int ownerId;
+    private Long ownerId;
 
     @Column(nullable = false, length = 200)
     private String serviceName;

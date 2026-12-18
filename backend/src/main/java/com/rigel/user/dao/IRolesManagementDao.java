@@ -23,7 +23,7 @@ public interface IRolesManagementDao {
 
 	public List<Pages> fetchPagesList(SearchCriteria criteria);
 
-	public List<MenuDto> getMenus(Long roleId, Integer ownerId,String branchCode);
+	public List<MenuDto> getMenus(Long roleId, Long ownerId,String branchCode);
 	
 	public Long getRoleIdByRole(String role);
 	
@@ -35,7 +35,7 @@ public interface IRolesManagementDao {
 	public SubscriptionPlan saveSubscriptionPlan(SubscriptionPlan subscription);
 	public SubscriptionPlan findBySubscriptionCode(String code);
 	
-	public UserSubscription getSubscriptionPlanByOwnerId(Integer ownerId,String branchCode);
+	public UserSubscription getSubscriptionPlanByOwnerId(Long ownerId,String branchCode);
 
 
 }

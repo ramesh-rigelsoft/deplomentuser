@@ -74,7 +74,7 @@ public class RolesPagePermision implements Serializable {
     private boolean canDelete;
 
     @Column(name = "owner_id")
-    private int ownerId;
+    private Long ownerId;
 
     @Column(name = "branchCode")
     private String branchCode;

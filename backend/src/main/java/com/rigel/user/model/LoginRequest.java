@@ -25,7 +25,7 @@ public class LoginRequest {
     }
 
     @JsonIgnore
-    public void setOwnerId(Integer ownerId) {
+    public void setOwnerId(Long ownerId) {
         this.ownerId = ownerId == null ? null : String.valueOf(ownerId);
     }
 }

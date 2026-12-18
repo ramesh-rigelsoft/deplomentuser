@@ -22,23 +22,23 @@ public interface IDiscountCouponService {
 
     void deleteCoupon(int id, String adminUsername);
 
-    Map<String, Object> assignCouponToOwners(int couponId, List<Integer> ownerIds, String remarks, boolean sendEmail,
+    Map<String, Object> assignCouponToOwners(int couponId, List<Long> ownerIds, String remarks, boolean sendEmail,
             String adminUsername);
 
-    void revokeAssignment(int couponId, int ownerId, String adminUsername);
+    void revokeAssignment(int couponId, Long ownerId, String adminUsername);
 
     List<Map<String, Object>> getCouponAssignments(int couponId);
 
-    List<Map<String, Object>> getOwnerAssignedCoupons(int ownerId);
+    List<Map<String, Object>> getOwnerAssignedCoupons(Long ownerId);
 
     List<Map<String, Object>> getCouponRedemptions(int couponId);
 
-    Map<String, Object> validateAndCalculate(String couponCode, int ownerId, SubscriptionPlan plan);
+    Map<String, Object> validateAndCalculate(String couponCode, Long ownerId, SubscriptionPlan plan);
 
-    CouponRedemptionLog recordRedemption(String couponCode, int ownerId, String branchCode, UserSubscription sub,
+    CouponRedemptionLog recordRedemption(String couponCode, Long ownerId, String branchCode, UserSubscription sub,
             String gateway, String paymentId);
 
-    List<Map<String, Object>> getAvailableCouponsForOwner(int ownerId, String subscriptionCode);
+    List<Map<String, Object>> getAvailableCouponsForOwner(Long ownerId, String subscriptionCode);
 
     Map<String, Object> getCouponSummaryStats();
 }

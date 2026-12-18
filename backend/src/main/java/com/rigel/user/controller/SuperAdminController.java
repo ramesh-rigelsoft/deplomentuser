@@ -343,7 +343,7 @@ public class SuperAdminController {
 
     @PostMapping("/owners/{id}/branches/{branchCode}/cash-subscription")
     public ResponseEntity<Map<String, Object>> processBranchCashSubscription(
-            @PathVariable int id,
+            @PathVariable Long id,
             @PathVariable String branchCode,
             @RequestBody Map<String, Object> body,
             HttpServletRequest request) {
@@ -585,7 +585,7 @@ public class SuperAdminController {
         authenticateSuperAdmin(request);
         List<OfficeBranch> branches = superAdminDao.getAllBranches();
         List<Map<String, Object>> list = new java.util.ArrayList<>();
-        Map<Integer, String> ownerNames = new HashMap<>();
+        Map<Long, String> ownerNames = new HashMap<>();
 
         for (OfficeBranch b : branches) {
             Map<String, Object> bm = new HashMap<>();
@@ -593,11 +593,11 @@ public class SuperAdminController {
             bm.put("branchCode", b.getBranchCode());
             bm.put("branchName", b.getBranchName());
             bm.put("ownerId", b.getOwnerId());
-            if (!ownerNames.containsKey(b.getOwnerId())) {
+            if (b.getOwnerId() != null && !ownerNames.containsKey(b.getOwnerId())) {
                 User o = superAdminDao.getOwnerById(b.getOwnerId());
                 ownerNames.put(b.getOwnerId(), o != null ? o.getName() : "Unknown");
             }
-            bm.put("ownerName", ownerNames.get(b.getOwnerId()));
+            bm.put("ownerName", b.getOwnerId() != null ? ownerNames.get(b.getOwnerId()) : "Unknown");
             bm.put("city", b.getCity());
             bm.put("state", b.getState());
             bm.put("status", b.isStatus());
@@ -731,14 +731,14 @@ public class SuperAdminController {
             HttpServletRequest request) {
 
         String adminUser = authenticateSuperAdmin(request);
-        List<Integer> ownerIds = new java.util.ArrayList<>();
+        List<Long> ownerIds = new java.util.ArrayList<>();
         if (body != null && body.get("ownerIds") instanceof List<?>) {
             for (Object item : (List<?>) body.get("ownerIds")) {
                 if (item instanceof Number) {
-                    ownerIds.add(((Number) item).intValue());
+                    ownerIds.add(((Number) item).longValue());
                 } else if (item != null) {
                     try {
-                        ownerIds.add(Integer.parseInt(String.valueOf(item).trim()));
+                        ownerIds.add(Long.parseLong(String.valueOf(item).trim()));
                     } catch (NumberFormatException ignored) {}
                 }
             }
@@ -759,7 +759,7 @@ public class SuperAdminController {
     @DeleteMapping("/coupons/{id}/assignments/{ownerId}")
     public ResponseEntity<Map<String, Object>> revokeCouponAssignment(
             @PathVariable int id,
-            @PathVariable int ownerId,
+            @PathVariable Long ownerId,
             HttpServletRequest request) {
 
         String adminUser = authenticateSuperAdmin(request);
@@ -793,7 +793,7 @@ public class SuperAdminController {
         if (body == null || body.get("ownerId") == null || body.get("subscriptionCode") == null || body.get("couponCode") == null) {
             throw new BadGatewayRequest("ownerId, subscriptionCode, and couponCode are required.");
         }
-        int ownerId = Integer.parseInt(String.valueOf(body.get("ownerId")).trim());
+        Long ownerId = Long.parseLong(String.valueOf(body.get("ownerId")).trim());
         String subCode = String.valueOf(body.get("subscriptionCode")).trim();
         String couponCode = String.valueOf(body.get("couponCode")).trim();
 
@@ -819,7 +819,7 @@ public class SuperAdminController {
     public ResponseEntity<Map<String, Object>> getCustomOffers(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String status,
-            @RequestParam(required = false) Integer ownerId,
+            @RequestParam(required = false) Long ownerId,
             HttpServletRequest request) {
 
         authenticateSuperAdmin(request);

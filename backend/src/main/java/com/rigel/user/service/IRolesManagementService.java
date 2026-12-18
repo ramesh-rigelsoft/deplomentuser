@@ -23,7 +23,7 @@ public interface IRolesManagementService {
 	
 	public List<Pages> fetchPagesList(SearchCriteria criteria);
 	
-	public List<MenuDto> getMenus(Long roleId, Integer ownerId,String branchCode);
+	public List<MenuDto> getMenus(Long roleId, Long ownerId,String branchCode);
 	
 	public Long getRoleIdByRole(String role);
 	

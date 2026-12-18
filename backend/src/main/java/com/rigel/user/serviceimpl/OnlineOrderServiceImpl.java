@@ -369,7 +369,7 @@ public class OnlineOrderServiceImpl implements IOnlineOrderService {
         onlineOrderDao.saveOrder(order);
 
         PaymentTransaction tx = PaymentTransaction.builder()
-                .ownerId(0)
+                .ownerId(0L)
                 .onlineOrderId(order.getId())
                 .onlineOrderNumber(order.getOrderNumber())
                 .subscriptionName("Online Order " + order.getOrderNumber())
@@ -478,7 +478,7 @@ public class OnlineOrderServiceImpl implements IOnlineOrderService {
         // Signature valid -> update transaction & order
         if (tx == null) {
             tx = PaymentTransaction.builder()
-                    .ownerId(0)
+                    .ownerId(0L)
                     .onlineOrderId(order.getId())
                     .onlineOrderNumber(order.getOrderNumber())
                     .subscriptionName("Online Order " + order.getOrderNumber())

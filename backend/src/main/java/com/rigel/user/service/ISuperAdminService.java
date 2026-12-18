@@ -35,12 +35,12 @@ public interface ISuperAdminService {
 
     List<Map<String, Object>> getOwnersList(String search);
 
-    Map<String, Object> getOwnerDetail(long ownerId);
+    Map<String, Object> getOwnerDetail(Long ownerId);
 
-    Map<String, Object> processBranchCashSubscription(int ownerId, String branchCode, String subscriptionCode,
+    Map<String, Object> processBranchCashSubscription(Long ownerId, String branchCode, String subscriptionCode,
             String cashReceiptNo, String remarks, String adminUsername, HttpServletRequest request);
 
-    Map<String, Object> processBranchCashSubscription(int ownerId, String branchCode, String subscriptionCode,
+    Map<String, Object> processBranchCashSubscription(Long ownerId, String branchCode, String subscriptionCode,
             String cashReceiptNo, String remarks, String couponCode, String adminUsername, HttpServletRequest request);
 
     List<Map<String, Object>> getAllSubscriptions(String search, String status, String filterType, String startDate, String endDate);

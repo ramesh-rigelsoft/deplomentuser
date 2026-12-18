@@ -64,7 +64,7 @@ public class CustomPaymentOfferServiceTest {
         owner1.setId(1L);
         owner1.setName("Owner One");
         owner1.setEmail_id("owner1@qunicapp.com|admin");
-        when(superAdminDao.getOwnerById(1)).thenReturn(owner1);
+        when(superAdminDao.getOwnerById(1L)).thenReturn(owner1);
         when(offerDao.findByOfferCode(anyString())).thenReturn(null);
         when(offerDao.save(any(CustomPaymentOffer.class))).thenAnswer(inv -> {
             CustomPaymentOffer o = inv.getArgument(0);
@@ -73,7 +73,7 @@ public class CustomPaymentOfferServiceTest {
         });
 
         Map<String, Object> payload = new HashMap<>();
-        payload.put("ownerIds", Arrays.asList(1));
+        payload.put("ownerIds", Arrays.asList(1L));
         payload.put("serviceName", "Custom Setup Service");
         payload.put("amount", 1000);
         payload.put("sendEmail", false);
@@ -91,7 +91,7 @@ public class CustomPaymentOfferServiceTest {
         CustomPaymentOffer offer = CustomPaymentOffer.builder()
                 .id(15)
                 .offerCode("QOFF-ABC123")
-                .ownerId(1)
+                .ownerId(1L)
                 .serviceName("Branch Migration")
                 .amount(1000.0)
                 .currency("INR")
@@ -101,11 +101,11 @@ public class CustomPaymentOfferServiceTest {
         when(offerDao.save(any(CustomPaymentOffer.class))).thenAnswer(inv -> inv.getArgument(0));
 
         // Wrong owner rejected
-        assertThrows(BadGatewayRequest.class, () -> offerService.initiateOfferPayment(2, 15, "BR01"));
+        assertThrows(BadGatewayRequest.class, () -> offerService.initiateOfferPayment(2L, 15, "BR01"));
 
         // Expired offer rejected
         offer.setValidUntil(LocalDateTime.now().minusDays(1));
-        assertThrows(BadGatewayRequest.class, () -> offerService.initiateOfferPayment(1, 15, "BR01"));
+        assertThrows(BadGatewayRequest.class, () -> offerService.initiateOfferPayment(1L, 15, "BR01"));
 
         // Valid pending offer creates Razorpay order
         offer.setValidUntil(LocalDateTime.now().plusDays(5));
@@ -117,7 +117,7 @@ public class CustomPaymentOfferServiceTest {
         when(razorpayService.createOrder(anyDouble(), anyString(), anyString(), any())).thenReturn(orderMock);
         when(razorpayService.getKeyId()).thenReturn("rzp_test_123");
 
-        Map<String, Object> res = offerService.initiateOfferPayment(1, 15, "BR01");
+        Map<String, Object> res = offerService.initiateOfferPayment(1L, 15, "BR01");
         assertEquals("order_mock_offer15", res.get("orderId"));
         assertEquals(1000.0, ((Number) res.get("amount")).doubleValue());
         assertEquals("BR01", res.get("branchCode"));
@@ -129,7 +129,7 @@ public class CustomPaymentOfferServiceTest {
         CustomPaymentOffer offer = CustomPaymentOffer.builder()
                 .id(20)
                 .offerCode("QOFF-XYZ999")
-                .ownerId(1)
+                .ownerId(1L)
                 .serviceName("Priority Support")
                 .amount(1000.0)
                 .currency("INR")
@@ -141,7 +141,7 @@ public class CustomPaymentOfferServiceTest {
 
         when(razorpayService.verifyPaymentSignature("ord_1", "pay_1", "bad_sig")).thenReturn(false);
         assertThrows(BadGatewayRequest.class,
-                () -> offerService.verifyOfferPayment(1, 20, "BR01", "ord_1", "pay_1", "bad_sig"));
+                () -> offerService.verifyOfferPayment(1L, 20, "BR01", "ord_1", "pay_1", "bad_sig"));
 
         PaymentTransaction existingTx = PaymentTransaction.builder()
                 .id(99)
@@ -151,7 +151,7 @@ public class CustomPaymentOfferServiceTest {
         when(razorpayService.verifyPaymentSignature("ord_1", "pay_1", "good_sig")).thenReturn(true);
         when(superAdminDao.findPaymentTransactionByOrderId("ord_1")).thenReturn(existingTx);
 
-        Map<String, Object> res = offerService.verifyOfferPayment(1, 20, "BR01", "ord_1", "pay_1", "good_sig");
+        Map<String, Object> res = offerService.verifyOfferPayment(1L, 20, "BR01", "ord_1", "pay_1", "good_sig");
         assertNotNull(res.get("offer"));
         assertEquals("PAID", offer.getStatus());
         assertEquals("pay_1", offer.getRazorpayPaymentId());
@@ -165,11 +165,11 @@ public class CustomPaymentOfferServiceTest {
         owner1.setId(1L);
         owner1.setName("Owner One");
         OfficeBranch br1 = new OfficeBranch();
-        br1.setOwnerId(1);
+        br1.setOwnerId(1L);
         br1.setBranchCode("BR01");
 
-        when(superAdminDao.getOwnerById(1)).thenReturn(owner1);
-        when(superAdminDao.getBranchesByOwnerId(1)).thenReturn(Arrays.asList(br1));
+        when(superAdminDao.getOwnerById(1L)).thenReturn(owner1);
+        when(superAdminDao.getBranchesByOwnerId(1L)).thenReturn(Arrays.asList(br1));
         when(offerDao.findByOfferCode(anyString())).thenReturn(null);
         when(offerDao.save(any(CustomPaymentOffer.class))).thenAnswer(inv -> {
             CustomPaymentOffer o = inv.getArgument(0);
@@ -179,7 +179,7 @@ public class CustomPaymentOfferServiceTest {
 
         // Foreign branch rejected on create
         Map<String, Object> badTarget = new HashMap<>();
-        badTarget.put("ownerId", 1);
+        badTarget.put("ownerId", 1L);
         badTarget.put("branchCode", "OTHER_BR");
         Map<String, Object> badReq = new HashMap<>();
         badReq.put("targets", Arrays.asList(badTarget));
@@ -190,7 +190,7 @@ public class CustomPaymentOfferServiceTest {
 
         // Valid owner branch accepted
         Map<String, Object> goodTarget = new HashMap<>();
-        goodTarget.put("ownerId", 1);
+        goodTarget.put("ownerId", 1L);
         goodTarget.put("branchCode", "br01");
         Map<String, Object> goodReq = new HashMap<>();
         goodReq.put("targets", Arrays.asList(goodTarget));
@@ -206,7 +206,7 @@ public class CustomPaymentOfferServiceTest {
         CustomPaymentOffer assignedOffer = CustomPaymentOffer.builder()
                 .id(30)
                 .offerCode("QOFF-BR01")
-                .ownerId(1)
+                .ownerId(1L)
                 .serviceName("Branch Add-on")
                 .amount(1000.0)
                 .currency("INR")
@@ -215,7 +215,7 @@ public class CustomPaymentOfferServiceTest {
                 .build();
         when(offerDao.findById(30)).thenReturn(assignedOffer);
 
-        assertThrows(BadGatewayRequest.class, () -> offerService.initiateOfferPayment(1, 30, "BR02"));
+        assertThrows(BadGatewayRequest.class, () -> offerService.initiateOfferPayment(1L, 30, "BR02"));
 
         Map<String, Object> orderMock = new HashMap<>();
         orderMock.put("orderId", "order_mock_br01");
@@ -225,7 +225,7 @@ public class CustomPaymentOfferServiceTest {
         when(razorpayService.createOrder(anyDouble(), anyString(), anyString(), any())).thenReturn(orderMock);
         when(razorpayService.getKeyId()).thenReturn("rzp_test_123");
 
-        Map<String, Object> payOk = offerService.initiateOfferPayment(1, 30, "BR01");
+        Map<String, Object> payOk = offerService.initiateOfferPayment(1L, 30, "BR01");
         assertEquals("BR01", payOk.get("branchCode"));
         assertEquals("order_mock_br01", payOk.get("orderId"));
     }

@@ -30,7 +30,7 @@ public class UserSubscription implements Serializable {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private int id;
     
-    private int ownerId;
+    private Long ownerId;
     private String branchCode;
     
     private boolean status;

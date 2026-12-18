@@ -2,6 +2,7 @@ package com.rigel.user.daoimpl;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -145,12 +146,18 @@ public class SuperAdminDaoImpl implements ISuperAdminDao {
     }
 
     @Override
-    public User getOwnerById(int ownerId) {
+    public User getOwnerById(Long ownerId) {
+        if (ownerId == null) {
+            return null;
+        }
         return entityManager.find(User.class, ownerId);
     }
 
     @Override
-    public List<User> getChildUsersByOwnerId(int ownerId) {
+    public List<User> getChildUsersByOwnerId(Long ownerId) {
+        if (ownerId == null) {
+            return Collections.emptyList();
+        }
         return entityManager.createQuery(
                 "SELECT u FROM User u WHERE u.ownerId = :ownerId AND u.id != :ownerId AND LOWER(u.role) <> 'admin' ORDER BY u.id DESC", User.class)
                 .setParameter("ownerId", ownerId)
@@ -158,7 +165,10 @@ public class SuperAdminDaoImpl implements ISuperAdminDao {
     }
 
     @Override
-    public long countChildUsers(int ownerId) {
+    public long countChildUsers(Long ownerId) {
+        if (ownerId == null) {
+            return 0L;
+        }
         try {
             return entityManager.createQuery(
                     "SELECT COUNT(u) FROM User u WHERE u.ownerId = :ownerId AND u.id != :ownerId AND LOWER(u.role) <> 'admin'", Long.class)
@@ -170,7 +180,10 @@ public class SuperAdminDaoImpl implements ISuperAdminDao {
     }
 
     @Override
-    public List<UserSubscription> getSubscriptionsByOwnerId(int ownerId) {
+    public List<UserSubscription> getSubscriptionsByOwnerId(Long ownerId) {
+        if (ownerId == null) {
+            return Collections.emptyList();
+        }
         return entityManager.createQuery(
                 "SELECT us FROM UserSubscription us WHERE us.ownerId = :ownerId ORDER BY us.createdAt DESC", UserSubscription.class)
                 .setParameter("ownerId", ownerId)
@@ -596,7 +609,10 @@ public class SuperAdminDaoImpl implements ISuperAdminDao {
     }
 
     @Override
-    public List<OfficeBranch> getBranchesByOwnerId(int ownerId) {
+    public List<OfficeBranch> getBranchesByOwnerId(Long ownerId) {
+        if (ownerId == null) {
+            return Collections.emptyList();
+        }
         return entityManager.createQuery(
                 "SELECT b FROM OfficeBranch b WHERE b.ownerId = :ownerId ORDER BY b.createdAt ASC", OfficeBranch.class)
                 .setParameter("ownerId", ownerId)

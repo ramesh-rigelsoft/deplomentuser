@@ -33,13 +33,13 @@ public interface ISuperAdminDao {
 
     List<User> getAllOwners(String search);
 
-    User getOwnerById(long ownerId);
+    User getOwnerById(Long ownerId);
 
-    List<User> getChildUsersByOwnerId(long ownerId);
+    List<User> getChildUsersByOwnerId(Long ownerId);
 
-    long countChildUsers(long ownerId);
+    long countChildUsers(Long ownerId);
 
-    List<OfficeBranch> getBranchesByOwnerId(int ownerId);
+    List<OfficeBranch> getBranchesByOwnerId(Long ownerId);
 
     List<OfficeBranch> getAllBranches();
 
@@ -47,7 +47,7 @@ public interface ISuperAdminDao {
 
     OfficeBranch updateBranchLanguage(String branchCode, String language);
 
-    List<UserSubscription> getSubscriptionsByOwnerId(int ownerId);
+    List<UserSubscription> getSubscriptionsByOwnerId(Long ownerId);
 
     UserSubscription saveUserSubscription(UserSubscription sub);
 

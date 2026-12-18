@@ -9,9 +9,9 @@ public interface ILowStockAlertDao {
 
     LowStockAlert findById(Long id);
 
-    List<LowStockAlert> findByOwner(Integer ownerId);
+    List<LowStockAlert> findByOwner(Long ownerId);
 
-    List<LowStockAlert> findByOwnerAndBranch(Integer ownerId, String branchCode);
+    List<LowStockAlert> findByOwnerAndBranch(Long ownerId, String branchCode);
 
     boolean updateStatus(Long id, boolean status);
 

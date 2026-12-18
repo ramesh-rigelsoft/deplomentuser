@@ -36,7 +36,7 @@ public class PaymentTransaction implements Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int id;
 
-    private int ownerId;
+    private Long ownerId;
 
     private String branchCode;
 

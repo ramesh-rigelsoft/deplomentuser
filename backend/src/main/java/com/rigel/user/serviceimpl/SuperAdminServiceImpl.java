@@ -290,7 +290,9 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         long totalOwners = owners.size();
         long totalChildUsers = 0;
         for (User o : owners) {
-            totalChildUsers += superAdminDao.countChildUsers(o.getId());
+            if (o.getId() != null) {
+                totalChildUsers += superAdminDao.countChildUsers(o.getId());
+            }
         }
 
         // 3. Subscriptions Stats
@@ -642,11 +644,12 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             item.put("personalLanguageName", o.getPersonalLanguage() != null ? languageService.getLanguageName(o.getPersonalLanguage()) : null);
 
             // Count child users
-            long childCount = superAdminDao.countChildUsers(o.getId());
+            long ownerIdVal = o.getId() != null ? o.getId() : 0L;
+            long childCount = superAdminDao.countChildUsers(ownerIdVal);
             item.put("childUsersCount", childCount);
 
             // Latest / Active Subscription
-            List<UserSubscription> subs = superAdminDao.getSubscriptionsByOwnerId(o.getId());
+            List<UserSubscription> subs = superAdminDao.getSubscriptionsByOwnerId(ownerIdVal);
             UserSubscription currentSub = null;
             for (UserSubscription s : subs) {
                 if (s.isActive() && s.isStatus() && !s.isQueued()) {
@@ -677,7 +680,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
     }
 
     @Override
-    public Map<String, Object> getOwnerDetail(int ownerId) {
+    public Map<String, Object> getOwnerDetail(Long ownerId) {
         User owner = superAdminDao.getOwnerById(ownerId);
         if (owner == null) {
             throw new TaskTitleNotFound("Owner not found with ID: " + ownerId);
@@ -847,7 +850,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
 
     @Override
     @Transactional
-    public Map<String, Object> processBranchCashSubscription(int ownerId, String branchCode, String subscriptionCode,
+    public Map<String, Object> processBranchCashSubscription(Long ownerId, String branchCode, String subscriptionCode,
             String cashReceiptNo, String remarks, String adminUsername, HttpServletRequest request) {
         return processBranchCashSubscription(ownerId, branchCode, subscriptionCode, cashReceiptNo, remarks, null,
                 adminUsername, request);
@@ -855,7 +858,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
 
     @Override
     @Transactional
-    public Map<String, Object> processBranchCashSubscription(int ownerId, String branchCode, String subscriptionCode,
+    public Map<String, Object> processBranchCashSubscription(Long ownerId, String branchCode, String subscriptionCode,
             String cashReceiptNo, String remarks, String couponCode, String adminUsername, HttpServletRequest request) {
 
         User owner = superAdminDao.getOwnerById(ownerId);
@@ -1341,10 +1344,10 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         }
 
         List<PaymentTransaction> paidTxs = superAdminDao.getAllPaymentTransactions(null, "SUCCESS", start, end);
-        Map<Integer, User> ownerCache = new HashMap<>();
+        Map<Long, User> ownerCache = new HashMap<>();
         Map<String, OfficeBranch> branchCache = new HashMap<>();
         Map<Long, OnlineOrder> orderCache = new HashMap<>();
-        Map<Integer, Map<Integer, UserSubscription>> subByOwnerCache = new HashMap<>();
+        Map<Long, Map<Integer, UserSubscription>> subByOwnerCache = new HashMap<>();
 
         String cleanCategory = (category != null && !category.trim().isEmpty() && !"ALL".equalsIgnoreCase(category.trim()))
                 ? category.trim()
@@ -1388,7 +1391,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             }
 
             User owner = null;
-            if (tx.getOwnerId() > 0) {
+            if (tx.getOwnerId() != null && tx.getOwnerId() > 0L) {
                 owner = ownerCache.computeIfAbsent(tx.getOwnerId(), id -> superAdminDao.getOwnerById(id));
             }
 
@@ -1413,7 +1416,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             }
 
             UserSubscription linkedSub = null;
-            if (tx.getSubscriptionId() != null && tx.getOwnerId() > 0) {
+            if (tx.getSubscriptionId() != null && tx.getOwnerId() != null && tx.getOwnerId() > 0L) {
                 Map<Integer, UserSubscription> ownerSubs = subByOwnerCache.computeIfAbsent(tx.getOwnerId(), id -> {
                     Map<Integer, UserSubscription> m = new HashMap<>();
                     List<UserSubscription> list = superAdminDao.getSubscriptionsByOwnerId(id);

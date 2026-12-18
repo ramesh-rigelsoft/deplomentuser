@@ -98,7 +98,10 @@ public class DiscountCouponDaoImpl implements IDiscountCouponDao {
     }
 
     @Override
-    public CouponUserAssignment findAssignment(int couponId, int ownerId) {
+    public CouponUserAssignment findAssignment(int couponId, Long ownerId) {
+        if (ownerId == null) {
+            return null;
+        }
         try {
             return entityManager.createQuery(
                     "SELECT a FROM CouponUserAssignment a WHERE a.couponId = :couponId AND a.ownerId = :ownerId",
@@ -122,7 +125,7 @@ public class DiscountCouponDaoImpl implements IDiscountCouponDao {
     }
 
     @Override
-    public List<CouponUserAssignment> getAssignmentsByOwnerId(int ownerId) {
+    public List<CouponUserAssignment> getAssignmentsByOwnerId(Long ownerId) {
         return entityManager.createQuery(
                 "SELECT a FROM CouponUserAssignment a WHERE a.ownerId = :ownerId AND a.active = true ORDER BY a.assignedAt DESC",
                 CouponUserAssignment.class)
@@ -155,7 +158,7 @@ public class DiscountCouponDaoImpl implements IDiscountCouponDao {
     }
 
     @Override
-    public long countRedemptionsByCouponAndOwner(int couponId, int ownerId) {
+    public long countRedemptionsByCouponAndOwner(int couponId, Long ownerId) {
         try {
             return entityManager.createQuery(
                     "SELECT COUNT(r) FROM CouponRedemptionLog r WHERE r.couponId = :couponId AND r.ownerId = :ownerId",

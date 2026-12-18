@@ -11,13 +11,13 @@ public interface IBranchCategoryDao {
 
     BranchCategory findById(Long id);
 
-    List<BranchCategory> findByOwner(Integer ownerId);
+    List<BranchCategory> findByOwner(Long ownerId);
 
-    List<BranchCategory> findByOwnerAndBranch(Integer ownerId, String branchCode);
+    List<BranchCategory> findByOwnerAndBranch(Long ownerId, String branchCode);
 
-    boolean exists(Integer ownerId, String branchCode, String category, String categoryType);
+    boolean exists(Long ownerId, String branchCode, String category, String categoryType);
 
     boolean delete(Long id);
 
-    int deleteByBranch(Integer ownerId, String branchCode);
+    int deleteByBranch(Long ownerId, String branchCode);
 }

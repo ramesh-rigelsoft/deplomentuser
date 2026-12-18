@@ -10,7 +10,7 @@ public interface ILowStockAlertService {
 
     LowStockAlert findById(Long id);
 
-    List<LowStockAlert> getAlerts(Integer ownerId, String branchCode);
+    List<LowStockAlert> getAlerts(Long ownerId, String branchCode);
 
     boolean updateStatus(Long id, boolean status);
 

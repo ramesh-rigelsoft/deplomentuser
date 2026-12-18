@@ -64,9 +64,9 @@ public class DiscountCouponServiceTest {
                 .active(true)
                 .build();
         when(couponDao.findByCode("SAVE20")).thenReturn(uncapped);
-        when(couponDao.countRedemptionsByCouponAndOwner(1, 10)).thenReturn(0L);
+        when(couponDao.countRedemptionsByCouponAndOwner(1, 10L)).thenReturn(0L);
 
-        Map<String, Object> res1 = couponService.validateAndCalculate("save20", 10, samplePlan);
+        Map<String, Object> res1 = couponService.validateAndCalculate("save20", 10L, samplePlan);
         assertTrue((Boolean) res1.get("valid"));
         assertEquals(200.0, ((Number) res1.get("discountAmount")).doubleValue());
         assertEquals(800.0, ((Number) res1.get("finalAmount")).doubleValue());
@@ -82,9 +82,9 @@ public class DiscountCouponServiceTest {
                 .active(true)
                 .build();
         when(couponDao.findByCode("SAVE50CAP")).thenReturn(capped);
-        when(couponDao.countRedemptionsByCouponAndOwner(2, 10)).thenReturn(0L);
+        when(couponDao.countRedemptionsByCouponAndOwner(2, 10L)).thenReturn(0L);
 
-        Map<String, Object> res2 = couponService.validateAndCalculate("SAVE50CAP", 10, samplePlan);
+        Map<String, Object> res2 = couponService.validateAndCalculate("SAVE50CAP", 10L, samplePlan);
         assertEquals(150.0, ((Number) res2.get("discountAmount")).doubleValue());
         assertEquals(850.0, ((Number) res2.get("finalAmount")).doubleValue());
     }
@@ -101,9 +101,9 @@ public class DiscountCouponServiceTest {
                 .active(true)
                 .build();
         when(couponDao.findByCode("FLAT2000")).thenReturn(fixedBig);
-        when(couponDao.countRedemptionsByCouponAndOwner(3, 10)).thenReturn(0L);
+        when(couponDao.countRedemptionsByCouponAndOwner(3, 10L)).thenReturn(0L);
 
-        Map<String, Object> res = couponService.validateAndCalculate("FLAT2000", 10, samplePlan);
+        Map<String, Object> res = couponService.validateAndCalculate("FLAT2000", 10L, samplePlan);
         assertEquals(1000.0, ((Number) res.get("discountAmount")).doubleValue());
         assertEquals(0.0, ((Number) res.get("finalAmount")).doubleValue());
     }
@@ -119,7 +119,7 @@ public class DiscountCouponServiceTest {
                 .active(true)
                 .build();
         when(couponDao.findByCode("EXPIRED")).thenReturn(expired);
-        assertThrows(BadGatewayRequest.class, () -> couponService.validateAndCalculate("EXPIRED", 10, samplePlan));
+        assertThrows(BadGatewayRequest.class, () -> couponService.validateAndCalculate("EXPIRED", 10L, samplePlan));
 
         DiscountCoupon inactive = DiscountCoupon.builder()
                 .id(5)
@@ -129,7 +129,7 @@ public class DiscountCouponServiceTest {
                 .active(false)
                 .build();
         when(couponDao.findByCode("OFFLINE")).thenReturn(inactive);
-        assertThrows(BadGatewayRequest.class, () -> couponService.validateAndCalculate("OFFLINE", 10, samplePlan));
+        assertThrows(BadGatewayRequest.class, () -> couponService.validateAndCalculate("OFFLINE", 10L, samplePlan));
 
         DiscountCoupon wrongPlan = DiscountCoupon.builder()
                 .id(6)
@@ -141,7 +141,7 @@ public class DiscountCouponServiceTest {
                 .active(true)
                 .build();
         when(couponDao.findByCode("PROONLY")).thenReturn(wrongPlan);
-        assertThrows(BadGatewayRequest.class, () -> couponService.validateAndCalculate("PROONLY", 10, samplePlan));
+        assertThrows(BadGatewayRequest.class, () -> couponService.validateAndCalculate("PROONLY", 10L, samplePlan));
 
         DiscountCoupon minOrder = DiscountCoupon.builder()
                 .id(7)
@@ -153,7 +153,7 @@ public class DiscountCouponServiceTest {
                 .active(true)
                 .build();
         when(couponDao.findByCode("MIN2000")).thenReturn(minOrder);
-        assertThrows(BadGatewayRequest.class, () -> couponService.validateAndCalculate("MIN2000", 10, samplePlan));
+        assertThrows(BadGatewayRequest.class, () -> couponService.validateAndCalculate("MIN2000", 10L, samplePlan));
     }
 
     @Test
@@ -168,19 +168,19 @@ public class DiscountCouponServiceTest {
                 .active(true)
                 .build();
         when(couponDao.findByCode("VIP10")).thenReturn(assignedOnly);
-        when(couponDao.findAssignment(8, 10)).thenReturn(null);
+        when(couponDao.findAssignment(8, 10L)).thenReturn(null);
 
-        assertThrows(BadGatewayRequest.class, () -> couponService.validateAndCalculate("VIP10", 10, samplePlan));
+        assertThrows(BadGatewayRequest.class, () -> couponService.validateAndCalculate("VIP10", 10L, samplePlan));
 
-        when(couponDao.findAssignment(8, 11)).thenReturn(CouponUserAssignment.builder()
+        when(couponDao.findAssignment(8, 11L)).thenReturn(CouponUserAssignment.builder()
                 .id(101)
                 .couponId(8)
-                .ownerId(11)
+                .ownerId(11L)
                 .active(true)
                 .build());
-        when(couponDao.countRedemptionsByCouponAndOwner(8, 11)).thenReturn(0L);
+        when(couponDao.countRedemptionsByCouponAndOwner(8, 11L)).thenReturn(0L);
 
-        Map<String, Object> ok = couponService.validateAndCalculate("VIP10", 11, samplePlan);
+        Map<String, Object> ok = couponService.validateAndCalculate("VIP10", 11L, samplePlan);
         assertEquals(100.0, ((Number) ok.get("discountAmount")).doubleValue());
     }
 
@@ -196,8 +196,8 @@ public class DiscountCouponServiceTest {
                 .active(true)
                 .build();
         when(couponDao.findByCode("ONCE")).thenReturn(perUserMax);
-        when(couponDao.countRedemptionsByCouponAndOwner(9, 10)).thenReturn(1L);
-        assertThrows(BadGatewayRequest.class, () -> couponService.validateAndCalculate("ONCE", 10, samplePlan));
+        when(couponDao.countRedemptionsByCouponAndOwner(9, 10L)).thenReturn(1L);
+        assertThrows(BadGatewayRequest.class, () -> couponService.validateAndCalculate("ONCE", 10L, samplePlan));
 
         DiscountCoupon totalMax = DiscountCoupon.builder()
                 .id(10)
@@ -210,7 +210,7 @@ public class DiscountCouponServiceTest {
                 .active(true)
                 .build();
         when(couponDao.findByCode("LIMIT5")).thenReturn(totalMax);
-        assertThrows(BadGatewayRequest.class, () -> couponService.validateAndCalculate("LIMIT5", 10, samplePlan));
+        assertThrows(BadGatewayRequest.class, () -> couponService.validateAndCalculate("LIMIT5", 10L, samplePlan));
     }
 
     @Test
@@ -226,12 +226,12 @@ public class DiscountCouponServiceTest {
         CouponUserAssignment assignment = CouponUserAssignment.builder()
                 .id(201)
                 .couponId(12)
-                .ownerId(15)
+                .ownerId(15L)
                 .usedCount(0)
                 .active(true)
                 .build();
         when(couponDao.findByCode("SAVE100")).thenReturn(coupon);
-        when(couponDao.findAssignment(12, 15)).thenReturn(assignment);
+        when(couponDao.findAssignment(12, 15L)).thenReturn(assignment);
         when(couponDao.saveRedemptionLog(any(CouponRedemptionLog.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
@@ -243,7 +243,7 @@ public class DiscountCouponServiceTest {
                 .totalAmount(900.0)
                 .build();
 
-        CouponRedemptionLog log = couponService.recordRedemption("SAVE100", 15, "BR01", sub, "RAZORPAY", "pay_123");
+        CouponRedemptionLog log = couponService.recordRedemption("SAVE100", 15L, "BR01", sub, "RAZORPAY", "pay_123");
         assertNotNull(log);
         assertEquals(3, coupon.getUsedCount());
         assertEquals(1, assignment.getUsedCount());

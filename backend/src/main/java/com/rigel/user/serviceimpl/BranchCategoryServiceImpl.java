@@ -85,7 +85,7 @@ public class BranchCategoryServiceImpl implements IBranchCategoryService {
     }
 
     @Override
-    public List<BranchCategory> getCategories(Integer ownerId, String branchCode) {
+    public List<BranchCategory> getCategories(Long ownerId, String branchCode) {
         if (ownerId == null) {
             throw new IllegalArgumentException("Owner ID is required");
         }
@@ -101,7 +101,7 @@ public class BranchCategoryServiceImpl implements IBranchCategoryService {
     }
 
     @Override
-    public int deleteByBranch(Integer ownerId, String branchCode) {
+    public int deleteByBranch(Long ownerId, String branchCode) {
         if (ownerId == null || branchCode == null || branchCode.trim().isEmpty()) {
             throw new IllegalArgumentException("Owner ID and Branch Code are required");
         }

@@ -129,7 +129,7 @@ public class CaptchaServiceTest {
         when(userDetailsService.loadUserByUsername(eq("cap@test.com|admin"))).thenReturn(jwtUser);
         when(rolesManagementService.searchOfficeBranch(any())).thenReturn(Collections.emptyList());
         when(languageService.resolveLanguage(any(), any())).thenReturn(Collections.emptyMap());
-        when(lowStockAlertService.getAlerts(eq(30), any())).thenReturn(Collections.emptyList());
+        when(lowStockAlertService.getAlerts(eq(30L), any())).thenReturn(Collections.emptyList());
 
         LoginRequest missingCaptcha = new LoginRequest();
         missingCaptcha.setUsername(cryptoUtil.encrypt("cap@test.com"));

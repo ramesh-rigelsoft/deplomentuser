@@ -116,7 +116,7 @@ public class CredentialCryptoUtilTest {
         when(userDetailsService.loadUserByUsername(eq("admin@test.com|admin"))).thenReturn(jwtUser);
         when(rolesManagementService.searchOfficeBranch(any())).thenReturn(Collections.emptyList());
         when(languageService.resolveLanguage(any(), any())).thenReturn(Collections.emptyMap());
-        when(lowStockAlertService.getAlerts(eq(25), any())).thenReturn(Collections.emptyList());
+        when(lowStockAlertService.getAlerts(eq(25L), any())).thenReturn(Collections.emptyList());
 
         LoginRequest encryptedReq = new LoginRequest();
         encryptedReq.setUsername(cryptoUtil.encrypt("admin@test.com"));
@@ -249,7 +249,7 @@ public class CredentialCryptoUtilTest {
         when(userDetailsService.loadUserByUsername(eq("cashier@test.com"))).thenReturn(jwtUser);
         when(rolesManagementService.searchOfficeBranch(any())).thenReturn(Collections.emptyList());
         when(languageService.resolveLanguage(any(), any())).thenReturn(Collections.emptyMap());
-        when(lowStockAlertService.getAlerts(eq(42), any())).thenReturn(Collections.emptyList());
+        when(lowStockAlertService.getAlerts(eq(42L), any())).thenReturn(Collections.emptyList());
 
         LoginRequest encryptedReq = new LoginRequest();
         encryptedReq.setUsername(cryptoUtil.encrypt("cashier@test.com"));

@@ -49,7 +49,8 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 				    AND rpp.pageId.id = :pageId
 				""";
 
-		return entityManager.createQuery(jpql, RolesPagePermision.class).setParameter("ownerId", criteria.getUserId())
+		return entityManager.createQuery(jpql, RolesPagePermision.class)
+				.setParameter("ownerId", criteria.getOwnerId() != null ? criteria.getOwnerId() : 0L)
 				.setParameter("roleId", criteria.getRoleId()).setParameter("pageId", criteria.getPageId())
 				.getResultList();
 	}
@@ -159,7 +160,7 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 	    TypedQuery<OfficeBranch> query =
 	        entityManager.createQuery(jpql.toString(), OfficeBranch.class);
 
-	    query.setParameter("ownerId", search.getUserId());
+	    query.setParameter("ownerId", search.getOwnerId() != null ? search.getOwnerId() : 0L);
 
 	    if (search.getSearchKeyword() != null && !search.getSearchKeyword().trim().isEmpty()) {
 	        query.setParameter(
@@ -239,7 +240,7 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 	}
 
 	@Override
-	public List<MenuDto> getMenus(Long roleId, Integer ownerId,String branchCode) {
+	public List<MenuDto> getMenus(Long roleId, Long ownerId,String branchCode) {
 
 		List<Object[]> rows;
 
@@ -365,8 +366,8 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 	}
 
 	@Override
-	public UserSubscription getSubscriptionPlanByOwnerId(Integer ownerId, String branchCode) {
-		if (ownerId == null || ownerId <= 0) {
+	public UserSubscription getSubscriptionPlanByOwnerId(Long ownerId, String branchCode) {
+		if (ownerId == null || ownerId <= 0L) {
 			return null;
 		}
 
@@ -420,7 +421,7 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 			return entityManager
 			        .createQuery(jpql, RolesPagePermision.class)
 			        .setParameter("roleId", Long.valueOf(criteria.getRoleId()))
-			        .setParameter("ownerId", criteria.getUserId())
+			        .setParameter("ownerId", criteria.getOwnerId() != null ? criteria.getOwnerId() : 0L)
 			        .setParameter("branchCode", criteria.getBranchCode())
 			        .getResultList();
 	}
@@ -438,7 +439,7 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 	    return entityManager
 	            .createQuery(jpql)
 	            .setParameter("id", criteria.getId())
-	            .setParameter("ownerId", criteria.getUserId())
+	            .setParameter("ownerId", criteria.getOwnerId() != null ? criteria.getOwnerId() : 0L)
 	            .setParameter("branchCode", criteria.getBranchCode())
 	            .executeUpdate();
 	}
