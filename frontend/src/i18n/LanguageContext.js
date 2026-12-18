@@ -160,33 +160,69 @@ export const LanguageProvider = ({ children }) => {
         // Element attributes (placeholder, title)
         if (node.nodeType === Node.ELEMENT_NODE) {
           if (node.hasAttribute("placeholder")) {
-            if (node.__origPlaceholder === undefined) {
-              node.__origPlaceholder = node.getAttribute("placeholder");
-            }
+            const currentAttr = node.getAttribute("placeholder");
             if (isEn) {
-              if (node.getAttribute("placeholder") !== node.__origPlaceholder) {
+              if (
+                node.__lastTranslatedPlaceholder !== undefined &&
+                currentAttr === node.__lastTranslatedPlaceholder &&
+                node.__origPlaceholder !== undefined &&
+                currentAttr !== node.__origPlaceholder
+              ) {
                 node.setAttribute("placeholder", node.__origPlaceholder);
               }
+              delete node.__lastTranslatedPlaceholder;
+              delete node.__origPlaceholder;
             } else {
-              const trans = resolveDictValue(currentDict, (node.__origPlaceholder || "").trim());
-              if (trans && trans !== node.__origPlaceholder) {
-                node.setAttribute("placeholder", trans);
+              const sourceAttr =
+                node.__lastTranslatedPlaceholder !== undefined &&
+                currentAttr === node.__lastTranslatedPlaceholder &&
+                node.__origPlaceholder !== undefined
+                  ? node.__origPlaceholder
+                  : currentAttr;
+              const trans = resolveDictValue(currentDict, (sourceAttr || "").trim());
+              if (trans && trans !== sourceAttr) {
+                node.__origPlaceholder = sourceAttr;
+                node.__lastTranslatedPlaceholder = trans;
+                if (currentAttr !== trans) {
+                  node.setAttribute("placeholder", trans);
+                }
+              } else {
+                delete node.__lastTranslatedPlaceholder;
+                delete node.__origPlaceholder;
               }
             }
           }
 
           if (node.hasAttribute("title")) {
-            if (node.__origTitle === undefined) {
-              node.__origTitle = node.getAttribute("title");
-            }
+            const currentAttr = node.getAttribute("title");
             if (isEn) {
-              if (node.getAttribute("title") !== node.__origTitle) {
+              if (
+                node.__lastTranslatedTitle !== undefined &&
+                currentAttr === node.__lastTranslatedTitle &&
+                node.__origTitle !== undefined &&
+                currentAttr !== node.__origTitle
+              ) {
                 node.setAttribute("title", node.__origTitle);
               }
+              delete node.__lastTranslatedTitle;
+              delete node.__origTitle;
             } else {
-              const trans = resolveDictValue(currentDict, (node.__origTitle || "").trim());
-              if (trans && trans !== node.__origTitle) {
-                node.setAttribute("title", trans);
+              const sourceAttr =
+                node.__lastTranslatedTitle !== undefined &&
+                currentAttr === node.__lastTranslatedTitle &&
+                node.__origTitle !== undefined
+                  ? node.__origTitle
+                  : currentAttr;
+              const trans = resolveDictValue(currentDict, (sourceAttr || "").trim());
+              if (trans && trans !== sourceAttr) {
+                node.__origTitle = sourceAttr;
+                node.__lastTranslatedTitle = trans;
+                if (currentAttr !== trans) {
+                  node.setAttribute("title", trans);
+                }
+              } else {
+                delete node.__lastTranslatedTitle;
+                delete node.__origTitle;
               }
             }
           }
@@ -199,16 +235,25 @@ export const LanguageProvider = ({ children }) => {
             const trimmed = val.trim();
             // Translate if non-empty, reasonable length, not pure numbers or currency
             if (trimmed.length > 0 && trimmed.length <= 500 && isNaN(trimmed) && !trimmed.startsWith("₹")) {
-              if (node.__origText === undefined) {
-                node.__origText = val;
-              }
-
               if (isEn) {
-                if (node.nodeValue !== node.__origText) {
+                if (
+                  node.__lastTranslatedText !== undefined &&
+                  val === node.__lastTranslatedText &&
+                  node.__origText !== undefined &&
+                  val !== node.__origText
+                ) {
                   node.nodeValue = node.__origText;
                 }
+                delete node.__lastTranslatedText;
+                delete node.__origText;
               } else {
-                const baseTrim = node.__origText.trim();
+                const sourceText =
+                  node.__lastTranslatedText !== undefined &&
+                  val === node.__lastTranslatedText &&
+                  node.__origText !== undefined
+                    ? node.__origText
+                    : val;
+                const baseTrim = sourceText.trim();
                 const trans = resolveDictValue(currentDict, baseTrim);
                 if (trans && trans !== baseTrim) {
                   const hasTrailingColon = /:\s*$/.test(baseTrim);
@@ -223,13 +268,23 @@ export const LanguageProvider = ({ children }) => {
                     finalTrans = leadingEmojiMatch[1] + finalTrans;
                   }
 
-                  const startIdx = node.__origText.indexOf(baseTrim);
-                  const prefix = node.__origText.slice(0, startIdx);
-                  const suffix = node.__origText.slice(startIdx + baseTrim.length);
+                  const startIdx = sourceText.indexOf(baseTrim);
+                  const prefix = sourceText.slice(0, startIdx);
+                  const suffix = sourceText.slice(startIdx + baseTrim.length);
                   const newVal = prefix + finalTrans + suffix;
-                  if (node.nodeValue !== newVal) {
-                    node.nodeValue = newVal;
+                  if (newVal !== sourceText) {
+                    node.__origText = sourceText;
+                    node.__lastTranslatedText = newVal;
+                    if (val !== newVal) {
+                      node.nodeValue = newVal;
+                    }
+                  } else {
+                    delete node.__lastTranslatedText;
+                    delete node.__origText;
                   }
+                } else {
+                  delete node.__lastTranslatedText;
+                  delete node.__origText;
                 }
               }
             }
@@ -259,6 +314,12 @@ export const LanguageProvider = ({ children }) => {
     };
 
     scheduleTranslate();
+
+    if (currentLanguage === "en") {
+      return () => {
+        if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      };
+    }
 
     const observer = new MutationObserver(() => {
       if (!isTranslating) {
