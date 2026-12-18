@@ -84,7 +84,7 @@ export default function ViewProfile() {
   const getProfile = () => {
     if (!ownerId) return;
 
-    API.viewAccount(dispatch, { userId: ownerId })
+    API.viewAccount(dispatch, { ownerId })
       .then((res) => {
         const data = res?.payload?.data?.user;
         if (!data) return;

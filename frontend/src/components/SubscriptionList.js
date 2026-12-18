@@ -292,7 +292,7 @@ const SubscriptionPlanList = () => {
   const [receiptSlip, setReceiptSlip] = useState(null);
 
   useEffect(() => {
-    const url = ownerId ? `${ENDPOINT.COMPANY_BILLING_INFO}?userId=${ownerId}` : ENDPOINT.COMPANY_BILLING_INFO;
+    const url = ownerId ? `${ENDPOINT.COMPANY_BILLING_INFO}?ownerId=${ownerId}` : ENDPOINT.COMPANY_BILLING_INFO;
     axios
       .get(url)
       .then((res) => {
@@ -554,7 +554,7 @@ const SubscriptionPlanList = () => {
   const fetchOwnerCustomOffers = () => {
     if (!ownerId) return;
     setOffersLoading(true);
-    API.fetchCustomOffers(dispatch, { userId: ownerId })
+    API.fetchCustomOffers(dispatch, { ownerId })
       .then((res) => {
         const list = res?.payload?.data?.offers || [];
         const safeList = Array.isArray(list) ? list : [];
@@ -580,7 +580,7 @@ const SubscriptionPlanList = () => {
     setSubscriptionLoading(true);
 
     API.fetchUserSubscription(dispatch, {
-      userId: ownerId,
+      ownerId,
     })
       .then((res) => {
         console.log(
@@ -621,7 +621,7 @@ const SubscriptionPlanList = () => {
     setBranchLoading(true);
 
     API.fetchOfficeBranch(dispatch, {
-      userId: ownerId,
+      ownerId,
     })
       .then((res) => {
         console.log(
@@ -653,7 +653,7 @@ const SubscriptionPlanList = () => {
   const fetchAvailableCouponsForPlan = (planCode) => {
     if (!ownerId || !planCode) return;
     API.fetchAvailableCoupons(dispatch, {
-      userId: ownerId,
+      ownerId,
       subscriptionCode: planCode,
     })
       .then((res) => {
@@ -679,7 +679,7 @@ const SubscriptionPlanList = () => {
     setCouponLoading(true);
     setCouponError("");
     API.validateCoupon(dispatch, {
-      userId: ownerId,
+      ownerId,
       subscriptionCode,
       couponCode: code,
     })
@@ -820,7 +820,7 @@ const SubscriptionPlanList = () => {
     }
 
     const paymentData = {
-      userId: ownerId,
+      ownerId,
       branchCode: branchCode,
       subscriptionCode: subscriptionCode,
       isQueued: isQueueSelected,
@@ -996,7 +996,7 @@ const SubscriptionPlanList = () => {
     setPayingOffer(true);
     try {
       const res = await API.payCustomOffer(dispatch, {
-        userId: ownerId,
+        ownerId,
         offerId: activeOffer.id,
         branchCode: offerBranchCode,
       });
@@ -1043,7 +1043,7 @@ const SubscriptionPlanList = () => {
         );
         if (proceed) {
           completeOfferVerification({
-            userId: ownerId,
+            ownerId,
             offerId: activeOffer.id,
             branchCode: offerBranchCode,
             razorpayOrderId: orderData.orderId,
@@ -1065,7 +1065,7 @@ const SubscriptionPlanList = () => {
         order_id: orderData.orderId,
         handler: function (response) {
           completeOfferVerification({
-            userId: ownerId,
+            ownerId,
             offerId: activeOffer.id,
             branchCode: offerBranchCode,
             razorpayOrderId: response.razorpay_order_id || orderData.orderId,

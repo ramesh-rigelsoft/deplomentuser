@@ -43,7 +43,7 @@ export default function BranchCategoryManager() {
     try {
       setLoading(true);
       // Fetch branches
-      const branchRes = await API.fetchOfficeBranch(dispatch, { userId: ownerId });
+      const branchRes = await API.fetchOfficeBranch(dispatch, { ownerId });
       const list = branchRes?.payload?.data?.branchList || branchRes?.data?.branchList || [];
       setBranches(list);
 

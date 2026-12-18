@@ -53,7 +53,7 @@ const AddSubUser = () => {
 
   useEffect(() => {
     if (ownerId) {
-      API.fetchOfficeBranch(dispatch, { userId: ownerId })
+      API.fetchOfficeBranch(dispatch, { ownerId })
         .then((res) => {
           const list = res?.payload?.data?.branchList || res?.data?.branchList || [];
           setBranches(list);
@@ -77,7 +77,7 @@ const AddSubUser = () => {
 
   const userList = () => {
     if (ownerId) {
-      API.fetchSubUser(dispatch, { userId: ownerId })
+      API.fetchSubUser(dispatch, { ownerId })
         .then((res) => {
           setUsers(res?.payload?.data?.userList || res?.data?.userList || []);
         })

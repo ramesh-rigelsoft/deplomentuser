@@ -67,7 +67,7 @@ export default function RBACPermissionPanel() {
   const fetchBranches = async () => {
     try {
       if (!ownerId) return;
-      const res = await API.fetchOfficeBranch(dispatch, { userId: ownerId });
+      const res = await API.fetchOfficeBranch(dispatch, { ownerId });
       const list = res?.payload?.data?.branchList || res?.data?.branchList || [];
       setBranches(list);
       if (list.length > 0) {
@@ -92,7 +92,7 @@ export default function RBACPermissionPanel() {
   const fetchPermittedPages = async () => {
     try {
       const res = await API.fetchPermittedPagesRoleWise(dispatch, {
-        userId: ownerId,
+        ownerId,
         roleId: permissions.roleId,
         branchCode: permissions.branchCode,
       });
@@ -205,7 +205,7 @@ export default function RBACPermissionPanel() {
     try {
       const res = await API.removePermisstion(dispatch, {
         id: removeTarget.pagePermittedId,
-        userId: ownerId,
+        ownerId,
         branchCode: permissions.branchCode,
       });
 

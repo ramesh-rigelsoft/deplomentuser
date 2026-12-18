@@ -62,7 +62,7 @@ const OfficeBranch = () => {
 
   const officeList = () => {
     if (ownerId) {
-      API.fetchOfficeBranch(dispatch, { userId: ownerId })
+      API.fetchOfficeBranch(dispatch, { ownerId })
         .then((res) => {
           setBranchs(res?.payload?.data?.branchList || res?.data?.branchList || []);
         })

@@ -50,7 +50,7 @@ public class SearchCriteria {
 	private String description;
 	private String itemId;
 	private String id;
-	private int userId;
+	private Long ownerId;
 	private int roleId;
 	private int pageId;
 	private String subscriptionCode;

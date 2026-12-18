@@ -197,9 +197,6 @@ public class CredentialCryptoUtilTest {
 
         SearchCriteria byOwnerId = mapper.readValue("{\"ownerId\":123}", SearchCriteria.class);
         assertEquals(Long.valueOf(123L), byOwnerId.getOwnerId());
-
-        SearchCriteria byLegacyUserId = mapper.readValue("{\"userId\":456}", SearchCriteria.class);
-        assertEquals(Long.valueOf(456L), byLegacyUserId.getOwnerId());
     }
 
     @Test

@@ -47,7 +47,7 @@ const Header = ({
     }
     if (ownerId && !Number.isNaN(ownerId)) {
       setLoadingBranches(true);
-      API.fetchOfficeBranch(dispatch, { userId: ownerId })
+      API.fetchOfficeBranch(dispatch, { ownerId })
         .then((res) => {
           const list = res?.payload?.data?.branchList || res?.data?.branchList || [];
           setBranches([{ id: 0, branchName: "All Location" }, ...list]);
@@ -79,7 +79,7 @@ useEffect(() => {
 
 //  useEffect(() => {
 //     if (ownerId) {
-//       API.fetchOfficeBranch(dispatch, { userId: ownerId })
+//       API.fetchOfficeBranch(dispatch, { ownerId })
 //         .then((res) => {
 //           setBranches(res.payload.data.branchList||[]);
 //         })

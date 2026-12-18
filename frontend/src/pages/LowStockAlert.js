@@ -102,7 +102,7 @@ export default function LowStockAlert() {
 
   const loadBranches = () => {
     if (!ownerId) return;
-    API.fetchOfficeBranch(dispatch, { userId: ownerId })
+    API.fetchOfficeBranch(dispatch, { ownerId })
       .then((res) => {
         const list = res?.payload?.data?.branchList || res?.data?.branchList || [];
         setBranches(list);
