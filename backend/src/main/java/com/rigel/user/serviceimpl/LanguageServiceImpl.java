@@ -87,7 +87,10 @@ public class LanguageServiceImpl implements ILanguageService {
         boolean isOwner = false;
         if (user != null) {
             String role = (user.getRole() != null) ? user.getRole().trim().toLowerCase() : "";
-            isOwner = "admin".equals(role) || user.getOwnerId() <= 0 || user.getOwnerId() == user.getId();
+            isOwner = "admin".equals(role)
+                    || user.getOwnerId() == null
+                    || user.getOwnerId() <= 0L
+                    || java.util.Objects.equals(user.getOwnerId(), user.getId());
         }
 
         if (isOwner) {
@@ -171,7 +174,7 @@ public class LanguageServiceImpl implements ILanguageService {
     }
 
     @Override
-    public User updateOwnerDefaultLanguage(int ownerId, String languageCode) {
+    public User updateOwnerDefaultLanguage(Long ownerId, String languageCode) {
         validateActiveLanguage(languageCode);
 
         User owner = userService.findUserById(ownerId);
@@ -186,7 +189,7 @@ public class LanguageServiceImpl implements ILanguageService {
     }
 
     @Override
-    public User updateOwnerPersonalLanguage(int userId, String languageCode) {
+    public User updateOwnerPersonalLanguage(Long userId, String languageCode) {
         validateActiveLanguage(languageCode);
 
         User user = userService.findUserById(userId);
@@ -201,7 +204,7 @@ public class LanguageServiceImpl implements ILanguageService {
     }
 
     @Override
-    public User resetOwnerPersonalLanguage(int userId) {
+    public User resetOwnerPersonalLanguage(Long userId) {
         User user = userService.findUserById(userId);
         if (user == null) {
             throw new TaskTitleNotFound("User not found with ID: " + userId);

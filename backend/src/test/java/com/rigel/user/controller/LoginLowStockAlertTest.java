@@ -67,13 +67,13 @@ public class LoginLowStockAlertTest {
     @Test
     public void testLoginIncludesLowStockAlertList() {
         User user = new User();
-        user.setId(1);
-        user.setOwnerId(1);
+        user.setId(1L);
+        user.setOwnerId(1L);
         user.setEmail_id("owner@test.com");
         user.setRole("admin");
         user.setPassword(User.PASSWORD_ENCODER.encode("secret123"));
 
-        when(userService.findUserByEmailId(eq("owner@test.com"), eq(0))).thenReturn(user);
+        when(userService.findUserByEmailId(eq("owner@test.com"), eq(0L))).thenReturn(user);
 
         JwtUser jwtUser = mock(JwtUser.class);
         when(jwtUser.getUsername()).thenReturn("owner@test.com");

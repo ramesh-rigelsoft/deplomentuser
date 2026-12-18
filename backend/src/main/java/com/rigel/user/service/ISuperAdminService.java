@@ -35,7 +35,7 @@ public interface ISuperAdminService {
 
     List<Map<String, Object>> getOwnersList(String search);
 
-    Map<String, Object> getOwnerDetail(int ownerId);
+    Map<String, Object> getOwnerDetail(long ownerId);
 
     Map<String, Object> processBranchCashSubscription(int ownerId, String branchCode, String subscriptionCode,
             String cashReceiptNo, String remarks, String adminUsername, HttpServletRequest request);

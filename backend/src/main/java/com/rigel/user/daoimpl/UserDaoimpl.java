@@ -44,19 +44,22 @@ public class UserDaoimpl implements IUserDao {
 	}
 
 	@Override
-	public User findUserById(int id) {
+	public User findUserById(Long id) {
+		if (id == null || id < 1L) {
+			return null;
+		}
 		return entityManager.find(User.class, id);
 	}
 
 	@Override
-	public User findUserByEmailId(String username, int existingId) {
+	public User findUserByEmailId(String username, Long existingId) {
 		if (username == null || username.trim().isEmpty()) {
 			return null;
 		}
 		String cleanUsername = username.trim();
 		String adminUsername = cleanUsername.endsWith("|admin") ? cleanUsername : cleanUsername + "|admin";
 		try {
-			if (existingId < 1) {
+			if (existingId == null || existingId < 1L) {
 				java.util.List<User> list = entityManager
 						.createQuery("SELECT u FROM User u WHERE u.email_id = :username OR u.email_id = :adminUsername OR u.mobile_no = :username OR u.mobile_no = :adminUsername ORDER BY u.id ASC",
 								User.class)
@@ -80,17 +83,18 @@ public class UserDaoimpl implements IUserDao {
 	}
 
 	@Override
-	public User findOtherUserByEmail(String email, int excludeUserId) {
+	public User findOtherUserByEmail(String email, Long excludeUserId) {
 		if (email == null || email.trim().isEmpty()) {
 			return null;
 		}
 		try {
-			String jpql = excludeUserId > 0
+			boolean hasExclude = excludeUserId != null && excludeUserId > 0L;
+			String jpql = hasExclude
 					? "SELECT u FROM User u WHERE u.id != :excludeId AND LOWER(u.email_id) = LOWER(:email)"
 					: "SELECT u FROM User u WHERE LOWER(u.email_id) = LOWER(:email)";
 			var query = entityManager.createQuery(jpql, User.class)
 					.setParameter("email", email.trim());
-			if (excludeUserId > 0) {
+			if (hasExclude) {
 				query.setParameter("excludeId", excludeUserId);
 			}
 			List<User> list = query.getResultList();
@@ -101,17 +105,18 @@ public class UserDaoimpl implements IUserDao {
 	}
 
 	@Override
-	public User findOtherUserByMobile(String mobile, int excludeUserId) {
+	public User findOtherUserByMobile(String mobile, Long excludeUserId) {
 		if (mobile == null || mobile.trim().isEmpty()) {
 			return null;
 		}
 		try {
-			String jpql = excludeUserId > 0
+			boolean hasExclude = excludeUserId != null && excludeUserId > 0L;
+			String jpql = hasExclude
 					? "SELECT u FROM User u WHERE u.id != :excludeId AND u.mobile_no = :mobile"
 					: "SELECT u FROM User u WHERE u.mobile_no = :mobile";
 			var query = entityManager.createQuery(jpql, User.class)
 					.setParameter("mobile", mobile.trim());
-			if (excludeUserId > 0) {
+			if (hasExclude) {
 				query.setParameter("excludeId", excludeUserId);
 			}
 			List<User> list = query.getResultList();
@@ -152,7 +157,7 @@ public class UserDaoimpl implements IUserDao {
 				AND u.ownerId = :ownerId
 				""";
 
-		return entityManager.createQuery(jpql, User.class).setParameter("ownerId", searchCriteria.getUserId())
+		return entityManager.createQuery(jpql, User.class).setParameter("ownerId", searchCriteria.getOwnerId())
 				.getResultList();
 	}
 
@@ -168,7 +173,7 @@ public class UserDaoimpl implements IUserDao {
 					AND u.branchCode = :branchCode
 					""";
 
-			return entityManager.createQuery(jpql, User.class).setParameter("ownerId", searchCriteria.getUserId())
+			return entityManager.createQuery(jpql, User.class).setParameter("ownerId", searchCriteria.getOwnerId())
 					.setParameter("branchCode", searchCriteria.getBranchCode()).getResultList();
 		} catch (Exception e) {
 			e.printStackTrace();

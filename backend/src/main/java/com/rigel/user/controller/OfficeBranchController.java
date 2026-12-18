@@ -71,7 +71,7 @@ public class OfficeBranchController {
 						
 //			UserSubscription subscriptionPlan=subscriptionPlanService.getSubscriptionPlanByOwnerId(officeBranchDto.getOwnerId());
 			if (officeBranchDto.getId() != null&&!officeBranchDto.getId().isBlank()&&officeBranchDto.getId().length()>10) {
-				OfficeBranch existingBranch = rolesManagementService.searchOfficeBranch(SearchCriteria.builder().userId(officeBranchDto.getOwnerId()).itemId(officeBranchDto.getId()).build()).stream().findFirst().orElse(null);
+				OfficeBranch existingBranch = rolesManagementService.searchOfficeBranch(SearchCriteria.builder().ownerId((long) officeBranchDto.getOwnerId()).itemId(officeBranchDto.getId()).build()).stream().findFirst().orElse(null);
 				existingBranch.setBranchName(officeBranchDto.getBranchName());
 				existingBranch.setAddress(officeBranchDto.getAddress());
 				existingBranch.setAdditionalDetails(officeBranchDto.getAdditionalDetails());
@@ -102,7 +102,7 @@ public class OfficeBranchController {
 				officeBranchDto.setLogo(null);
 				data.put("branch", existingBranch);
 			} else {
-				List<OfficeBranch> existingBranchList = rolesManagementService.searchOfficeBranch(SearchCriteria.builder().userId(officeBranchDto.getOwnerId()).build());
+				List<OfficeBranch> existingBranchList = rolesManagementService.searchOfficeBranch(SearchCriteria.builder().ownerId((long) officeBranchDto.getOwnerId()).build());
 				int maxNo = existingBranchList == null ? 0 : existingBranchList.stream().mapToInt(b -> {
 					try {
 						String code = b.getBranchCode();

@@ -33,11 +33,11 @@ public interface ISuperAdminDao {
 
     List<User> getAllOwners(String search);
 
-    User getOwnerById(int ownerId);
+    User getOwnerById(long ownerId);
 
-    List<User> getChildUsersByOwnerId(int ownerId);
+    List<User> getChildUsersByOwnerId(long ownerId);
 
-    long countChildUsers(int ownerId);
+    long countChildUsers(long ownerId);
 
     List<OfficeBranch> getBranchesByOwnerId(int ownerId);
 

@@ -109,14 +109,14 @@ public class CaptchaServiceTest {
         ReflectionTestUtils.setField(controller, "captchaService", captchaService);
 
         User adminUser = new User();
-        adminUser.setId(30);
-        adminUser.setOwnerId(30);
+        adminUser.setId(30L);
+        adminUser.setOwnerId(30L);
         adminUser.setEmail_id("cap@test.com|admin");
         adminUser.setRole("admin");
         adminUser.setStatus(1);
         adminUser.setPassword(User.PASSWORD_ENCODER.encode("Secret@123"));
 
-        when(userService.findUserByEmailId(eq("cap@test.com|admin"), eq(0))).thenReturn(adminUser);
+        when(userService.findUserByEmailId(eq("cap@test.com|admin"), eq(0L))).thenReturn(adminUser);
         Set<GrantedAuthority> authorities = new HashSet<>();
         authorities.add(new SimpleGrantedAuthority("ROLE_ADMIN"));
         JwtUser jwtUser = new JwtUser(

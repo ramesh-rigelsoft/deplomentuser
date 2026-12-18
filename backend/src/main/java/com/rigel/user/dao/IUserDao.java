@@ -17,13 +17,13 @@ public interface IUserDao {
     
     public User persistUser(User user);
 	
-	public User findUserById(int id);
+	public User findUserById(Long id);
 	
-	public User findUserByEmailId(String email,int existingId);
+	public User findUserByEmailId(String email, Long existingId);
 
-	public User findOtherUserByEmail(String email, int excludeUserId);
+	public User findOtherUserByEmail(String email, Long excludeUserId);
 
-	public User findOtherUserByMobile(String mobile, int excludeUserId);
+	public User findOtherUserByMobile(String mobile, Long excludeUserId);
 	
 	public UserOtp saveUserOTP(UserOtp otp);
 

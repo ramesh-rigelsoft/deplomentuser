@@ -328,7 +328,7 @@ public class SuperAdminController {
 
     @GetMapping("/owners/{id}")
     public ResponseEntity<Map<String, Object>> getOwnerDetail(
-            @PathVariable int id,
+            @PathVariable Long id,
             HttpServletRequest request) {
 
         authenticateSuperAdmin(request);
@@ -528,7 +528,7 @@ public class SuperAdminController {
 
     @PutMapping("/owners/{id}/language")
     public ResponseEntity<Map<String, Object>> updateOwnerDefaultLanguage(
-            @PathVariable int id,
+            @PathVariable Long id,
             @RequestBody Map<String, String> body,
             HttpServletRequest request) {
 

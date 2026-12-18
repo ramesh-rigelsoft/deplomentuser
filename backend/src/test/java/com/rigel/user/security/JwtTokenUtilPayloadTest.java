@@ -221,8 +221,8 @@ public class JwtTokenUtilPayloadTest {
                 .status(1)
                 .build();
 
-        when(userDao.findUserByEmailId("superadmin", 0)).thenReturn(null);
-        when(userDao.findUserByEmailId("superadmin|admin", 0)).thenReturn(null);
+        when(userDao.findUserByEmailId("superadmin", 0L)).thenReturn(null);
+        when(userDao.findUserByEmailId("superadmin|admin", 0L)).thenReturn(null);
         when(superAdminDao.findByUsername("superadmin")).thenReturn(sa);
 
         UserDetailService service = new UserDetailService(userDao);
@@ -257,17 +257,17 @@ public class JwtTokenUtilPayloadTest {
         ReflectionTestUtils.setField(controller, "objectMapper", new ObjectMapper());
 
         User adminUser = new User();
-        adminUser.setId(10);
-        adminUser.setOwnerId(10);
+        adminUser.setId(10L);
+        adminUser.setOwnerId(10L);
         adminUser.setEmail_id("owner@test.com|admin");
         adminUser.setRole("admin");
         adminUser.setBranchCode("BR_USER");
         adminUser.setStatus(1);
         adminUser.setPassword(User.PASSWORD_ENCODER.encode("pass123"));
 
-        when(userService.findUserByEmailId(eq("owner@test.com|admin"), eq(0))).thenReturn(adminUser);
-        when(userService.findUserByEmailId(eq("owner@test.com"), eq(0))).thenReturn(adminUser);
-        when(userService.findUserById(eq(10))).thenReturn(adminUser);
+        when(userService.findUserByEmailId(eq("owner@test.com|admin"), eq(0L))).thenReturn(adminUser);
+        when(userService.findUserByEmailId(eq("owner@test.com"), eq(0L))).thenReturn(adminUser);
+        when(userService.findUserById(eq(10L))).thenReturn(adminUser);
 
         JwtUser loadedJwtUser = buildRegularJwtUser(10L, "BR_USER", "owner@test.com");
         when(userDetailsService.loadUserByUsername(eq("owner@test.com|admin"))).thenReturn(loadedJwtUser);
@@ -374,16 +374,16 @@ public class JwtTokenUtilPayloadTest {
         ReflectionTestUtils.setField(controller, "objectMapper", new ObjectMapper());
 
         User adminUser = new User();
-        adminUser.setId(10);
-        adminUser.setOwnerId(10);
+        adminUser.setId(10L);
+        adminUser.setOwnerId(10L);
         adminUser.setEmail_id("owner@test.com|admin");
         adminUser.setRole("admin");
         adminUser.setStatus(1);
         adminUser.setPassword(User.PASSWORD_ENCODER.encode("pass123"));
 
-        when(userService.findUserByEmailId(eq("owner@test.com|admin"), eq(0))).thenReturn(adminUser);
-        when(userService.findUserByEmailId(eq("owner@test.com"), eq(0))).thenReturn(adminUser);
-        when(userService.findUserById(eq(10))).thenReturn(adminUser);
+        when(userService.findUserByEmailId(eq("owner@test.com|admin"), eq(0L))).thenReturn(adminUser);
+        when(userService.findUserByEmailId(eq("owner@test.com"), eq(0L))).thenReturn(adminUser);
+        when(userService.findUserById(eq(10L))).thenReturn(adminUser);
         when(userDetailsService.loadUserByUsername(eq("owner@test.com|admin")))
                 .thenReturn(buildRegularJwtUser(10L, null, "owner@test.com"));
         when(rolesManagementService.searchOfficeBranch(any())).thenReturn(Collections.emptyList());

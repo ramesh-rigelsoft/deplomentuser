@@ -32,6 +32,7 @@ import com.rigel.user.exception.TaskTitleException;
 import com.rigel.user.model.LoginRequest;
 import com.rigel.user.model.SuperAdmin;
 import com.rigel.user.model.User;
+import com.rigel.user.model.dto.SearchCriteria;
 import com.rigel.user.service.ILanguageService;
 import com.rigel.user.service.ILowStockAlertService;
 import com.rigel.user.service.IRazorpayService;
@@ -94,14 +95,14 @@ public class CredentialCryptoUtilTest {
         ReflectionTestUtils.setField(controller, "credentialCryptoUtil", cryptoUtil);
 
         User adminUser = new User();
-        adminUser.setId(25);
-        adminUser.setOwnerId(25);
+        adminUser.setId(25L);
+        adminUser.setOwnerId(25L);
         adminUser.setEmail_id("admin@test.com|admin");
         adminUser.setRole("admin");
         adminUser.setStatus(1);
         adminUser.setPassword(User.PASSWORD_ENCODER.encode("MySecret@99"));
 
-        when(userService.findUserByEmailId(eq("admin@test.com|admin"), eq(0))).thenReturn(adminUser);
+        when(userService.findUserByEmailId(eq("admin@test.com|admin"), eq(0L))).thenReturn(adminUser);
 
         Set<GrantedAuthority> authorities = new HashSet<>();
         authorities.add(new SimpleGrantedAuthority("ROLE_ADMIN"));
@@ -193,6 +194,12 @@ public class CredentialCryptoUtilTest {
                 "{\"username\":\"u\",\"ownerId\":null}",
                 LoginRequest.class);
         assertNull(nullOwner.getOwnerId());
+
+        SearchCriteria byOwnerId = mapper.readValue("{\"ownerId\":123}", SearchCriteria.class);
+        assertEquals(Long.valueOf(123L), byOwnerId.getOwnerId());
+
+        SearchCriteria byLegacyUserId = mapper.readValue("{\"userId\":456}", SearchCriteria.class);
+        assertEquals(Long.valueOf(456L), byLegacyUserId.getOwnerId());
     }
 
     @Test
@@ -220,15 +227,15 @@ public class CredentialCryptoUtilTest {
         ReflectionTestUtils.setField(controller, "credentialCryptoUtil", cryptoUtil);
 
         User subUser = new User();
-        subUser.setId(42);
-        subUser.setOwnerId(42);
+        subUser.setId(42L);
+        subUser.setOwnerId(42L);
         subUser.setEmail_id("cashier@test.com");
         subUser.setRole("cashier");
         subUser.setBranchCode("BR001");
         subUser.setStatus(1);
         subUser.setPassword(User.PASSWORD_ENCODER.encode("Cashier@123"));
 
-        when(userService.findUserByEmailId(eq("cashier@test.com"), eq(0))).thenReturn(subUser);
+        when(userService.findUserByEmailId(eq("cashier@test.com"), eq(0L))).thenReturn(subUser);
 
         Set<GrantedAuthority> authorities = new HashSet<>();
         authorities.add(new SimpleGrantedAuthority("cashier"));

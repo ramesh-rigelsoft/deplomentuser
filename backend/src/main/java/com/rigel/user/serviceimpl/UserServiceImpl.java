@@ -65,7 +65,7 @@ public class UserServiceImpl implements IUserService {
 	
 	@Override
 	public User saveSubUser(User user) {
-		if(user.getOwnerId()<1) {
+		if(user.getOwnerId()==null || user.getOwnerId()<1L) {
 			throw new ValidationException("Session Expired, Please Login again then try....");			
 		}
 		return userDao.saveSubUser(user);
@@ -73,10 +73,10 @@ public class UserServiceImpl implements IUserService {
 	
 	@Override
 	public User saveUserDto(UserDto userDto) {
-		int userId = userDto != null && userDto.getId() != null ? userDto.getId() : 0;
-		if (userId > 0) {
+		Long userId = userDto != null && userDto.getId() != null ? userDto.getId() : 0L;
+		if (userId > 0L) {
 			User dbUser = userDao.findUserById(userId);	
-			if (userDto.getOwnerId() < 1) {
+			if (userDto.getOwnerId() == null || userDto.getOwnerId() < 1L) {
 				throw new ValidationException("Session Expired, Please Login again then try....");
 			}
 
@@ -94,22 +94,22 @@ public class UserServiceImpl implements IUserService {
 	}
 
 	@Override
-	public User findUserById(int id) {
+	public User findUserById(Long id) {
 		return userDao.findUserById(id);
 	}
 
 	@Override
-	public User findUserByEmailId(String email, int existingId) {
+	public User findUserByEmailId(String email, Long existingId) {
 		return userDao.findUserByEmailId(email, existingId);
 	}
 
 	@Override
-	public User findOtherUserByEmail(String email, int excludeUserId) {
+	public User findOtherUserByEmail(String email, Long excludeUserId) {
 		return userDao.findOtherUserByEmail(email, excludeUserId);
 	}
 
 	@Override
-	public User findOtherUserByMobile(String mobile, int excludeUserId) {
+	public User findOtherUserByMobile(String mobile, Long excludeUserId) {
 		return userDao.findOtherUserByMobile(mobile, excludeUserId);
 	}
 

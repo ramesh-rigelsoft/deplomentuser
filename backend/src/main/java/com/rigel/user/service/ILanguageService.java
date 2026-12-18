@@ -21,11 +21,11 @@ public interface ILanguageService {
 
     OfficeBranch updateBranchLanguage(String branchCode, String languageCode);
 
-    User updateOwnerDefaultLanguage(int ownerId, String languageCode);
+    User updateOwnerDefaultLanguage(Long ownerId, String languageCode);
 
-    User updateOwnerPersonalLanguage(int userId, String languageCode);
+    User updateOwnerPersonalLanguage(Long userId, String languageCode);
 
-    User resetOwnerPersonalLanguage(int userId);
+    User resetOwnerPersonalLanguage(Long userId);
 
     String getLanguageName(String code);
 

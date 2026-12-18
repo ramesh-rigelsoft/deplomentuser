@@ -61,7 +61,7 @@ public class CustomPaymentOfferServiceTest {
         assertThrows(BadGatewayRequest.class, () -> offerService.createOffersForOwners(badAmount, "superadmin"));
 
         User owner1 = new User();
-        owner1.setId(1);
+        owner1.setId(1L);
         owner1.setName("Owner One");
         owner1.setEmail_id("owner1@qunicapp.com|admin");
         when(superAdminDao.getOwnerById(1)).thenReturn(owner1);
@@ -162,7 +162,7 @@ public class CustomPaymentOfferServiceTest {
     @Test
     public void testAssignedBranchValidationOnCreateAndPay() {
         User owner1 = new User();
-        owner1.setId(1);
+        owner1.setId(1L);
         owner1.setName("Owner One");
         OfficeBranch br1 = new OfficeBranch();
         br1.setOwnerId(1);

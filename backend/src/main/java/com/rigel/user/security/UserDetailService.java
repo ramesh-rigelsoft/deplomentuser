@@ -32,9 +32,9 @@ public class UserDetailService implements UserDetailsService {
     public UserDetails loadUserByUsername(String username)
             throws UsernameNotFoundException {
 
-        User user = userDao.findUserByEmailId(username, 0);
+        User user = userDao.findUserByEmailId(username, 0L);
         if (user == null && username != null && !username.endsWith("|admin")) {
-            user = userDao.findUserByEmailId(username + "|admin", 0);
+            user = userDao.findUserByEmailId(username + "|admin", 0L);
         }
 
         if (user == null) {
@@ -70,7 +70,9 @@ public class UserDetailService implements UserDetailsService {
                 ? email.split("\\|", 2)[0]
                 : email;
 
-        long effectiveOwnerId = (user.getOwnerId() > 0) ? user.getOwnerId() : user.getId();
+        long effectiveOwnerId = (user.getOwnerId() != null && user.getOwnerId() > 0L)
+                ? user.getOwnerId()
+                : (user.getId() != null ? user.getId() : 0L);
 
         return new JwtUser(
                 UserPayload.builder()

@@ -52,7 +52,7 @@ public class User implements Serializable{
 	
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private int id;
+	private Long id;
 	
 //	@Pattern(
 //		    regexp = "^[A-Za-z]+(\\s[A-Za-z]+){0,3}$",
@@ -85,7 +85,7 @@ public class User implements Serializable{
     private String softwareKey;
     private String softwareType;
         
-    private int ownerId;
+    private Long ownerId;
 
     @JsonIgnore
     @Column(name = "language", length = 20)

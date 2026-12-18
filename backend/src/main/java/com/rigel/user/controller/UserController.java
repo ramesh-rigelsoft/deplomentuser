@@ -190,7 +190,7 @@ public class UserController {
 			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
 		} else {
 			String username = resetPassword.getMobile_no();
-			User user = userService.findUserByEmailId(username,0);
+			User user = userService.findUserByEmailId(username, 0L);
 			if (user != null) {
 				UserOtp userOtp = userService.findUserOtpByMobileNo(username);
 				LocalDateTime currentTime = LocalDateTime.now();
@@ -234,7 +234,7 @@ public class UserController {
 			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
 		} else {
 			String username = resetPassword.getMobile_no();
-			User user = userService.findUserByEmailId(username,0);
+			User user = userService.findUserByEmailId(username, 0L);
 			if (user != null) {
 				UserOtp userOtp = UserOtp.builder().emailId(user.getEmail_id()).softwareType(user.getSoftwareType()).mobile_no(username).build();
 				userService.saveUserOTP(userOtp);
@@ -263,7 +263,7 @@ public class UserController {
 		} else if (result.hasFieldErrors()) {
 			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
 		} else {
-			User user = userService.findUserById(searchCriteria.getUserId());
+			User user = userService.findUserById(searchCriteria.getOwnerId());
 			
 			if (user != null) {
 				String mobileNo=user.getMobile_no().split("\\|")[0];
@@ -298,7 +298,7 @@ public class UserController {
 //			String fileName = userDtoReq.getLogo() == null ? null
 //					: UploadFileUtlity.uploadFiles(userDtoReq.getLogo(), "logo", null);
 			User user = modelMapper.map(userDtoReq, User.class);
-            int existingUserId = userDtoReq.getId() != null ? userDtoReq.getId() : 0;
+            Long existingUserId = userDtoReq.getId() != null ? userDtoReq.getId() : 0L;
             String adminEmail=user.getEmail_id()+"|admin";
             String adminMobileNo=user.getMobile_no()+"|admin";
 			User user2 = userService.findUserByEmailId(adminMobileNo, existingUserId);
@@ -307,7 +307,8 @@ public class UserController {
 			}
 			User user1 = userService.findUserByEmailId(adminEmail, existingUserId);
 			if (user1 == null) {
-				if(user.getId()<1){
+				if(user.getId() == null || user.getId() < 1L){
+					user.setId(null);
 					user.setStatus(1);
 					user.setPassword(User.PASSWORD_ENCODER.encode(user.getPassword()));
 					user.setCreated_at(new Timestamp(new Date().getTime()));
@@ -317,7 +318,7 @@ public class UserController {
 					user.setRole("admin");
 					user.setSoftwareKey(LicenseKeyGenerator.generateLicenseKey());
 					user = userService.persistUser(user);
-					if (user.getOwnerId() <= 0 && "admin".equalsIgnoreCase(user.getRole())) {
+					if ((user.getOwnerId() == null || user.getOwnerId() <= 0L) && "admin".equalsIgnoreCase(user.getRole())) {
 						user.setOwnerId(user.getId());
 						user = userService.saveUser(user);
 					}
@@ -513,9 +514,9 @@ public class UserController {
 		String username = rawUsername.endsWith("|admin")
 				? rawUsername
 				: (rawUsername + "|admin");
-		User user = userService.findUserByEmailId(username, 0);
+		User user = userService.findUserByEmailId(username, 0L);
 		if (user == null) {
-			user = userService.findUserByEmailId(rawUsername, 0);
+			user = userService.findUserByEmailId(rawUsername, 0L);
 		}
 		if (user == null) {
 			throw new TaskTitleNotFound("Email id not existing with us.");
@@ -524,8 +525,10 @@ public class UserController {
 		} else if (!(User.PASSWORD_ENCODER.matches(rawPassword, user.getPassword()))) {
 			throw new TaskTitleException("Wrong password");
 		} else {
-			int effectiveOwnerId = (user.getOwnerId() > 0) ? user.getOwnerId() : user.getId();
-			if (user.getOwnerId() <= 0) {
+			long effectiveOwnerId = (user.getOwnerId() != null && user.getOwnerId() > 0L)
+					? user.getOwnerId()
+					: (user.getId() != null ? user.getId() : 0L);
+			if (user.getOwnerId() == null || user.getOwnerId() <= 0L) {
 				user.setOwnerId(effectiveOwnerId);
 			}
 
@@ -540,12 +543,12 @@ public class UserController {
 							: null);
 
 			OfficeBranch branch = rolesManagementService.searchOfficeBranch(
-					SearchCriteria.builder().userId(effectiveOwnerId).branchCode(branchCode).build()
+					SearchCriteria.builder().ownerId(effectiveOwnerId).branchCode(branchCode).build()
 			).stream().findFirst().orElse(null);
 
 			if (branch == null) {
 				branch = rolesManagementService.searchOfficeBranch(
-						SearchCriteria.builder().userId(effectiveOwnerId).build()
+						SearchCriteria.builder().ownerId(effectiveOwnerId).build()
 				).stream().findFirst().orElse(null);
 			}
 
@@ -562,16 +565,16 @@ public class UserController {
 				officeBranchDto.setIsRtl(languageService.isRtl(bLang));
 			}
 			Long roleId = rolesManagementService.getRoleIdByRole(user.getRole());
-			List<MenuDto> menuDto = rolesManagementService.getMenus(roleId, effectiveOwnerId, branchCode);
+			List<MenuDto> menuDto = rolesManagementService.getMenus(roleId, (int) effectiveOwnerId, branchCode);
 			UserSubscriptionDto userSubscriptionDto = Optional.ofNullable(
-					subscriptionPlanService.getSubscriptionPlanByOwnerId(effectiveOwnerId, branchCode)
+					subscriptionPlanService.getSubscriptionPlanByOwnerId((int) effectiveOwnerId, branchCode)
 			).map(e -> objectMapper.convertValue(e, UserSubscriptionDto.class)).orElse(null);
 
 			List<LowStockAlert> lowStockAlertList = null;
 			try {
 				lowStockAlertList = (login.getBranchCode() != null && !login.getBranchCode().trim().isEmpty())
-						? lowStockAlertService.getAlerts(effectiveOwnerId, login.getBranchCode().trim())
-						: lowStockAlertService.getAlerts(effectiveOwnerId, null);
+						? lowStockAlertService.getAlerts((int) effectiveOwnerId, login.getBranchCode().trim())
+						: lowStockAlertService.getAlerts((int) effectiveOwnerId, null);
 			} catch (Exception ex) {
 				logger.error("Error fetching low stock alerts in adminLogin", ex);
 			}
@@ -611,9 +614,9 @@ public class UserController {
 		if (username == null || username.isEmpty() || password == null || password.isEmpty()) {
 			throw new TaskTitleException("Username and password are required.");
 		}
-		User user = userService.findUserByEmailId(username, 0);
+		User user = userService.findUserByEmailId(username, 0L);
 		if (user == null && !username.endsWith("|admin")) {
-			user = userService.findUserByEmailId(username + "|admin", 0);
+			user = userService.findUserByEmailId(username + "|admin", 0L);
 		}
 		if (user == null) {
 			throw new TaskTitleNotFound("Email id not existing with us.");
@@ -622,8 +625,10 @@ public class UserController {
 		} else if (!(User.PASSWORD_ENCODER.matches(password, user.getPassword()))) {
 			throw new TaskTitleException("Wrong password");
 		} else {
-			int effectiveOwnerId = (user.getOwnerId() > 0) ? user.getOwnerId() : user.getId();
-			if (user.getOwnerId() <= 0) {
+			long effectiveOwnerId = (user.getOwnerId() != null && user.getOwnerId() > 0L)
+					? user.getOwnerId()
+					: (user.getId() != null ? user.getId() : 0L);
+			if (user.getOwnerId() == null || user.getOwnerId() <= 0L) {
 				user.setOwnerId(effectiveOwnerId);
 			}
 
@@ -637,12 +642,12 @@ public class UserController {
 									: null));
 
 			OfficeBranch branch = rolesManagementService.searchOfficeBranch(
-					SearchCriteria.builder().userId(effectiveOwnerId).branchCode(branchCode).build()
+					SearchCriteria.builder().ownerId(effectiveOwnerId).branchCode(branchCode).build()
 			).stream().findFirst().orElse(null);
 
 			if (branch == null) {
 				branch = rolesManagementService.searchOfficeBranch(
-						SearchCriteria.builder().userId(effectiveOwnerId).build()
+						SearchCriteria.builder().ownerId(effectiveOwnerId).build()
 				).stream().findFirst().orElse(null);
 			}
 
@@ -664,16 +669,16 @@ public class UserController {
 				officeBranchDto.setBranchLogo(branch.getBranchLogo());
 			}
 			Long roleId = rolesManagementService.getRoleIdByRole(user.getRole());
-			List<MenuDto> menuDto = rolesManagementService.getMenus(roleId, effectiveOwnerId, branchCode);
+			List<MenuDto> menuDto = rolesManagementService.getMenus(roleId, (int) effectiveOwnerId, branchCode);
 			UserSubscriptionDto userSubscriptionDto = Optional.ofNullable(
-					subscriptionPlanService.getSubscriptionPlanByOwnerId(effectiveOwnerId, branchCode)
+					subscriptionPlanService.getSubscriptionPlanByOwnerId((int) effectiveOwnerId, branchCode)
 			).map(e -> objectMapper.convertValue(e, UserSubscriptionDto.class)).orElse(null);
 
 			List<LowStockAlert> lowStockAlertList = null;
 			try {
 				lowStockAlertList = (login.getBranchCode() != null && !login.getBranchCode().trim().isEmpty())
-						? lowStockAlertService.getAlerts(effectiveOwnerId, login.getBranchCode().trim())
-						: lowStockAlertService.getAlerts(effectiveOwnerId, null);
+						? lowStockAlertService.getAlerts((int) effectiveOwnerId, login.getBranchCode().trim())
+						: lowStockAlertService.getAlerts((int) effectiveOwnerId, null);
 			} catch (Exception ex) {
 				logger.error("Error fetching low stock alerts in adminLogin", ex);
 			}
@@ -704,39 +709,30 @@ public class UserController {
 				"branchCode", "X-Branch-Code");
 		String requiredDeviceId = resolveHeaderOrBodyValue(request, login != null ? login.getDeviceId() : null,
 				"X-Device-Id", "deviceId", "device-id", "device_id");
+		
 		validateMandatoryLoginFields(requiredOwnerId, requiredBranchCode, requiredDeviceId);
 
 		Map<String, Object> response = new HashMap<>();
 		Map<String, Object> data = new HashMap<>();
 		long bodyOwnerId = login != null ? parsePositiveLong(login.getOwnerId()) : 0L;
-		Integer lookupUserId = bodyOwnerId > 0
-				? Integer.valueOf((int) bodyOwnerId)
-				: Integer.valueOf((int) requiredOwnerId);
+		Long lookupUserId = bodyOwnerId > 0L ? bodyOwnerId : requiredOwnerId;
 		User user = userService.findUserById(lookupUserId);
+		
 		if (user == null) {
 			throw new TaskTitleNotFound("Email id not existing with us.");
 		} else {
-			int effectiveOwnerId = (user.getOwnerId() > 0) ? user.getOwnerId() : user.getId();
-			if (user.getOwnerId() <= 0) {
-				user.setOwnerId(effectiveOwnerId);
-			}
-
-			String headerBranchCode = extractCleanHeader(request, "branchCode", "X-Branch-Code");
+			int ownerId = (int) requiredOwnerId;
 			String branchCode = (login.getBranchCode() != null && !login.getBranchCode().trim().isEmpty())
 					? login.getBranchCode().trim()
-					: (headerBranchCode != null
-							? headerBranchCode
-							: (user.getBranchCode() != null && !user.getBranchCode().trim().isEmpty()
-									? user.getBranchCode().trim()
-									: null));
+					: requiredBranchCode;
 
 			OfficeBranch branch = rolesManagementService.searchOfficeBranch(
-					SearchCriteria.builder().userId(effectiveOwnerId).branchCode(branchCode).build()
+					SearchCriteria.builder().ownerId(requiredOwnerId).branchCode(branchCode).build()
 			).stream().findFirst().orElse(null);
 
 			if (branch == null) {
 				branch = rolesManagementService.searchOfficeBranch(
-						SearchCriteria.builder().userId(effectiveOwnerId).build()
+						SearchCriteria.builder().ownerId(requiredOwnerId).build()
 				).stream().findFirst().orElse(null);
 			}
 
@@ -757,16 +753,16 @@ public class UserController {
 				officeBranchDto.setIsRtl(languageService.isRtl(bLang));
 			}
 			Long roleId = rolesManagementService.getRoleIdByRole(user.getRole());
-			List<MenuDto> menuDto = rolesManagementService.getMenus(roleId, effectiveOwnerId, branchCode);
+			List<MenuDto> menuDto = rolesManagementService.getMenus(roleId, ownerId, branchCode);
 			UserSubscriptionDto userSubscriptionDto = Optional.ofNullable(
-					subscriptionPlanService.getSubscriptionPlanByOwnerId(effectiveOwnerId, branchCode)
+					subscriptionPlanService.getSubscriptionPlanByOwnerId(ownerId, branchCode)
 			).map(e -> objectMapper.convertValue(e, UserSubscriptionDto.class)).orElse(null);
 
 			List<LowStockAlert> lowStockAlertList = null;
 			try {
 				lowStockAlertList = (login.getBranchCode() != null && !login.getBranchCode().trim().isEmpty())
-						? lowStockAlertService.getAlerts(effectiveOwnerId, login.getBranchCode().trim())
-						: lowStockAlertService.getAlerts(effectiveOwnerId, null);
+						? lowStockAlertService.getAlerts(ownerId, login.getBranchCode().trim())
+						: lowStockAlertService.getAlerts(ownerId, null);
 			} catch (Exception ex) {
 				logger.error("Error fetching low stock alerts in adminLogin", ex);
 			}
@@ -794,7 +790,7 @@ public class UserController {
 			@RequestBody(required = true) @Valid VerifyKeyRequest verifyKeyRequest, HttpServletRequest request) {
 		Map<String, Object> response = new HashMap<>();
 		Map<String, Object> data = new HashMap<>();
-		User user = userService.findUserByEmailId(verifyKeyRequest.getUsername(),0);
+		User user = userService.findUserByEmailId(verifyKeyRequest.getUsername(), 0L);
 		if (user == null) {
 			response.put("status", "BAD_GATEWAY");
 			response.put("code", "400");
@@ -900,14 +896,14 @@ public class UserController {
 			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
 		} else {
 			String branchCode = searchCriteria.getBranchCode();
-			int ownerId = searchCriteria.getUserId();
+			int ownerId = searchCriteria.getOwnerId() != null ? searchCriteria.getOwnerId().intValue() : 0;
 			String subScriptionCode = searchCriteria.getSubscriptionCode();
 
 			LocalDateTime now = LocalDateTime.now();
 
 			// 1. Fetch all subscriptions for this owner to verify active and queued status
 			List<UserSubscription> ownerSubs = subscriptionPlanService.userSubscriptionPlanList(
-					SearchCriteria.builder().userId(ownerId).branchCode(branchCode).build()
+					SearchCriteria.builder().ownerId(searchCriteria.getOwnerId()).branchCode(branchCode).build()
 			);
 
 			// Check if a renewal is already queued
@@ -1210,7 +1206,7 @@ public class UserController {
 		}
 
 		String branchCode = searchCriteria.getBranchCode();
-		int ownerId = searchCriteria.getUserId();
+		int ownerId = searchCriteria.getOwnerId() != null ? searchCriteria.getOwnerId().intValue() : 0;
 		String subScriptionCode = searchCriteria.getSubscriptionCode();
 
 		UserSubscription userSubscription = subscriptionPlanService.getSubscriptionPlanByOwnerId(ownerId, branchCode);
@@ -1333,10 +1329,11 @@ public class UserController {
 	@PostMapping(value = "coupons/available")
 	public ResponseEntity<Map<String, Object>> getAvailableCoupons(
 			@RequestBody(required = true) Map<String, Object> body) {
-		if (body == null || body.get("userId") == null) {
-			throw new BadGatewayRequest("userId is required.");
+		Object rawOwnerId = body != null ? (body.get("ownerId") != null ? body.get("ownerId") : body.get("userId")) : null;
+		if (rawOwnerId == null) {
+			throw new BadGatewayRequest("ownerId is required.");
 		}
-		int ownerId = Integer.parseInt(String.valueOf(body.get("userId")).trim());
+		int ownerId = Integer.parseInt(String.valueOf(rawOwnerId).trim());
 		String subscriptionCode = body.get("subscriptionCode") != null
 				? String.valueOf(body.get("subscriptionCode")).trim()
 				: null;
@@ -1357,14 +1354,15 @@ public class UserController {
 	@PostMapping(value = "coupons/validate")
 	public ResponseEntity<Map<String, Object>> validateCoupon(
 			@RequestBody(required = true) Map<String, Object> body) {
-		if (body == null || body.get("userId") == null || body.get("subscriptionCode") == null
+		Object rawOwnerId = body != null ? (body.get("ownerId") != null ? body.get("ownerId") : body.get("userId")) : null;
+		if (rawOwnerId == null || body.get("subscriptionCode") == null
 				|| body.get("couponCode") == null) {
-			throw new BadGatewayRequest("userId, subscriptionCode, and couponCode are required.");
+			throw new BadGatewayRequest("ownerId, subscriptionCode, and couponCode are required.");
 		}
 		if (discountCouponService == null) {
 			throw new BadGatewayRequest("Discount coupon service is unavailable.");
 		}
-		int ownerId = Integer.parseInt(String.valueOf(body.get("userId")).trim());
+		int ownerId = Integer.parseInt(String.valueOf(rawOwnerId).trim());
 		String subscriptionCode = String.valueOf(body.get("subscriptionCode")).trim();
 		String couponCode = String.valueOf(body.get("couponCode")).trim();
 
@@ -1385,10 +1383,11 @@ public class UserController {
 	@PostMapping(value = "custom-offers/list")
 	public ResponseEntity<Map<String, Object>> listOwnerCustomOffers(
 			@RequestBody(required = true) Map<String, Object> body) {
-		if (body == null || body.get("userId") == null) {
-			throw new BadGatewayRequest("userId is required.");
+		Object rawOwnerId = body != null ? (body.get("ownerId") != null ? body.get("ownerId") : body.get("userId")) : null;
+		if (rawOwnerId == null) {
+			throw new BadGatewayRequest("ownerId is required.");
 		}
-		int ownerId = Integer.parseInt(String.valueOf(body.get("userId")).trim());
+		int ownerId = Integer.parseInt(String.valueOf(rawOwnerId).trim());
 		List<Map<String, Object>> offers = customPaymentOfferService != null
 				? customPaymentOfferService.getOwnerOffers(ownerId)
 				: Collections.emptyList();
@@ -1405,14 +1404,15 @@ public class UserController {
 	@PostMapping(value = "custom-offers/pay")
 	public ResponseEntity<Map<String, Object>> initiateCustomOfferPayment(
 			@RequestBody(required = true) Map<String, Object> body) {
-		if (body == null || body.get("userId") == null || body.get("offerId") == null
+		Object rawOwnerId = body != null ? (body.get("ownerId") != null ? body.get("ownerId") : body.get("userId")) : null;
+		if (rawOwnerId == null || body.get("offerId") == null
 				|| body.get("branchCode") == null) {
-			throw new BadGatewayRequest("userId, offerId, and branchCode are required.");
+			throw new BadGatewayRequest("ownerId, offerId, and branchCode are required.");
 		}
 		if (customPaymentOfferService == null) {
 			throw new BadGatewayRequest("Custom offer service is unavailable.");
 		}
-		int ownerId = Integer.parseInt(String.valueOf(body.get("userId")).trim());
+		int ownerId = Integer.parseInt(String.valueOf(rawOwnerId).trim());
 		int offerId = Integer.parseInt(String.valueOf(body.get("offerId")).trim());
 		String branchCode = String.valueOf(body.get("branchCode")).trim();
 
@@ -1428,15 +1428,16 @@ public class UserController {
 	@PostMapping(value = "custom-offers/verify")
 	public ResponseEntity<Map<String, Object>> verifyCustomOfferPayment(
 			@RequestBody(required = true) Map<String, Object> body) {
-		if (body == null || body.get("userId") == null || body.get("offerId") == null
+		Object rawOwnerId = body != null ? (body.get("ownerId") != null ? body.get("ownerId") : body.get("userId")) : null;
+		if (rawOwnerId == null || body.get("offerId") == null
 				|| body.get("razorpayOrderId") == null || body.get("razorpayPaymentId") == null
 				|| body.get("razorpaySignature") == null) {
-			throw new BadGatewayRequest("userId, offerId, and Razorpay verification fields are required.");
+			throw new BadGatewayRequest("ownerId, offerId, and Razorpay verification fields are required.");
 		}
 		if (customPaymentOfferService == null) {
 			throw new BadGatewayRequest("Custom offer service is unavailable.");
 		}
-		int ownerId = Integer.parseInt(String.valueOf(body.get("userId")).trim());
+		int ownerId = Integer.parseInt(String.valueOf(rawOwnerId).trim());
 		int offerId = Integer.parseInt(String.valueOf(body.get("offerId")).trim());
 		String branchCode = body.get("branchCode") != null ? String.valueOf(body.get("branchCode")).trim() : null;
 		String orderId = String.valueOf(body.get("razorpayOrderId")).trim();
@@ -1459,7 +1460,7 @@ public class UserController {
 		Map<String, Object> response = new HashMap<>();
 		Map<String, Object> data = new HashMap<>();
 
-		int ownerId = searchCriteria.getUserId();
+		int ownerId = searchCriteria.getOwnerId() != null ? searchCriteria.getOwnerId().intValue() : 0;
 		String branchCode = searchCriteria.getBranchCode();
 		UserSubscription sub = subscriptionPlanService.getSubscriptionPlanByOwnerId(ownerId, branchCode);
 		LocalDateTime now = LocalDateTime.now();
@@ -1540,9 +1541,9 @@ public class UserController {
 			if (username == null) {
 				throw new BadGatewayRequest("Invalid token.");
 			}
-			User user = userService.findUserByEmailId(username, 0);
+			User user = userService.findUserByEmailId(username, 0L);
 			if (user == null && !username.endsWith("|admin")) {
-				user = userService.findUserByEmailId(username + "|admin", 0);
+				user = userService.findUserByEmailId(username + "|admin", 0L);
 			}
 			if (user == null) {
 				throw new BadGatewayRequest("User not found.");
@@ -1558,7 +1559,10 @@ public class UserController {
 			@RequestBody Map<String, String> body, HttpServletRequest request) {
 		User user = authenticateUser(request);
 		String role = (user.getRole() != null) ? user.getRole().trim().toLowerCase() : "";
-		boolean isOwner = "admin".equals(role) || user.getOwnerId() <= 0 || user.getOwnerId() == user.getId();
+		boolean isOwner = "admin".equals(role)
+				|| user.getOwnerId() == null
+				|| user.getOwnerId() <= 0L
+				|| java.util.Objects.equals(user.getOwnerId(), user.getId());
 		if (!isOwner) {
 			throw new BadGatewayRequest("Child users cannot change language. Language is managed by assigned branch.");
 		}
@@ -1583,7 +1587,10 @@ public class UserController {
 	public ResponseEntity<Map<String, Object>> resetPersonalLanguage(HttpServletRequest request) {
 		User user = authenticateUser(request);
 		String role = (user.getRole() != null) ? user.getRole().trim().toLowerCase() : "";
-		boolean isOwner = "admin".equals(role) || user.getOwnerId() <= 0 || user.getOwnerId() == user.getId();
+		boolean isOwner = "admin".equals(role)
+				|| user.getOwnerId() == null
+				|| user.getOwnerId() <= 0L
+				|| java.util.Objects.equals(user.getOwnerId(), user.getId());
 		if (!isOwner) {
 			throw new BadGatewayRequest("Child users cannot change language. Language is managed by assigned branch.");
 		}
@@ -1640,7 +1647,8 @@ public class UserController {
 
 	@GetMapping(value = "company-billing-info")
 	public ResponseEntity<Map<String, Object>> getCompanyBillingInfo(
-			@RequestParam(required = false) Integer userId) {
+			@RequestParam(required = false) Long ownerId,
+			@RequestParam(required = false) Long userId) {
 		com.rigel.user.model.SuperAdmin admin = null;
 		if (superAdminDao != null) {
 			try {
@@ -1666,9 +1674,10 @@ public class UserController {
 		info.put("email", email);
 		info.put("phone", "+91 98729 04782");
 
-		if (userId != null && userId > 0 && superAdminDao != null) {
+		Long effectiveId = ownerId != null ? ownerId : userId;
+		if (effectiveId != null && effectiveId > 0L && superAdminDao != null) {
 			try {
-				User owner = superAdminDao.getOwnerById(userId);
+				User owner = superAdminDao.getOwnerById(effectiveId);
 				if (owner != null) {
 					Map<String, Object> customer = new HashMap<>();
 					customer.put("id", owner.getId());

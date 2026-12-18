@@ -29,7 +29,7 @@ import org.springframework.web.multipart.MultipartFile;
 @Getter
 public class UserDto {
 	
-	private Integer id;
+	private Long id;
 	
 	private String name;
 	
@@ -57,7 +57,7 @@ public class UserDto {
     
     // ================= RELATION =================
     
-    private int ownerId;
+    private Long ownerId;
     private String branchCode;
     private String branchName;
     

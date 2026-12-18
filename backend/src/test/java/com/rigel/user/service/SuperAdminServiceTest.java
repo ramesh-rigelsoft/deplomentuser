@@ -148,7 +148,7 @@ public class SuperAdminServiceTest {
     @Test
     public void testBranchCashSubscribeAndRenewal() {
         User owner = new User();
-        owner.setId(2);
+        owner.setId(2L);
         owner.setName("Ravi Store");
         owner.setEmail_id("ravi@example.com");
         owner.setStatus(1);
@@ -241,7 +241,7 @@ public class SuperAdminServiceTest {
     @SuppressWarnings("unchecked")
     public void testGetAllInvoicesSummaryAndGst() {
         User owner1 = new User();
-        owner1.setId(1);
+        owner1.setId(1L);
         owner1.setName("Ramesh Kumar Das");
         owner1.setEmail_id("ramesh@gmail.com|admin");
         owner1.setMobile_no("9872904782|admin");
@@ -358,7 +358,7 @@ public class SuperAdminServiceTest {
         String prevFy = com.rigel.user.daoimpl.SuperAdminDaoImpl.resolveFinancialYear(LocalDateTime.now().minusYears(1));
 
         User owner1 = new User();
-        owner1.setId(1);
+        owner1.setId(1L);
         owner1.setName("Ramesh Kumar Das");
         owner1.setEmail_id("ramesh@gmail.com|admin");
         owner1.setMobile_no("9872904782|admin");
