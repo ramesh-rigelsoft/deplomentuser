@@ -1416,7 +1416,10 @@ public class UserController {
 			throw new BadGatewayRequest("Custom offer service is unavailable.");
 		}
 		Long ownerId = Long.parseLong(String.valueOf(rawOwnerId).trim());
-		int offerId = Integer.parseInt(String.valueOf(body.get("offerId")).trim());
+		String offerId = String.valueOf(body.get("offerId")).trim();
+		if (offerId.isEmpty()) {
+			throw new BadGatewayRequest("offerId is required.");
+		}
 		String branchCode = String.valueOf(body.get("branchCode")).trim();
 
 		Map<String, Object> data = customPaymentOfferService.initiateOfferPayment(ownerId, offerId, branchCode);
@@ -1441,7 +1444,10 @@ public class UserController {
 			throw new BadGatewayRequest("Custom offer service is unavailable.");
 		}
 		Long ownerId = Long.parseLong(String.valueOf(rawOwnerId).trim());
-		int offerId = Integer.parseInt(String.valueOf(body.get("offerId")).trim());
+		String offerId = String.valueOf(body.get("offerId")).trim();
+		if (offerId.isEmpty()) {
+			throw new BadGatewayRequest("offerId is required.");
+		}
 		String branchCode = body.get("branchCode") != null ? String.valueOf(body.get("branchCode")).trim() : null;
 		String orderId = String.valueOf(body.get("razorpayOrderId")).trim();
 		String paymentId = String.valueOf(body.get("razorpayPaymentId")).trim();

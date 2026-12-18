@@ -284,7 +284,7 @@ public class OnlineOrderController {
 
     @PutMapping("/demo-requests/{id}/status")
     public ResponseEntity<Map<String, Object>> updateDemoRequestStatus(
-            @PathVariable Long id,
+            @PathVariable String id,
             @RequestBody Map<String, String> body,
             HttpServletRequest request) {
 

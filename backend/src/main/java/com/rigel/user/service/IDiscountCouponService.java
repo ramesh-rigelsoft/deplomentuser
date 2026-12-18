@@ -12,26 +12,26 @@ public interface IDiscountCouponService {
 
     Map<String, Object> getAllCouponsWithStats(String search, Boolean active, String assignmentMode);
 
-    Map<String, Object> getCouponDetail(int id);
+    Map<String, Object> getCouponDetail(String id);
 
     DiscountCoupon createCoupon(Map<String, Object> payload, String adminUsername);
 
-    DiscountCoupon updateCoupon(int id, Map<String, Object> payload, String adminUsername);
+    DiscountCoupon updateCoupon(String id, Map<String, Object> payload, String adminUsername);
 
-    DiscountCoupon toggleCouponStatus(int id, boolean active, String adminUsername);
+    DiscountCoupon toggleCouponStatus(String id, boolean active, String adminUsername);
 
-    void deleteCoupon(int id, String adminUsername);
+    void deleteCoupon(String id, String adminUsername);
 
-    Map<String, Object> assignCouponToOwners(int couponId, List<Long> ownerIds, String remarks, boolean sendEmail,
+    Map<String, Object> assignCouponToOwners(String couponId, List<Long> ownerIds, String remarks, boolean sendEmail,
             String adminUsername);
 
-    void revokeAssignment(int couponId, Long ownerId, String adminUsername);
+    void revokeAssignment(String couponId, Long ownerId, String adminUsername);
 
-    List<Map<String, Object>> getCouponAssignments(int couponId);
+    List<Map<String, Object>> getCouponAssignments(String couponId);
 
     List<Map<String, Object>> getOwnerAssignedCoupons(Long ownerId);
 
-    List<Map<String, Object>> getCouponRedemptions(int couponId);
+    List<Map<String, Object>> getCouponRedemptions(String couponId);
 
     Map<String, Object> validateAndCalculate(String couponCode, Long ownerId, SubscriptionPlan plan);
 

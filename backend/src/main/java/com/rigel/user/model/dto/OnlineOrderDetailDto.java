@@ -95,7 +95,7 @@ public class OnlineOrderDetailDto implements Serializable {
     @Builder
     public static class PaymentInfoDto implements Serializable {
         private static final long serialVersionUID = 1L;
-        private Integer id;
+        private String id;
         private String gateway;
         private String orderId;
         private String paymentId;

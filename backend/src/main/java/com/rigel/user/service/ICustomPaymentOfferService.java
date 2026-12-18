@@ -11,16 +11,16 @@ public interface ICustomPaymentOfferService {
 
     Map<String, Object> createOffersForOwners(Map<String, Object> payload, String adminUsername);
 
-    CustomPaymentOffer updateOffer(int id, Map<String, Object> payload, String adminUsername);
+    CustomPaymentOffer updateOffer(String id, Map<String, Object> payload, String adminUsername);
 
-    CustomPaymentOffer cancelOffer(int id, String adminUsername);
+    CustomPaymentOffer cancelOffer(String id, String adminUsername);
 
-    void deleteOffer(int id, String adminUsername);
+    void deleteOffer(String id, String adminUsername);
 
     List<Map<String, Object>> getOwnerOffers(Long ownerId);
 
-    Map<String, Object> initiateOfferPayment(Long ownerId, int offerId, String branchCode);
+    Map<String, Object> initiateOfferPayment(Long ownerId, String offerId, String branchCode);
 
-    Map<String, Object> verifyOfferPayment(Long ownerId, int offerId, String branchCode, String orderId,
+    Map<String, Object> verifyOfferPayment(Long ownerId, String offerId, String branchCode, String orderId,
             String paymentId, String signature);
 }

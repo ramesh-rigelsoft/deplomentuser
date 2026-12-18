@@ -23,13 +23,13 @@ public interface ISuperAdminService {
 
     List<SubscriptionPlan> getAllPlans(String search, Boolean status);
 
-    SubscriptionPlan getPlanById(int id);
+    SubscriptionPlan getPlanById(String id);
 
     SubscriptionPlan createPlan(SubscriptionPlan plan, String adminUsername);
 
-    SubscriptionPlan updatePlan(int id, SubscriptionPlan plan, String adminUsername);
+    SubscriptionPlan updatePlan(String id, SubscriptionPlan plan, String adminUsername);
 
-    boolean togglePlanStatus(int id, boolean status, String adminUsername);
+    boolean togglePlanStatus(String id, boolean status, String adminUsername);
 
     Map<String, Object> getSalesReport(String filterType, String startDateStr, String endDateStr, String search);
 

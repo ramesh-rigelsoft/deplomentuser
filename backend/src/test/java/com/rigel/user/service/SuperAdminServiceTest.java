@@ -119,13 +119,13 @@ public class SuperAdminServiceTest {
         when(superAdminDao.getPlanByCode("STD01")).thenReturn(null);
         when(superAdminDao.savePlan(any(SubscriptionPlan.class))).thenAnswer(i -> {
             SubscriptionPlan p = i.getArgument(0);
-            p.setId(10);
+            p.setId("plan-10");
             return p;
         });
 
         SubscriptionPlan created = superAdminService.createPlan(plan, "superadmin");
         assertNotNull(created);
-        assertEquals(10, created.getId());
+        assertEquals("plan-10", created.getId());
         assertEquals(true, created.isStatus());
         assertNotNull(created.getGst());
     }
@@ -133,14 +133,14 @@ public class SuperAdminServiceTest {
     @Test
     public void testTogglePlanStatus() {
         SubscriptionPlan plan = SubscriptionPlan.builder()
-                .id(5)
+                .id("plan-5")
                 .subscriptionName("Basic")
                 .subscriptionCode("BAS01")
                 .status(true)
                 .build();
-        when(superAdminDao.getPlanById(5)).thenReturn(plan);
+        when(superAdminDao.getPlanById("plan-5")).thenReturn(plan);
 
-        boolean toggled = superAdminService.togglePlanStatus(5, false, "superadmin");
+        boolean toggled = superAdminService.togglePlanStatus("plan-5", false, "superadmin");
         assertTrue(toggled);
         assertFalse(plan.isStatus());
     }
@@ -154,7 +154,7 @@ public class SuperAdminServiceTest {
         owner.setStatus(1);
         OfficeBranch branch = OfficeBranch.builder().id("b-1").ownerId(2L).branchCode("BR001").branchName("Main Branch").status(true).build();
         SubscriptionPlan plan = SubscriptionPlan.builder()
-                .id(1).subscriptionName("BASIC").subscriptionCode("RASUB01").subscriptionType("YEARLY")
+                .id("plan-1").subscriptionName("BASIC").subscriptionCode("RASUB01").subscriptionType("YEARLY")
                 .amountPerMonth(899.0).month(12).gst(1941.84).totalAmount(12729.84).status(true).build();
 
         when(superAdminDao.getOwnerById(2L)).thenReturn(owner);
@@ -162,7 +162,7 @@ public class SuperAdminServiceTest {
         when(superAdminDao.getPlanByCode("RASUB01")).thenReturn(plan);
         when(superAdminDao.saveUserSubscription(any(UserSubscription.class))).thenAnswer(inv -> {
             UserSubscription us = inv.getArgument(0);
-            if (us.getId() == 0) us.setId(101);
+            if (us.getId() == null) us.setId("sub-101");
             return us;
         });
 
@@ -179,7 +179,7 @@ public class SuperAdminServiceTest {
         // 2. Renewal on active branch via Cash -> QUEUED starting at current expiry
         LocalDateTime exp = LocalDateTime.now().plusDays(15);
         UserSubscription existingActive = UserSubscription.builder()
-                .id(101).ownerId(2L).branchCode("BR001").subscriptionName("BASIC")
+                .id("sub-101").ownerId(2L).branchCode("BR001").subscriptionName("BASIC")
                 .status(true).active(true).isQueued(false)
                 .subscriptionStartAt(LocalDateTime.now().minusMonths(11)).subscriptionEndAt(exp).month(12)
                 .build();
@@ -261,7 +261,7 @@ public class SuperAdminServiceTest {
         String currentFy = com.rigel.user.daoimpl.SuperAdminDaoImpl.resolveFinancialYear(LocalDateTime.now());
 
         PaymentTransaction tx1 = PaymentTransaction.builder()
-                .id(101)
+                .id("tx-101")
                 .ownerId(1L)
                 .branchCode("BRT00101")
                 .subscriptionCode("RASUB03")
@@ -274,7 +274,7 @@ public class SuperAdminServiceTest {
                 .status("SUCCESS")
                 .build();
         PaymentTransaction tx2 = PaymentTransaction.builder()
-                .id(102)
+                .id("tx-102")
                 .ownerId(1L)
                 .branchCode("BRT00701")
                 .subscriptionCode("QOFF-ABC123")
@@ -370,7 +370,7 @@ public class SuperAdminServiceTest {
                 .build();
 
         PaymentTransaction curTx = PaymentTransaction.builder()
-                .id(201)
+                .id("tx-201")
                 .ownerId(1L)
                 .branchCode("BRT00101")
                 .subscriptionCode("RASUB03")
@@ -384,7 +384,7 @@ public class SuperAdminServiceTest {
                 .build();
 
         PaymentTransaction prevTx = PaymentTransaction.builder()
-                .id(202)
+                .id("tx-202")
                 .ownerId(1L)
                 .branchCode("BRT00101")
                 .subscriptionCode("RASUB01")

@@ -14,9 +14,9 @@ public interface IDemoRequestService {
     Map<String, Object> getDemoRequests(String search, String status, String dateFilter,
                                         String startDate, String endDate, int page, int size);
 
-    DemoRequest updateDemoStatus(Long id, String status, String remarks,
+    DemoRequest updateDemoStatus(String id, String status, String remarks,
                                  String adminUsername, HttpServletRequest request);
 
-    DemoRequest updateDemoStatus(Long id, String status, String remarks, String preferredDate,
+    DemoRequest updateDemoStatus(String id, String status, String remarks, String preferredDate,
                                  String preferredTime, String adminUsername, HttpServletRequest request);
 }

@@ -68,7 +68,7 @@ public class CustomPaymentOfferServiceTest {
         when(offerDao.findByOfferCode(anyString())).thenReturn(null);
         when(offerDao.save(any(CustomPaymentOffer.class))).thenAnswer(inv -> {
             CustomPaymentOffer o = inv.getArgument(0);
-            if (o.getId() == 0) o.setId(10);
+            if (o.getId() == null) o.setId("offer-10");
             return o;
         });
 
@@ -89,7 +89,7 @@ public class CustomPaymentOfferServiceTest {
     @Test
     public void testInitiateOfferPaymentValidationsAndSuccess() {
         CustomPaymentOffer offer = CustomPaymentOffer.builder()
-                .id(15)
+                .id("offer-15")
                 .offerCode("QOFF-ABC123")
                 .ownerId(1L)
                 .serviceName("Branch Migration")
@@ -97,15 +97,15 @@ public class CustomPaymentOfferServiceTest {
                 .currency("INR")
                 .status("PENDING")
                 .build();
-        when(offerDao.findById(15)).thenReturn(offer);
+        when(offerDao.findById("offer-15")).thenReturn(offer);
         when(offerDao.save(any(CustomPaymentOffer.class))).thenAnswer(inv -> inv.getArgument(0));
 
         // Wrong owner rejected
-        assertThrows(BadGatewayRequest.class, () -> offerService.initiateOfferPayment(2L, 15, "BR01"));
+        assertThrows(BadGatewayRequest.class, () -> offerService.initiateOfferPayment(2L, "offer-15", "BR01"));
 
         // Expired offer rejected
         offer.setValidUntil(LocalDateTime.now().minusDays(1));
-        assertThrows(BadGatewayRequest.class, () -> offerService.initiateOfferPayment(1L, 15, "BR01"));
+        assertThrows(BadGatewayRequest.class, () -> offerService.initiateOfferPayment(1L, "offer-15", "BR01"));
 
         // Valid pending offer creates Razorpay order
         offer.setValidUntil(LocalDateTime.now().plusDays(5));
@@ -117,7 +117,7 @@ public class CustomPaymentOfferServiceTest {
         when(razorpayService.createOrder(anyDouble(), anyString(), anyString(), any())).thenReturn(orderMock);
         when(razorpayService.getKeyId()).thenReturn("rzp_test_123");
 
-        Map<String, Object> res = offerService.initiateOfferPayment(1L, 15, "BR01");
+        Map<String, Object> res = offerService.initiateOfferPayment(1L, "offer-15", "BR01");
         assertEquals("order_mock_offer15", res.get("orderId"));
         assertEquals(1000.0, ((Number) res.get("amount")).doubleValue());
         assertEquals("BR01", res.get("branchCode"));
@@ -127,7 +127,7 @@ public class CustomPaymentOfferServiceTest {
     @Test
     public void testVerifyOfferPaymentMarksPaidAndRejectsInvalidSignature() {
         CustomPaymentOffer offer = CustomPaymentOffer.builder()
-                .id(20)
+                .id("offer-20")
                 .offerCode("QOFF-XYZ999")
                 .ownerId(1L)
                 .serviceName("Priority Support")
@@ -136,22 +136,22 @@ public class CustomPaymentOfferServiceTest {
                 .status("PENDING")
                 .branchCode("BR01")
                 .build();
-        when(offerDao.findById(20)).thenReturn(offer);
+        when(offerDao.findById("offer-20")).thenReturn(offer);
         when(offerDao.save(any(CustomPaymentOffer.class))).thenAnswer(inv -> inv.getArgument(0));
 
         when(razorpayService.verifyPaymentSignature("ord_1", "pay_1", "bad_sig")).thenReturn(false);
         assertThrows(BadGatewayRequest.class,
-                () -> offerService.verifyOfferPayment(1L, 20, "BR01", "ord_1", "pay_1", "bad_sig"));
+                () -> offerService.verifyOfferPayment(1L, "offer-20", "BR01", "ord_1", "pay_1", "bad_sig"));
 
         PaymentTransaction existingTx = PaymentTransaction.builder()
-                .id(99)
+                .id("tx-99")
                 .orderId("ord_1")
                 .status("CREATED")
                 .build();
         when(razorpayService.verifyPaymentSignature("ord_1", "pay_1", "good_sig")).thenReturn(true);
         when(superAdminDao.findPaymentTransactionByOrderId("ord_1")).thenReturn(existingTx);
 
-        Map<String, Object> res = offerService.verifyOfferPayment(1L, 20, "BR01", "ord_1", "pay_1", "good_sig");
+        Map<String, Object> res = offerService.verifyOfferPayment(1L, "offer-20", "BR01", "ord_1", "pay_1", "good_sig");
         assertNotNull(res.get("offer"));
         assertEquals("PAID", offer.getStatus());
         assertEquals("pay_1", offer.getRazorpayPaymentId());
@@ -173,7 +173,7 @@ public class CustomPaymentOfferServiceTest {
         when(offerDao.findByOfferCode(anyString())).thenReturn(null);
         when(offerDao.save(any(CustomPaymentOffer.class))).thenAnswer(inv -> {
             CustomPaymentOffer o = inv.getArgument(0);
-            if (o.getId() == 0) o.setId(30);
+            if (o.getId() == null) o.setId("offer-30");
             return o;
         });
 
@@ -204,7 +204,7 @@ public class CustomPaymentOfferServiceTest {
 
         // Enforce assigned branch on payment initiation
         CustomPaymentOffer assignedOffer = CustomPaymentOffer.builder()
-                .id(30)
+                .id("offer-30")
                 .offerCode("QOFF-BR01")
                 .ownerId(1L)
                 .serviceName("Branch Add-on")
@@ -213,9 +213,9 @@ public class CustomPaymentOfferServiceTest {
                 .status("PENDING")
                 .assignedBranchCode("BR01")
                 .build();
-        when(offerDao.findById(30)).thenReturn(assignedOffer);
+        when(offerDao.findById("offer-30")).thenReturn(assignedOffer);
 
-        assertThrows(BadGatewayRequest.class, () -> offerService.initiateOfferPayment(1L, 30, "BR02"));
+        assertThrows(BadGatewayRequest.class, () -> offerService.initiateOfferPayment(1L, "offer-30", "BR02"));
 
         Map<String, Object> orderMock = new HashMap<>();
         orderMock.put("orderId", "order_mock_br01");
@@ -225,7 +225,7 @@ public class CustomPaymentOfferServiceTest {
         when(razorpayService.createOrder(anyDouble(), anyString(), anyString(), any())).thenReturn(orderMock);
         when(razorpayService.getKeyId()).thenReturn("rzp_test_123");
 
-        Map<String, Object> payOk = offerService.initiateOfferPayment(1L, 30, "BR01");
+        Map<String, Object> payOk = offerService.initiateOfferPayment(1L, "offer-30", "BR01");
         assertEquals("BR01", payOk.get("branchCode"));
         assertEquals("order_mock_br01", payOk.get("orderId"));
     }

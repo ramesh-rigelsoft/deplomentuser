@@ -23,13 +23,13 @@ public interface ISuperAdminDao {
 
     List<SubscriptionPlan> getAllPlans(String search, Boolean status);
 
-    SubscriptionPlan getPlanById(int id);
+    SubscriptionPlan getPlanById(String id);
 
     SubscriptionPlan getPlanByCode(String code);
 
     SubscriptionPlan savePlan(SubscriptionPlan plan);
 
-    void deletePlan(int id);
+    void deletePlan(String id);
 
     List<User> getAllOwners(String search);
 

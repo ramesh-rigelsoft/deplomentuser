@@ -32,10 +32,12 @@ public class CouponUserAssignment implements Serializable {
     private static final long serialVersionUID = 1L;
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(length = 36, updatable = false, nullable = false)
+    private String id;
 
-    private int couponId;
+    @Column(length = 36)
+    private String couponId;
 
     @Column(length = 50)
     private String couponCode;

@@ -87,15 +87,18 @@ public class SuperAdminDaoImpl implements ISuperAdminDao {
             params.put("search", "%" + search.trim().toLowerCase() + "%");
         }
 
-        jpql.append("ORDER BY p.id DESC");
+        jpql.append("ORDER BY p.createdAt DESC");
         TypedQuery<SubscriptionPlan> query = entityManager.createQuery(jpql.toString(), SubscriptionPlan.class);
         params.forEach(query::setParameter);
         return query.getResultList();
     }
 
     @Override
-    public SubscriptionPlan getPlanById(int id) {
-        return entityManager.find(SubscriptionPlan.class, id);
+    public SubscriptionPlan getPlanById(String id) {
+        if (id == null || id.trim().isEmpty()) {
+            return null;
+        }
+        return entityManager.find(SubscriptionPlan.class, id.trim());
     }
 
     @Override
@@ -113,17 +116,21 @@ public class SuperAdminDaoImpl implements ISuperAdminDao {
 
     @Override
     public SubscriptionPlan savePlan(SubscriptionPlan plan) {
-        if (plan.getId() > 0) {
+        if (plan.getId() != null && !plan.getId().isBlank()) {
             return entityManager.merge(plan);
         } else {
+            plan.setId(null);
             entityManager.persist(plan);
             return plan;
         }
     }
 
     @Override
-    public void deletePlan(int id) {
-        SubscriptionPlan plan = entityManager.find(SubscriptionPlan.class, id);
+    public void deletePlan(String id) {
+        if (id == null || id.trim().isEmpty()) {
+            return;
+        }
+        SubscriptionPlan plan = entityManager.find(SubscriptionPlan.class, id.trim());
         if (plan != null) {
             entityManager.remove(plan);
         }
@@ -419,7 +426,7 @@ public class SuperAdminDaoImpl implements ISuperAdminDao {
     @Override
     public int backfillMissingInvoiceNumbers() {
         List<PaymentTransaction> missing = entityManager.createQuery(
-                "SELECT pt FROM PaymentTransaction pt WHERE pt.status = 'SUCCESS' AND (pt.invoiceNumber IS NULL OR TRIM(pt.invoiceNumber) = '') ORDER BY pt.id ASC",
+                "SELECT pt FROM PaymentTransaction pt WHERE pt.status = 'SUCCESS' AND (pt.invoiceNumber IS NULL OR TRIM(pt.invoiceNumber) = '') ORDER BY pt.createdAt ASC",
                 PaymentTransaction.class)
                 .getResultList();
 
@@ -437,12 +444,12 @@ public class SuperAdminDaoImpl implements ISuperAdminDao {
         }
 
         List<PaymentTransaction> allPaid = entityManager.createQuery(
-                "SELECT pt FROM PaymentTransaction pt WHERE pt.status = 'SUCCESS' AND pt.invoiceNumber IS NOT NULL ORDER BY pt.id ASC",
+                "SELECT pt FROM PaymentTransaction pt WHERE pt.status = 'SUCCESS' AND pt.invoiceNumber IS NOT NULL ORDER BY pt.createdAt ASC",
                 PaymentTransaction.class)
                 .getResultList();
 
         for (PaymentTransaction tx : allPaid) {
-            if (tx.getSubscriptionId() != null) {
+            if (tx.getSubscriptionId() != null && !tx.getSubscriptionId().isBlank()) {
                 UserSubscription sub = entityManager.find(UserSubscription.class, tx.getSubscriptionId());
                 if (sub != null && (sub.getInvoiceNumber() == null || sub.getInvoiceNumber().trim().isEmpty())) {
                     sub.setInvoiceNumber(tx.getInvoiceNumber());
@@ -482,9 +489,10 @@ public class SuperAdminDaoImpl implements ISuperAdminDao {
                 tx.setInvoiceDate(invDt);
             }
         }
-        if (tx.getId() > 0) {
+        if (tx.getId() != null && !tx.getId().isBlank()) {
             return entityManager.merge(tx);
         } else {
+            tx.setId(null);
             entityManager.persist(tx);
             return tx;
         }
@@ -552,9 +560,10 @@ public class SuperAdminDaoImpl implements ISuperAdminDao {
         if (event.getCreatedAt() == null) {
             event.setCreatedAt(LocalDateTime.now());
         }
-        if (event.getId() > 0) {
+        if (event.getId() != null && !event.getId().isBlank()) {
             return entityManager.merge(event);
         } else {
+            event.setId(null);
             entityManager.persist(event);
             return event;
         }
@@ -652,9 +661,10 @@ public class SuperAdminDaoImpl implements ISuperAdminDao {
 
     @Override
     public UserSubscription saveUserSubscription(UserSubscription sub) {
-        if (sub.getId() > 0) {
+        if (sub.getId() != null && !sub.getId().isBlank()) {
             return entityManager.merge(sub);
         }
+        sub.setId(null);
         entityManager.persist(sub);
         return sub;
     }

@@ -24,7 +24,12 @@ public class SubscriptionPlanDaoImpl implements ISubscriptionPlanDao {
 
 	@Override
 	public UserSubscription saveUserSubscription(UserSubscription userSubscription) {
-		return entityManager.merge(userSubscription);
+		if (userSubscription.getId() != null && !userSubscription.getId().isBlank()) {
+			return entityManager.merge(userSubscription);
+		}
+		userSubscription.setId(null);
+		entityManager.persist(userSubscription);
+		return userSubscription;
 	}
 	
 	@Override
@@ -42,13 +47,18 @@ public class SubscriptionPlanDaoImpl implements ISubscriptionPlanDao {
 
 	@Override
 	public UserSubscriptionLog saveUserSubscriptionLogPlan(UserSubscriptionLog userSubscriptionPlan) {
-		return entityManager.merge(userSubscriptionPlan);
+		if (userSubscriptionPlan.getId() != null && !userSubscriptionPlan.getId().isBlank()) {
+			return entityManager.merge(userSubscriptionPlan);
+		}
+		userSubscriptionPlan.setId(null);
+		entityManager.persist(userSubscriptionPlan);
+		return userSubscriptionPlan;
 	}
 
 	@Override
 	public List<SubscriptionPlan> subscriptionPlanList() {
 	    return entityManager.createQuery(
-	            "SELECT s FROM SubscriptionPlan s WHERE s.status = true ORDER BY s.id ASC",
+	            "SELECT s FROM SubscriptionPlan s WHERE s.status = true ORDER BY s.createdAt ASC",
 	            SubscriptionPlan.class
 	        )
 	        .getResultList();

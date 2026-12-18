@@ -36,8 +36,9 @@ public class DemoRequest implements Serializable {
     private static final long serialVersionUID = 1L;
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(length = 36, updatable = false, nullable = false)
+    private String id;
 
     @Column(name = "request_number", unique = true, nullable = false, length = 50)
     private String requestNumber;

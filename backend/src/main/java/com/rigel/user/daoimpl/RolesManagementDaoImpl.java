@@ -223,7 +223,12 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 
 	@Override
 	public SubscriptionPlan saveSubscriptionPlan(SubscriptionPlan subscription) {
-		return entityManager.merge(subscription);
+		if (subscription.getId() != null && !subscription.getId().isBlank()) {
+			return entityManager.merge(subscription);
+		}
+		subscription.setId(null);
+		entityManager.persist(subscription);
+		return subscription;
 	}
 
 	@Override
@@ -375,7 +380,7 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 			// 1. Direct match: Active plan explicitly for this branch
 			try {
 				return entityManager
-						.createQuery("FROM UserSubscription s WHERE s.ownerId = :ownerId AND LOWER(s.branchCode) = LOWER(:branchCode) AND s.active = true AND s.status = true ORDER BY s.id DESC", UserSubscription.class)
+						.createQuery("FROM UserSubscription s WHERE s.ownerId = :ownerId AND LOWER(s.branchCode) = LOWER(:branchCode) AND s.active = true AND s.status = true ORDER BY s.createdAt DESC", UserSubscription.class)
 						.setParameter("ownerId", ownerId)
 						.setParameter("branchCode", branchCode.trim())
 						.setMaxResults(1)
@@ -385,7 +390,7 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 			// 2. Multi-branch plan check: If owner has an active plan that allows multiple branches
 			try {
 				return entityManager
-						.createQuery("FROM UserSubscription s WHERE s.ownerId = :ownerId AND s.isMultipleBranch = true AND s.active = true AND s.status = true ORDER BY s.id DESC", UserSubscription.class)
+						.createQuery("FROM UserSubscription s WHERE s.ownerId = :ownerId AND s.isMultipleBranch = true AND s.active = true AND s.status = true ORDER BY s.createdAt DESC", UserSubscription.class)
 						.setParameter("ownerId", ownerId)
 						.setMaxResults(1)
 						.getSingleResult();
@@ -398,7 +403,7 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 		// 3. Fallback only when branchCode is not specified: Look for active plan belonging to this owner
 		try {
 			return entityManager
-					.createQuery("FROM UserSubscription s WHERE s.ownerId = :ownerId AND s.active = true AND s.status = true ORDER BY s.id DESC", UserSubscription.class)
+					.createQuery("FROM UserSubscription s WHERE s.ownerId = :ownerId AND s.active = true AND s.status = true ORDER BY s.createdAt DESC", UserSubscription.class)
 					.setParameter("ownerId", ownerId)
 					.setMaxResults(1)
 					.getSingleResult();

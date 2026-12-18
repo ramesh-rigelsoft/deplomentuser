@@ -9,7 +9,7 @@ public interface ICustomPaymentOfferDao {
 
     CustomPaymentOffer save(CustomPaymentOffer offer);
 
-    CustomPaymentOffer findById(int id);
+    CustomPaymentOffer findById(String id);
 
     CustomPaymentOffer findByOfferCode(String offerCode);
 
@@ -17,7 +17,7 @@ public interface ICustomPaymentOfferDao {
 
     List<CustomPaymentOffer> getOffersByOwnerId(Long ownerId);
 
-    void delete(int id);
+    void delete(String id);
 
     Map<String, Object> getSummaryStats();
 }

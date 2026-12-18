@@ -26,16 +26,20 @@ public class DiscountCouponDaoImpl implements IDiscountCouponDao {
 
     @Override
     public DiscountCoupon saveCoupon(DiscountCoupon coupon) {
-        if (coupon.getId() > 0) {
+        if (coupon.getId() != null && !coupon.getId().isBlank()) {
             return entityManager.merge(coupon);
         }
+        coupon.setId(null);
         entityManager.persist(coupon);
         return coupon;
     }
 
     @Override
-    public DiscountCoupon findById(int id) {
-        return entityManager.find(DiscountCoupon.class, id);
+    public DiscountCoupon findById(String id) {
+        if (id == null || id.trim().isEmpty()) {
+            return null;
+        }
+        return entityManager.find(DiscountCoupon.class, id.trim());
     }
 
     @Override
@@ -74,15 +78,18 @@ public class DiscountCouponDaoImpl implements IDiscountCouponDao {
             params.put("search", "%" + search.trim().toLowerCase() + "%");
         }
 
-        jpql.append("ORDER BY c.id DESC");
+        jpql.append("ORDER BY c.createdAt DESC");
         TypedQuery<DiscountCoupon> query = entityManager.createQuery(jpql.toString(), DiscountCoupon.class);
         params.forEach(query::setParameter);
         return query.getResultList();
     }
 
     @Override
-    public void deleteCoupon(int id) {
-        DiscountCoupon coupon = entityManager.find(DiscountCoupon.class, id);
+    public void deleteCoupon(String id) {
+        if (id == null || id.trim().isEmpty()) {
+            return;
+        }
+        DiscountCoupon coupon = entityManager.find(DiscountCoupon.class, id.trim());
         if (coupon != null) {
             entityManager.remove(coupon);
         }
@@ -90,23 +97,24 @@ public class DiscountCouponDaoImpl implements IDiscountCouponDao {
 
     @Override
     public CouponUserAssignment saveAssignment(CouponUserAssignment assignment) {
-        if (assignment.getId() > 0) {
+        if (assignment.getId() != null && !assignment.getId().isBlank()) {
             return entityManager.merge(assignment);
         }
+        assignment.setId(null);
         entityManager.persist(assignment);
         return assignment;
     }
 
     @Override
-    public CouponUserAssignment findAssignment(int couponId, Long ownerId) {
-        if (ownerId == null) {
+    public CouponUserAssignment findAssignment(String couponId, Long ownerId) {
+        if (couponId == null || couponId.trim().isEmpty() || ownerId == null) {
             return null;
         }
         try {
             return entityManager.createQuery(
                     "SELECT a FROM CouponUserAssignment a WHERE a.couponId = :couponId AND a.ownerId = :ownerId",
                     CouponUserAssignment.class)
-                    .setParameter("couponId", couponId)
+                    .setParameter("couponId", couponId.trim())
                     .setParameter("ownerId", ownerId)
                     .setMaxResults(1)
                     .getSingleResult();
@@ -116,7 +124,7 @@ public class DiscountCouponDaoImpl implements IDiscountCouponDao {
     }
 
     @Override
-    public List<CouponUserAssignment> getAssignmentsByCouponId(int couponId) {
+    public List<CouponUserAssignment> getAssignmentsByCouponId(String couponId) {
         return entityManager.createQuery(
                 "SELECT a FROM CouponUserAssignment a WHERE a.couponId = :couponId ORDER BY a.assignedAt DESC",
                 CouponUserAssignment.class)
@@ -134,15 +142,18 @@ public class DiscountCouponDaoImpl implements IDiscountCouponDao {
     }
 
     @Override
-    public void deleteAssignment(int id) {
-        CouponUserAssignment assignment = entityManager.find(CouponUserAssignment.class, id);
+    public void deleteAssignment(String id) {
+        if (id == null || id.trim().isEmpty()) {
+            return;
+        }
+        CouponUserAssignment assignment = entityManager.find(CouponUserAssignment.class, id.trim());
         if (assignment != null) {
             entityManager.remove(assignment);
         }
     }
 
     @Override
-    public void deleteAssignmentsByCouponId(int couponId) {
+    public void deleteAssignmentsByCouponId(String couponId) {
         entityManager.createQuery("DELETE FROM CouponUserAssignment a WHERE a.couponId = :couponId")
                 .setParameter("couponId", couponId)
                 .executeUpdate();
@@ -150,15 +161,16 @@ public class DiscountCouponDaoImpl implements IDiscountCouponDao {
 
     @Override
     public CouponRedemptionLog saveRedemptionLog(CouponRedemptionLog log) {
-        if (log.getId() > 0) {
+        if (log.getId() != null && !log.getId().isBlank()) {
             return entityManager.merge(log);
         }
+        log.setId(null);
         entityManager.persist(log);
         return log;
     }
 
     @Override
-    public long countRedemptionsByCouponAndOwner(int couponId, Long ownerId) {
+    public long countRedemptionsByCouponAndOwner(String couponId, Long ownerId) {
         try {
             return entityManager.createQuery(
                     "SELECT COUNT(r) FROM CouponRedemptionLog r WHERE r.couponId = :couponId AND r.ownerId = :ownerId",
@@ -172,7 +184,7 @@ public class DiscountCouponDaoImpl implements IDiscountCouponDao {
     }
 
     @Override
-    public List<CouponRedemptionLog> getRedemptionsByCouponId(int couponId) {
+    public List<CouponRedemptionLog> getRedemptionsByCouponId(String couponId) {
         return entityManager.createQuery(
                 "SELECT r FROM CouponRedemptionLog r WHERE r.couponId = :couponId ORDER BY r.redeemedAt DESC",
                 CouponRedemptionLog.class)
@@ -208,7 +220,7 @@ public class DiscountCouponDaoImpl implements IDiscountCouponDao {
     }
 
     @Override
-    public double getTotalDiscountByCouponId(int couponId) {
+    public double getTotalDiscountByCouponId(String couponId) {
         try {
             Double sum = entityManager.createQuery(
                     "SELECT COALESCE(SUM(r.discountAmount), 0.0) FROM CouponRedemptionLog r WHERE r.couponId = :couponId",
@@ -222,7 +234,7 @@ public class DiscountCouponDaoImpl implements IDiscountCouponDao {
     }
 
     @Override
-    public long countActiveAssignmentsByCouponId(int couponId) {
+    public long countActiveAssignmentsByCouponId(String couponId) {
         try {
             Long cnt = entityManager.createQuery(
                     "SELECT COUNT(a) FROM CouponUserAssignment a WHERE a.couponId = :couponId AND a.active = true",

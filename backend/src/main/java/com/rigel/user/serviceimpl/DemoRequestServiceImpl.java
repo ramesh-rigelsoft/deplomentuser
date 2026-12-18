@@ -178,14 +178,14 @@ public class DemoRequestServiceImpl implements IDemoRequestService {
 
     @Override
     @Transactional
-    public DemoRequest updateDemoStatus(Long id, String status, String remarks,
+    public DemoRequest updateDemoStatus(String id, String status, String remarks,
                                         String adminUsername, HttpServletRequest request) {
         return updateDemoStatus(id, status, remarks, null, null, adminUsername, request);
     }
 
     @Override
     @Transactional
-    public DemoRequest updateDemoStatus(Long id, String status, String remarks, String preferredDate,
+    public DemoRequest updateDemoStatus(String id, String status, String remarks, String preferredDate,
                                         String preferredTime, String adminUsername, HttpServletRequest request) {
         DemoRequest entity = demoRequestDao.findById(id);
         if (entity == null) {

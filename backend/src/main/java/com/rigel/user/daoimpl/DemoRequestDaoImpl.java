@@ -25,17 +25,18 @@ public class DemoRequestDaoImpl implements IDemoRequestDao {
 
     @Override
     public DemoRequest save(DemoRequest demoRequest) {
-        if (demoRequest.getId() != null && demoRequest.getId() > 0) {
+        if (demoRequest.getId() != null && !demoRequest.getId().isBlank()) {
             return entityManager.merge(demoRequest);
         }
+        demoRequest.setId(null);
         entityManager.persist(demoRequest);
         return demoRequest;
     }
 
     @Override
-    public DemoRequest findById(Long id) {
-        if (id == null) return null;
-        return entityManager.find(DemoRequest.class, id);
+    public DemoRequest findById(String id) {
+        if (id == null || id.trim().isEmpty()) return null;
+        return entityManager.find(DemoRequest.class, id.trim());
     }
 
     @Override

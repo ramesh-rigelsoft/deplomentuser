@@ -11,35 +11,35 @@ public interface IDiscountCouponDao {
 
     DiscountCoupon saveCoupon(DiscountCoupon coupon);
 
-    DiscountCoupon findById(int id);
+    DiscountCoupon findById(String id);
 
     DiscountCoupon findByCode(String code);
 
     List<DiscountCoupon> getAllCoupons(String search, Boolean active, String assignmentMode);
 
-    void deleteCoupon(int id);
+    void deleteCoupon(String id);
 
     CouponUserAssignment saveAssignment(CouponUserAssignment assignment);
 
-    CouponUserAssignment findAssignment(int couponId, Long ownerId);
+    CouponUserAssignment findAssignment(String couponId, Long ownerId);
 
-    List<CouponUserAssignment> getAssignmentsByCouponId(int couponId);
+    List<CouponUserAssignment> getAssignmentsByCouponId(String couponId);
 
     List<CouponUserAssignment> getAssignmentsByOwnerId(Long ownerId);
 
-    void deleteAssignment(int id);
+    void deleteAssignment(String id);
 
-    void deleteAssignmentsByCouponId(int couponId);
+    void deleteAssignmentsByCouponId(String couponId);
 
     CouponRedemptionLog saveRedemptionLog(CouponRedemptionLog log);
 
-    long countRedemptionsByCouponAndOwner(int couponId, Long ownerId);
+    long countRedemptionsByCouponAndOwner(String couponId, Long ownerId);
 
-    List<CouponRedemptionLog> getRedemptionsByCouponId(int couponId);
+    List<CouponRedemptionLog> getRedemptionsByCouponId(String couponId);
 
     Map<String, Object> getCouponSummaryStats();
 
-    double getTotalDiscountByCouponId(int couponId);
+    double getTotalDiscountByCouponId(String couponId);
 
-    long countActiveAssignmentsByCouponId(int couponId);
+    long countActiveAssignmentsByCouponId(String couponId);
 }

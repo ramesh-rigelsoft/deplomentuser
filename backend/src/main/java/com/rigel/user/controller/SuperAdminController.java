@@ -227,7 +227,7 @@ public class SuperAdminController {
     }
 
     @GetMapping("/plans/{id}")
-    public ResponseEntity<Map<String, Object>> getPlanById(@PathVariable int id, HttpServletRequest request) {
+    public ResponseEntity<Map<String, Object>> getPlanById(@PathVariable String id, HttpServletRequest request) {
         authenticateSuperAdmin(request);
         SubscriptionPlan plan = superAdminService.getPlanById(id);
 
@@ -253,7 +253,7 @@ public class SuperAdminController {
 
     @PutMapping("/plans/{id}")
     public ResponseEntity<Map<String, Object>> updatePlan(
-            @PathVariable int id,
+            @PathVariable String id,
             @RequestBody SubscriptionPlan plan,
             HttpServletRequest request) {
 
@@ -270,7 +270,7 @@ public class SuperAdminController {
 
     @PatchMapping("/plans/{id}/status")
     public ResponseEntity<Map<String, Object>> togglePlanStatus(
-            @PathVariable int id,
+            @PathVariable String id,
             @RequestBody Map<String, Boolean> body,
             HttpServletRequest request) {
 
@@ -638,7 +638,7 @@ public class SuperAdminController {
     }
 
     @GetMapping("/coupons/{id}")
-    public ResponseEntity<Map<String, Object>> getCouponDetail(@PathVariable int id, HttpServletRequest request) {
+    public ResponseEntity<Map<String, Object>> getCouponDetail(@PathVariable String id, HttpServletRequest request) {
         authenticateSuperAdmin(request);
         Map<String, Object> detail = discountCouponService.getCouponDetail(id);
 
@@ -667,7 +667,7 @@ public class SuperAdminController {
 
     @PutMapping("/coupons/{id}")
     public ResponseEntity<Map<String, Object>> updateCoupon(
-            @PathVariable int id,
+            @PathVariable String id,
             @RequestBody Map<String, Object> payload,
             HttpServletRequest request) {
 
@@ -684,7 +684,7 @@ public class SuperAdminController {
 
     @PatchMapping("/coupons/{id}/status")
     public ResponseEntity<Map<String, Object>> toggleCouponStatus(
-            @PathVariable int id,
+            @PathVariable String id,
             @RequestBody Map<String, Boolean> body,
             HttpServletRequest request) {
 
@@ -701,7 +701,7 @@ public class SuperAdminController {
     }
 
     @DeleteMapping("/coupons/{id}")
-    public ResponseEntity<Map<String, Object>> deleteCoupon(@PathVariable int id, HttpServletRequest request) {
+    public ResponseEntity<Map<String, Object>> deleteCoupon(@PathVariable String id, HttpServletRequest request) {
         String adminUser = authenticateSuperAdmin(request);
         discountCouponService.deleteCoupon(id, adminUser);
 
@@ -713,7 +713,7 @@ public class SuperAdminController {
     }
 
     @GetMapping("/coupons/{id}/assignments")
-    public ResponseEntity<Map<String, Object>> getCouponAssignments(@PathVariable int id, HttpServletRequest request) {
+    public ResponseEntity<Map<String, Object>> getCouponAssignments(@PathVariable String id, HttpServletRequest request) {
         authenticateSuperAdmin(request);
         List<Map<String, Object>> list = discountCouponService.getCouponAssignments(id);
 
@@ -726,7 +726,7 @@ public class SuperAdminController {
 
     @PostMapping("/coupons/{id}/assignments")
     public ResponseEntity<Map<String, Object>> assignCouponToOwners(
-            @PathVariable int id,
+            @PathVariable String id,
             @RequestBody Map<String, Object> body,
             HttpServletRequest request) {
 
@@ -758,7 +758,7 @@ public class SuperAdminController {
 
     @DeleteMapping("/coupons/{id}/assignments/{ownerId}")
     public ResponseEntity<Map<String, Object>> revokeCouponAssignment(
-            @PathVariable int id,
+            @PathVariable String id,
             @PathVariable Long ownerId,
             HttpServletRequest request) {
 
@@ -773,7 +773,7 @@ public class SuperAdminController {
     }
 
     @GetMapping("/coupons/{id}/redemptions")
-    public ResponseEntity<Map<String, Object>> getCouponRedemptions(@PathVariable int id, HttpServletRequest request) {
+    public ResponseEntity<Map<String, Object>> getCouponRedemptions(@PathVariable String id, HttpServletRequest request) {
         authenticateSuperAdmin(request);
         List<Map<String, Object>> list = discountCouponService.getCouponRedemptions(id);
 
@@ -850,7 +850,7 @@ public class SuperAdminController {
 
     @PutMapping("/custom-offers/{id}")
     public ResponseEntity<Map<String, Object>> updateCustomOffer(
-            @PathVariable int id,
+            @PathVariable String id,
             @RequestBody Map<String, Object> payload,
             HttpServletRequest request) {
 
@@ -867,7 +867,7 @@ public class SuperAdminController {
 
     @PatchMapping("/custom-offers/{id}/cancel")
     public ResponseEntity<Map<String, Object>> cancelCustomOffer(
-            @PathVariable int id,
+            @PathVariable String id,
             HttpServletRequest request) {
 
         String adminUser = authenticateSuperAdmin(request);
@@ -883,7 +883,7 @@ public class SuperAdminController {
 
     @DeleteMapping("/custom-offers/{id}")
     public ResponseEntity<Map<String, Object>> deleteCustomOffer(
-            @PathVariable int id,
+            @PathVariable String id,
             HttpServletRequest request) {
 
         String adminUser = authenticateSuperAdmin(request);

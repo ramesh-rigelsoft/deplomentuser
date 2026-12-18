@@ -65,7 +65,7 @@ public class DiscountCouponServiceImpl implements IDiscountCouponService {
     }
 
     @Override
-    public Map<String, Object> getCouponDetail(int id) {
+    public Map<String, Object> getCouponDetail(String id) {
         DiscountCoupon coupon = couponDao.findById(id);
         if (coupon == null) {
             throw new TaskTitleNotFound("Discount coupon not found with ID: " + id);
@@ -181,7 +181,7 @@ public class DiscountCouponServiceImpl implements IDiscountCouponService {
 
     @Override
     @Transactional
-    public DiscountCoupon updateCoupon(int id, Map<String, Object> payload, String adminUsername) {
+    public DiscountCoupon updateCoupon(String id, Map<String, Object> payload, String adminUsername) {
         DiscountCoupon existing = couponDao.findById(id);
         if (existing == null) {
             throw new TaskTitleNotFound("Discount coupon not found with ID: " + id);
@@ -295,7 +295,7 @@ public class DiscountCouponServiceImpl implements IDiscountCouponService {
 
     @Override
     @Transactional
-    public DiscountCoupon toggleCouponStatus(int id, boolean active, String adminUsername) {
+    public DiscountCoupon toggleCouponStatus(String id, boolean active, String adminUsername) {
         DiscountCoupon coupon = couponDao.findById(id);
         if (coupon == null) {
             throw new TaskTitleNotFound("Discount coupon not found with ID: " + id);
@@ -310,7 +310,7 @@ public class DiscountCouponServiceImpl implements IDiscountCouponService {
 
     @Override
     @Transactional
-    public void deleteCoupon(int id, String adminUsername) {
+    public void deleteCoupon(String id, String adminUsername) {
         DiscountCoupon coupon = couponDao.findById(id);
         if (coupon == null) {
             throw new TaskTitleNotFound("Discount coupon not found with ID: " + id);
@@ -326,7 +326,7 @@ public class DiscountCouponServiceImpl implements IDiscountCouponService {
 
     @Override
     @Transactional
-    public Map<String, Object> assignCouponToOwners(int couponId, List<Long> ownerIds, String remarks,
+    public Map<String, Object> assignCouponToOwners(String couponId, List<Long> ownerIds, String remarks,
             boolean sendEmail, String adminUsername) {
         DiscountCoupon coupon = couponDao.findById(couponId);
         if (coupon == null) {
@@ -431,7 +431,7 @@ public class DiscountCouponServiceImpl implements IDiscountCouponService {
 
     @Override
     @Transactional
-    public void revokeAssignment(int couponId, Long ownerId, String adminUsername) {
+    public void revokeAssignment(String couponId, Long ownerId, String adminUsername) {
         CouponUserAssignment assignment = couponDao.findAssignment(couponId, ownerId);
         if (assignment == null) {
             throw new TaskTitleNotFound("Assignment not found for this coupon and owner.");
@@ -447,7 +447,7 @@ public class DiscountCouponServiceImpl implements IDiscountCouponService {
     }
 
     @Override
-    public List<Map<String, Object>> getCouponAssignments(int couponId) {
+    public List<Map<String, Object>> getCouponAssignments(String couponId) {
         List<CouponUserAssignment> list = couponDao.getAssignmentsByCouponId(couponId);
         List<Map<String, Object>> rows = new ArrayList<>();
         for (CouponUserAssignment a : list) {
@@ -494,7 +494,7 @@ public class DiscountCouponServiceImpl implements IDiscountCouponService {
     }
 
     @Override
-    public List<Map<String, Object>> getCouponRedemptions(int couponId) {
+    public List<Map<String, Object>> getCouponRedemptions(String couponId) {
         List<CouponRedemptionLog> logs = couponDao.getRedemptionsByCouponId(couponId);
         List<Map<String, Object>> rows = new ArrayList<>();
         for (CouponRedemptionLog r : logs) {
@@ -649,7 +649,7 @@ public class DiscountCouponServiceImpl implements IDiscountCouponService {
     public List<Map<String, Object>> getAvailableCouponsForOwner(Long ownerId, String subscriptionCode) {
         List<DiscountCoupon> activeCoupons = couponDao.getAllCoupons(null, true, null);
         List<CouponUserAssignment> ownerAssignments = couponDao.getAssignmentsByOwnerId(ownerId);
-        Set<Integer> assignedCouponIds = ownerAssignments.stream()
+        Set<String> assignedCouponIds = ownerAssignments.stream()
                 .filter(CouponUserAssignment::isActive)
                 .map(CouponUserAssignment::getCouponId)
                 .collect(Collectors.toSet());

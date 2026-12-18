@@ -9,7 +9,7 @@ public interface IDemoRequestDao {
 
     DemoRequest save(DemoRequest demoRequest);
 
-    DemoRequest findById(Long id);
+    DemoRequest findById(String id);
 
     DemoRequest findByRequestNumber(String requestNumber);
 

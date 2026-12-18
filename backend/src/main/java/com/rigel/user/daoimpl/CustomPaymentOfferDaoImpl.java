@@ -25,16 +25,20 @@ public class CustomPaymentOfferDaoImpl implements ICustomPaymentOfferDao {
 
     @Override
     public CustomPaymentOffer save(CustomPaymentOffer offer) {
-        if (offer.getId() > 0) {
+        if (offer.getId() != null && !offer.getId().isBlank()) {
             return entityManager.merge(offer);
         }
+        offer.setId(null);
         entityManager.persist(offer);
         return offer;
     }
 
     @Override
-    public CustomPaymentOffer findById(int id) {
-        return entityManager.find(CustomPaymentOffer.class, id);
+    public CustomPaymentOffer findById(String id) {
+        if (id == null || id.trim().isEmpty()) {
+            return null;
+        }
+        return entityManager.find(CustomPaymentOffer.class, id.trim());
     }
 
     @Override
@@ -74,7 +78,7 @@ public class CustomPaymentOfferDaoImpl implements ICustomPaymentOfferDao {
             params.put("search", "%" + search.trim().toLowerCase() + "%");
         }
 
-        jpql.append("ORDER BY o.id DESC");
+        jpql.append("ORDER BY o.createdAt DESC");
         TypedQuery<CustomPaymentOffer> query = entityManager.createQuery(jpql.toString(), CustomPaymentOffer.class);
         params.forEach(query::setParameter);
         return query.getResultList();
@@ -86,15 +90,18 @@ public class CustomPaymentOfferDaoImpl implements ICustomPaymentOfferDao {
             return Collections.emptyList();
         }
         return entityManager.createQuery(
-                "SELECT o FROM CustomPaymentOffer o WHERE o.ownerId = :ownerId ORDER BY o.id DESC",
+                "SELECT o FROM CustomPaymentOffer o WHERE o.ownerId = :ownerId ORDER BY o.createdAt DESC",
                 CustomPaymentOffer.class)
                 .setParameter("ownerId", ownerId)
                 .getResultList();
     }
 
     @Override
-    public void delete(int id) {
-        CustomPaymentOffer offer = entityManager.find(CustomPaymentOffer.class, id);
+    public void delete(String id) {
+        if (id == null || id.trim().isEmpty()) {
+            return;
+        }
+        CustomPaymentOffer offer = entityManager.find(CustomPaymentOffer.class, id.trim());
         if (offer != null) {
             entityManager.remove(offer);
         }

@@ -215,7 +215,7 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
 
     @Override
     @Transactional
-    public CustomPaymentOffer updateOffer(int id, Map<String, Object> payload, String adminUsername) {
+    public CustomPaymentOffer updateOffer(String id, Map<String, Object> payload, String adminUsername) {
         CustomPaymentOffer existing = offerDao.findById(id);
         if (existing == null) {
             throw new TaskTitleNotFound("Custom offer not found with ID: " + id);
@@ -266,7 +266,7 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
 
     @Override
     @Transactional
-    public CustomPaymentOffer cancelOffer(int id, String adminUsername) {
+    public CustomPaymentOffer cancelOffer(String id, String adminUsername) {
         CustomPaymentOffer existing = offerDao.findById(id);
         if (existing == null) {
             throw new TaskTitleNotFound("Custom offer not found with ID: " + id);
@@ -285,7 +285,7 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
 
     @Override
     @Transactional
-    public void deleteOffer(int id, String adminUsername) {
+    public void deleteOffer(String id, String adminUsername) {
         CustomPaymentOffer existing = offerDao.findById(id);
         if (existing == null) {
             throw new TaskTitleNotFound("Custom offer not found with ID: " + id);
@@ -314,7 +314,7 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
 
     @Override
     @Transactional
-    public Map<String, Object> initiateOfferPayment(Long ownerId, int offerId, String branchCode) {
+    public Map<String, Object> initiateOfferPayment(Long ownerId, String offerId, String branchCode) {
         CustomPaymentOffer offer = offerDao.findById(offerId);
         if (offer == null) {
             throw new TaskTitleNotFound("Offer not found.");
@@ -353,9 +353,11 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
         notes.put("offerCode", offer.getOfferCode());
         notes.put("serviceName", offer.getServiceName());
 
+        String shortOfferId = offer.getId() != null ? offer.getId().replace("-", "") : "0";
+        shortOfferId = shortOfferId.substring(0, Math.min(8, shortOfferId.length()));
         Map<String, Object> orderDetails = razorpayService.createOrder(
                 payableAmount,
-                "offer_" + offer.getId() + "_" + System.currentTimeMillis(),
+                "offer_" + shortOfferId + "_" + System.currentTimeMillis(),
                 offer.getCurrency() != null ? offer.getCurrency() : "INR",
                 notes);
 
@@ -404,7 +406,7 @@ public class CustomPaymentOfferServiceImpl implements ICustomPaymentOfferService
 
     @Override
     @Transactional
-    public Map<String, Object> verifyOfferPayment(Long ownerId, int offerId, String branchCode, String orderId,
+    public Map<String, Object> verifyOfferPayment(Long ownerId, String offerId, String branchCode, String orderId,
             String paymentId, String signature) {
         CustomPaymentOffer offer = offerDao.findById(offerId);
         if (offer == null) {

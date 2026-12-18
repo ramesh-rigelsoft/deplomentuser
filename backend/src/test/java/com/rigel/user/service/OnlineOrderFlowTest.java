@@ -150,7 +150,7 @@ public class OnlineOrderFlowTest {
         when(demoRequestDao.findRecentDuplicate(eq("9876543210"), eq("Offline"), any())).thenReturn(null);
         when(demoRequestDao.save(any(DemoRequest.class))).thenAnswer(inv -> {
             DemoRequest d = inv.getArgument(0);
-            d.setId(10L);
+            d.setId("demo-10");
             return d;
         });
 
@@ -161,7 +161,7 @@ public class OnlineOrderFlowTest {
         assertEquals(false, res.get("duplicate"));
 
         // Duplicate submission with same idempotencyKey
-        DemoRequest saved = DemoRequest.builder().id(10L).requestNumber(res.get("requestNumber").toString())
+        DemoRequest saved = DemoRequest.builder().id("demo-10").requestNumber(res.get("requestNumber").toString())
                 .name("Amit Verma").mobile("9876543210").status("NEW").build();
         when(demoRequestDao.findByIdempotencyKey("demo-key-1")).thenReturn(saved);
         Map<String, Object> dupRes = demoRequestService.submitDemoRequest(dto);
@@ -170,13 +170,13 @@ public class OnlineOrderFlowTest {
 
         // Scheduled status update sends detailed email
         DemoRequest fullSaved = DemoRequest.builder()
-                .id(10L).requestNumber(res.get("requestNumber").toString())
+                .id("demo-10").requestNumber(res.get("requestNumber").toString())
                 .name("Amit Verma").companyName("Verma Electronics").mobile("9876543210")
                 .email("amit@example.com").address("123 Main Market").city("Patna").state("Bihar")
                 .demoMode("Offline").status("NEW").build();
-        when(demoRequestDao.findById(10L)).thenReturn(fullSaved);
+        when(demoRequestDao.findById("demo-10")).thenReturn(fullSaved);
         DemoRequest scheduled = demoRequestService.updateDemoStatus(
-                10L, "SCHEDULED", "Meet link: https://meet.example.com/demo", "2026-12-10", "11:00 AM - 12:00 PM", "superadmin", null);
+                "demo-10", "SCHEDULED", "Meet link: https://meet.example.com/demo", "2026-12-10", "11:00 AM - 12:00 PM", "superadmin", null);
         assertEquals("SCHEDULED", scheduled.getStatus());
         assertEquals("2026-12-10", scheduled.getPreferredDate());
         assertEquals("11:00 AM - 12:00 PM", scheduled.getPreferredTime());
@@ -275,7 +275,7 @@ public class OnlineOrderFlowTest {
                 .build();
 
         PaymentTransaction tx = PaymentTransaction.builder()
-                .id(1).orderId("order_rzp_123").onlineOrderId(200L).amount(6372.0).status("PENDING").build();
+                .id("tx-1").orderId("order_rzp_123").onlineOrderId(200L).amount(6372.0).status("PENDING").build();
 
         when(onlineOrderDao.findOrderWithItemsById(200L)).thenReturn(order);
         when(onlineOrderDao.findOrderById(200L)).thenReturn(order);

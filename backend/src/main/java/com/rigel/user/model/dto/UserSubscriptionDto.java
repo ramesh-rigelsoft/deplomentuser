@@ -22,7 +22,7 @@ import com.rigel.user.util.PagePermission;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class UserSubscriptionDto{
 	
-	private int id;
+	private String id;
     
     private Long ownerId;
     private String branchCode;

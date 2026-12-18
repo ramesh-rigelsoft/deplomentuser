@@ -398,7 +398,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
     }
 
     @Override
-    public SubscriptionPlan getPlanById(int id) {
+    public SubscriptionPlan getPlanById(String id) {
         SubscriptionPlan plan = superAdminDao.getPlanById(id);
         if (plan == null) {
             throw new TaskTitleNotFound("Subscription plan not found with ID: " + id);
@@ -452,7 +452,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
     }
 
     @Override
-    public SubscriptionPlan updatePlan(int id, SubscriptionPlan updatedPlan, String adminUsername) {
+    public SubscriptionPlan updatePlan(String id, SubscriptionPlan updatedPlan, String adminUsername) {
         SubscriptionPlan existing = superAdminDao.getPlanById(id);
         if (existing == null) {
             throw new TaskTitleNotFound("Subscription Plan not found with ID: " + id);
@@ -503,7 +503,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
     }
 
     @Override
-    public boolean togglePlanStatus(int id, boolean status, String adminUsername) {
+    public boolean togglePlanStatus(String id, boolean status, String adminUsername) {
         SubscriptionPlan plan = superAdminDao.getPlanById(id);
         if (plan == null) {
             throw new TaskTitleNotFound("Plan not found with ID: " + id);
@@ -1347,7 +1347,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         Map<Long, User> ownerCache = new HashMap<>();
         Map<String, OfficeBranch> branchCache = new HashMap<>();
         Map<Long, OnlineOrder> orderCache = new HashMap<>();
-        Map<Long, Map<Integer, UserSubscription>> subByOwnerCache = new HashMap<>();
+        Map<Long, Map<String, UserSubscription>> subByOwnerCache = new HashMap<>();
 
         String cleanCategory = (category != null && !category.trim().isEmpty() && !"ALL".equalsIgnoreCase(category.trim()))
                 ? category.trim()
@@ -1416,9 +1416,9 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             }
 
             UserSubscription linkedSub = null;
-            if (tx.getSubscriptionId() != null && tx.getOwnerId() != null && tx.getOwnerId() > 0L) {
-                Map<Integer, UserSubscription> ownerSubs = subByOwnerCache.computeIfAbsent(tx.getOwnerId(), id -> {
-                    Map<Integer, UserSubscription> m = new HashMap<>();
+            if (tx.getSubscriptionId() != null && !tx.getSubscriptionId().isBlank() && tx.getOwnerId() != null && tx.getOwnerId() > 0L) {
+                Map<String, UserSubscription> ownerSubs = subByOwnerCache.computeIfAbsent(tx.getOwnerId(), id -> {
+                    Map<String, UserSubscription> m = new HashMap<>();
                     List<UserSubscription> list = superAdminDao.getSubscriptionsByOwnerId(id);
                     if (list != null) {
                         for (UserSubscription us : list) {
