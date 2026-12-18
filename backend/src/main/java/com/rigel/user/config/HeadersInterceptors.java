@@ -14,7 +14,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-import com.rigel.user.model.LoginDetails;
 import com.rigel.user.security.JwtConfig;
 import com.rigel.user.security.JwtTokenUtil;
 import com.rigel.user.util.AppUtill;

@@ -13,14 +13,9 @@ import org.springframework.util.StreamUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.rigel.user.model.LoginDetails;
-import com.rigel.user.service.IUserLogOutIn;
 
 public class DecreptRequestFilter extends  OncePerRequestFilter {
 
-	@Autowired
-	IUserLogOutIn userLogOutIn;
-	
 	@Autowired
 	private JwtConfig jwtConfig;
 	

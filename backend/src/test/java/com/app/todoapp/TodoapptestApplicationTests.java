@@ -33,7 +33,6 @@ import com.app.todoapp.model.UsersDetailsData;
 import com.rigel.user.model.User;
 import com.rigel.user.model.dto.UserDto;
 import com.rigel.user.security.JwtTokenUtil;
-import com.rigel.user.service.IUserLogOutIn;
 import com.rigel.user.service.IUserService;
 
 @SpringBootTest
