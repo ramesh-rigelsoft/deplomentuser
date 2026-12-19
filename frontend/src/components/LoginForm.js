@@ -26,6 +26,7 @@ const HomePage = () => {
   const [loading, setLoading] = useState(false);
 
   const refreshCaptcha = () => {
+    setCaptchaId("");
     setCaptchaText("");
     setCaptchaRefreshKey((prev) => prev + 1);
   };
@@ -42,7 +43,7 @@ const HomePage = () => {
       }
 
       if (!captchaId || !trimmedCaptcha) {
-        fail("Please enter captcha.");
+        fail("Please verify that you are not a robot.");
         return;
       }
 
@@ -208,7 +209,8 @@ const HomePage = () => {
                 />
 
                 <LoginCaptcha
-                  captchaUrl={ENDPOINT.CAPTCHA}
+                  captchaUrl={ENDPOINT.CAPTCHA_CHECKBOX}
+                  mode="checkbox"
                   value={captchaText}
                   onChange={setCaptchaText}
                   onCaptchaIdChange={setCaptchaId}

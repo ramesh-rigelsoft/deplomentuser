@@ -497,6 +497,17 @@ public class UserController {
 		return new ResponseEntity<>(response, HttpStatus.OK);
 	}
 
+	@GetMapping(value = "captcha/checkbox")
+	public ResponseEntity<Map<String, Object>> generateCheckboxCaptcha() {
+		Map<String, Object> response = new HashMap<>();
+		CaptchaService service = captchaService != null ? captchaService : new CaptchaService();
+		response.put("data", service.generateCheckboxChallenge());
+		response.put("status", "OK");
+		response.put("code", "200");
+		response.put("message", "Verification challenge generated successfully.");
+		return new ResponseEntity<>(response, HttpStatus.OK);
+	}
+
 	@RequestMapping(value = "adminLogin", method = RequestMethod.POST)
 	public ResponseEntity<Map<String, Object>> adminLogin(@RequestBody(required = true) @Valid LoginRequest login,
 			HttpServletRequest request) {

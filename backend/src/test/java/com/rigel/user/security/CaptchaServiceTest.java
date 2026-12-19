@@ -70,6 +70,23 @@ public class CaptchaServiceTest {
     }
 
     @Test
+    public void testGenerateAndVerifyCheckboxChallenge() {
+        Map<String, Object> generated = captchaService.generateCheckboxChallenge();
+        String captchaId = (String) generated.get("captchaId");
+        String verificationToken = (String) generated.get("verificationToken");
+
+        assertNotNull(captchaId);
+        assertNotNull(verificationToken);
+
+        // First verification succeeds
+        captchaService.verifyCaptcha(captchaId, verificationToken);
+
+        // Replay must fail (one-time use)
+        assertThrows(TaskTitleException.class,
+                () -> captchaService.verifyCaptcha(captchaId, verificationToken));
+    }
+
+    @Test
     public void testMissingOrWrongCaptchaThrowsException() {
         assertThrows(TaskTitleException.class, () -> captchaService.verifyCaptcha("", "ABC123"));
         assertThrows(TaskTitleException.class, () -> captchaService.verifyCaptcha("id", ""));

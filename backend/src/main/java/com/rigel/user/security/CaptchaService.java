@@ -57,6 +57,21 @@ public class CaptchaService {
         return data;
     }
 
+    public Map<String, Object> generateCheckboxChallenge() {
+        long now = System.currentTimeMillis();
+        cleanupExpired(now);
+
+        String captchaId = UUID.randomUUID().toString();
+        String verificationToken = UUID.randomUUID().toString().replace("-", "");
+        store.put(captchaId, new CaptchaEntry(verificationToken, now + TTL_MILLIS));
+
+        Map<String, Object> data = new HashMap<>();
+        data.put("captchaId", captchaId);
+        data.put("verificationToken", verificationToken);
+        data.put("expiresInSeconds", (int) (TTL_MILLIS / 1000L));
+        return data;
+    }
+
     public void verifyCaptcha(String captchaId, String captchaText) {
         if (captchaId == null || captchaId.trim().isEmpty()
                 || captchaText == null || captchaText.trim().isEmpty()) {
