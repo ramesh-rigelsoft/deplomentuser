@@ -126,9 +126,9 @@ export default function Main() {
           <Route path="/profile" element={<ProtectedRoute><EditProfile /></ProtectedRoute>} />
           <Route path="/resetPassword" element={<ProtectedRoute><ResetPassword /></ProtectedRoute>} />
 
-          <Route path="/rolesPermission" element={<ProtectedRoute allowedRoles={["admin"]}><RolePermissionManager /></ProtectedRoute>} />
-          <Route path="/addSubUser" element={<ProtectedRoute allowedRoles={["admin"]}><AddSubUser /></ProtectedRoute>} />
-          <Route path="/officeLocation" element={<ProtectedRoute allowedRoles={["admin"]}><OfficeBranch /></ProtectedRoute>} />
+          <Route path="/rolesPermission" element={<ProtectedRoute><RolePermissionManager /></ProtectedRoute>} />
+          <Route path="/addSubUser" element={<ProtectedRoute><AddSubUser /></ProtectedRoute>} />
+          <Route path="/officeLocation" element={<ProtectedRoute><OfficeBranch /></ProtectedRoute>} />
           <Route path="/branchs" element={<ProtectedRoute><BranchDashboard /></ProtectedRoute>} />
           <Route path="/subscriptionPlanList" element={<ProtectedRoute><SubscriptionPlanList /></ProtectedRoute>} />
           <Route path="/lowStockAlert" element={<ProtectedRoute><LowStockAlert /></ProtectedRoute>} />
