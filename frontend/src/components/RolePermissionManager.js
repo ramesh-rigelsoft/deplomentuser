@@ -20,8 +20,7 @@ import {
 
 const ROLES = [
   { id: 2, name: "Manager" },
-  { id: 3, name: "Employee" },
-  { id: 4, name: "User" },
+  { id: 3, name: "Operator" },
 ];
 
 export default function RBACPermissionPanel() {

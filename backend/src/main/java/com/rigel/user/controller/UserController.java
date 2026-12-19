@@ -448,7 +448,7 @@ public class UserController {
 	}
 
 	private long resolveMandatoryOwnerId(LoginRequest login, HttpServletRequest request) {
-		long headerOwnerId = parsePositiveLong(extractCleanHeader(request, "ownerId", "X-Owner-Id"));
+		long headerOwnerId = parsePositiveLong(extractCleanHeader(request, "ownerId"));
 		if (headerOwnerId > 0) {
 			return headerOwnerId;
 		}
@@ -480,12 +480,9 @@ public class UserController {
 
 	private JwtUser buildLoginTokenUser(JwtUser base, LoginRequest login, HttpServletRequest request,
 			long effectiveOwnerId, String branchCode) {
-		String deviceId = resolveHeaderOrBodyValue(request, login != null ? login.getDeviceId() : null,
-				"X-Device-Id", "deviceId", "device-id", "device_id");
-		String appId = resolveHeaderOrBodyValue(request, login != null ? login.getAppId() : null,
-				"X-App-Id", "appId", "X-AppId", "app-id", "app_id");
-		String appVersion = resolveHeaderOrBodyValue(request, login != null ? login.getAppVersion() : null,
-				"X-App-Version", "appVersion", "app-version", "app_version");
+		String deviceId = resolveHeaderOrBodyValue(request, login != null ? login.getDeviceId() : null,"deviceId");
+		String appId = resolveHeaderOrBodyValue(request, login != null ? login.getAppId() : null,"appId");
+		String appVersion = resolveHeaderOrBodyValue(request, login != null ? login.getAppVersion() : null,"appVersion");
 		return buildJwtUserWithPayload(base, effectiveOwnerId, branchCode, deviceId, appId, appVersion);
 	}
 
@@ -605,9 +602,9 @@ public class UserController {
 		login = decryptLoginRequest(login);
 		long requiredOwnerId = resolveMandatoryOwnerId(login, request);
 		String requiredBranchCode = resolveHeaderOrBodyValue(request, login != null ? login.getBranchCode() : null,
-				"branchCode", "X-Branch-Code");
+				"branchCode");
 		String requiredDeviceId = resolveHeaderOrBodyValue(request, login != null ? login.getDeviceId() : null,
-				"X-Device-Id", "deviceId", "device-id", "device_id");
+				"deviceId");
 		validateMandatoryLoginFields(requiredOwnerId, requiredBranchCode, requiredDeviceId);
 
 		Map<String, Object> response = new HashMap<>();
@@ -635,7 +632,7 @@ public class UserController {
 				user.setOwnerId(effectiveOwnerId);
 			}
 
-			String headerBranchCode = extractCleanHeader(request, "branchCode", "X-Branch-Code");
+			String headerBranchCode = extractCleanHeader(request, "branchCode");
 			String branchCode = (login.getBranchCode() != null && !login.getBranchCode().trim().isEmpty())
 					? login.getBranchCode().trim()
 					: (headerBranchCode != null
@@ -708,10 +705,8 @@ public class UserController {
 			HttpServletRequest request) {
 		login = decryptLoginRequest(login);
 		long requiredOwnerId = resolveMandatoryOwnerId(login, request);
-		String requiredBranchCode = resolveHeaderOrBodyValue(request, login != null ? login.getBranchCode() : null,
-				"branchCode", "X-Branch-Code");
-		String requiredDeviceId = resolveHeaderOrBodyValue(request, login != null ? login.getDeviceId() : null,
-				"X-Device-Id", "deviceId", "device-id", "device_id");
+		String requiredBranchCode = resolveHeaderOrBodyValue(request, login != null ? login.getBranchCode() : null, "branchCode");
+		String requiredDeviceId = resolveHeaderOrBodyValue(request, login != null ? login.getDeviceId() : null, "deviceId");
 		
 		validateMandatoryLoginFields(requiredOwnerId, requiredBranchCode, requiredDeviceId);
 
@@ -728,21 +723,7 @@ public class UserController {
 			String branchCode = (login.getBranchCode() != null && !login.getBranchCode().trim().isEmpty())
 					? login.getBranchCode().trim()
 					: requiredBranchCode;
-
-			OfficeBranch branch = rolesManagementService.searchOfficeBranch(
-					SearchCriteria.builder().ownerId(requiredOwnerId).branchCode(branchCode).build()
-			).stream().findFirst().orElse(null);
-
-			if (branch == null) {
-				branch = rolesManagementService.searchOfficeBranch(
-						SearchCriteria.builder().ownerId(requiredOwnerId).build()
-				).stream().findFirst().orElse(null);
-			}
-
-			if (branch != null && branchCode == null) {
-				branchCode = branch.getBranchCode();
-			}
-
+			OfficeBranch branch = rolesManagementService.searchOfficeBranch(SearchCriteria.builder().ownerId(requiredOwnerId).branchCode(branchCode).build()).stream().findFirst().orElse(null);
 			final JwtUser userDetails = (JwtUser) userDetailsService.loadUserByUsername(user.getEmail_id());
 			final JwtUser tokenUser = buildLoginTokenUser(userDetails, login, request, requiredOwnerId, branchCode);
 			final String token = jwtTokenUtil.generateToken(tokenUser, request);

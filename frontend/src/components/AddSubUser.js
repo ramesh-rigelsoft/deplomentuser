@@ -425,8 +425,7 @@ const AddSubUser = () => {
                         onChange={handleChange}
                       >
                         <option value="">{t("select_role", "Select Role")}</option>
-                        <option value="user">User</option>
-                        <option value="employee">Employee</option>
+                        <option value="Operator">Operator</option>
                         <option value="manager">Manager</option>
                       </select>
                       {errors.role && <div className="invalid-feedback">{errors.role}</div>}
@@ -500,8 +499,7 @@ const AddSubUser = () => {
                     >
                       <option value="all">All Roles</option>
                       <option value="manager">Manager</option>
-                      <option value="employee">Employee</option>
-                      <option value="user">User</option>
+                      <option value="Operator">Operator</option>
                     </select>
                   </div>
                 </div>
