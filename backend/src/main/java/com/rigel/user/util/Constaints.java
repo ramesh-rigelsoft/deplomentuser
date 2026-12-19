@@ -12,6 +12,6 @@ public class Constaints {
 	public static final String BASE_RESOURCES = "/src/main/resources/application.properties";
 	
 	public static final String ROLE_ADMIN = "admin";
-	public static final String ROLE_USER = "user";
+	public static final String ROLE_OPERATOR = "operator";
 	public static final String ROLE_MANAGER = "manager";
 }

@@ -23,8 +23,7 @@ import {
 
 const ROLE_BADGE_MAP = {
   manager: "bg-primary-subtle text-primary border border-primary-subtle",
-  employee: "bg-info-subtle text-info border border-info-subtle",
-  user: "bg-secondary-subtle text-secondary border border-secondary-subtle",
+  operator: "bg-info-subtle text-info border border-info-subtle"
 };
 
 const AddSubUser = () => {
@@ -549,7 +548,7 @@ const AddSubUser = () => {
                               <td>
                                 <span
                                   className={`badge rounded-pill text-capitalize ${
-                                    ROLE_BADGE_MAP[roleKey] || ROLE_BADGE_MAP.user
+                                    ROLE_BADGE_MAP[roleKey]
                                   }`}
                                 >
                                   {user.role || "-"}
@@ -606,7 +605,7 @@ const AddSubUser = () => {
                                   </span>
                                   <span
                                     className={`badge rounded-pill text-capitalize ${
-                                      ROLE_BADGE_MAP[roleKey] || ROLE_BADGE_MAP.user
+                                      ROLE_BADGE_MAP[roleKey]
                                     }`}
                                   >
                                     {user.role || "-"}

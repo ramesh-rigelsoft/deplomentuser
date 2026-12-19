@@ -96,8 +96,6 @@ public class UserDetailService implements UserDetailsService {
             if (!role.startsWith("ROLE_")) {
                 grantedAuthorities.add(new SimpleGrantedAuthority("ROLE_" + role.toUpperCase()));
             }
-            grantedAuthorities.add(new SimpleGrantedAuthority("user"));
-            grantedAuthorities.add(new SimpleGrantedAuthority("ROLE_USER"));
         }
 
         return grantedAuthorities;
