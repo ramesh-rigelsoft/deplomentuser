@@ -122,26 +122,26 @@ export default function Main() {
           <Route path="/signup" element={<SignupForm />} />
           <Route path="/dashboard" element={<ProtectedRoute><Dashboards /></ProtectedRoute>} />
 
-          <Route path="/editProfile" element={<EditProfile />} />
-          <Route path="/profile" element={<EditProfile />} />
-          <Route path="/resetPassword" element={<ResetPassword />} />
+          <Route path="/editProfile" element={<ProtectedRoute><EditProfile /></ProtectedRoute>} />
+          <Route path="/profile" element={<ProtectedRoute><EditProfile /></ProtectedRoute>} />
+          <Route path="/resetPassword" element={<ProtectedRoute><ResetPassword /></ProtectedRoute>} />
 
-          <Route path="/rolesPermission" element={<RolePermissionManager />} />
-          <Route path="/addSubUser" element={<AddSubUser />} />
-          <Route path="/officeLocation" element={<OfficeBranch />} />
-          <Route path="/branchs" element={<BranchDashboard />} />
-          <Route path="/subscriptionPlanList" element={<SubscriptionPlanList />} />
+          <Route path="/rolesPermission" element={<ProtectedRoute allowedRoles={["admin"]}><RolePermissionManager /></ProtectedRoute>} />
+          <Route path="/addSubUser" element={<ProtectedRoute allowedRoles={["admin"]}><AddSubUser /></ProtectedRoute>} />
+          <Route path="/officeLocation" element={<ProtectedRoute allowedRoles={["admin"]}><OfficeBranch /></ProtectedRoute>} />
+          <Route path="/branchs" element={<ProtectedRoute><BranchDashboard /></ProtectedRoute>} />
+          <Route path="/subscriptionPlanList" element={<ProtectedRoute><SubscriptionPlanList /></ProtectedRoute>} />
           <Route path="/lowStockAlert" element={<ProtectedRoute><LowStockAlert /></ProtectedRoute>} />
           <Route path="/branchCategory" element={<ProtectedRoute><BranchCategoryManager /></ProtectedRoute>} />
 
           {/* Branch Routes */}
-          <Route path="/branchDashboard" element={<InventoryDashboardAdvanced />} />
-          <Route path="/branchInventory" element={<LiveInventory />} />
-          <Route path="/branchSalesReport" element={<BranchSalesReport />} />
-          <Route path="/branchEntryReport" element={<BranchEntryReport />} />
-          <Route path="/branchExpense" element={<ShopExpense />} />
-          <Route path="/branchGarbage" element={<GarbageList />} />
-          <Route path="/branchRepair" element={<RepairDeviceList />} />
+          <Route path="/branchDashboard" element={<ProtectedRoute><InventoryDashboardAdvanced /></ProtectedRoute>} />
+          <Route path="/branchInventory" element={<ProtectedRoute><LiveInventory /></ProtectedRoute>} />
+          <Route path="/branchSalesReport" element={<ProtectedRoute><BranchSalesReport /></ProtectedRoute>} />
+          <Route path="/branchEntryReport" element={<ProtectedRoute><BranchEntryReport /></ProtectedRoute>} />
+          <Route path="/branchExpense" element={<ProtectedRoute><ShopExpense /></ProtectedRoute>} />
+          <Route path="/branchGarbage" element={<ProtectedRoute><GarbageList /></ProtectedRoute>} />
+          <Route path="/branchRepair" element={<ProtectedRoute><RepairDeviceList /></ProtectedRoute>} />
 
           {/* Super Admin Routes */}
           <Route path="/superadmin/login" element={<SuperAdminLogin />} />

@@ -23,6 +23,8 @@ export const login = (secret) => {
 
 export const logout = () => {
   Cookies.remove("secret");
+  Cookies.remove("name");
+  Cookies.remove("role");
   Cookies.remove("fileName");
   Cookies.remove("secretCode");  
   Cookies.remove("user");

@@ -121,6 +121,8 @@ useEffect(() => {
       navigateTo("/dashboard");
     }else{
       Cookies.remove("tab");
+      Cookies.remove("name");
+      Cookies.remove("role");
       Cookies.remove("companyName");
       Cookies.remove("username");
       Cookies.remove("secretCode");
