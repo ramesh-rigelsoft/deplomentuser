@@ -5,14 +5,12 @@ import java.nio.file.Paths;
 import java.util.Properties;
 
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
-import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -21,9 +19,6 @@ import com.rigel.user.util.Constaints;
 
 @Configuration
 public class AppConfig implements WebMvcConfigurer {
-
-	@Autowired
-	HeadersInterceptors headersInterceptors;
 
 	@Override
 	public void addCorsMappings(CorsRegistry registry) {
@@ -55,11 +50,6 @@ public class AppConfig implements WebMvcConfigurer {
 //                .withSetterVisibility(JsonAutoDetect.Visibility.NONE)
 //                .withCreatorVisibility(JsonAutoDetect.Visibility.NONE));
 		return mapper;
-	}
-
-	@Override
-	public void addInterceptors(InterceptorRegistry registry) {
-		registry.addInterceptor(headersInterceptors);
 	}
 	
 	@Value("${mail.host:smtp.gmail.com}")

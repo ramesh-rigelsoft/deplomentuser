@@ -4,7 +4,7 @@ import java.io.Serializable;
 import java.util.HashSet;
 import java.util.Set;
 
-import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.*;
 
@@ -36,7 +36,7 @@ public class Pages implements Serializable {
     private boolean status;
     
 	@OneToMany(mappedBy = "pageId", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-	@JsonManagedReference(value = "pageId")
+	@JsonIgnore
 	private Set<RolesPagePermision> rolesPagePermision = new HashSet<>();
 
 }

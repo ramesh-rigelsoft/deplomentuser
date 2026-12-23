@@ -2,8 +2,6 @@ package com.rigel.user.model;
 
 import java.io.Serializable;
 
-import com.fasterxml.jackson.annotation.JsonBackReference;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -81,11 +79,9 @@ public class RolesPagePermision implements Serializable {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "pageId")
-    @JsonBackReference(value = "pageId")
     private Pages pageId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "roleId")
-    @JsonBackReference(value = "roleId")
     private Roles roleId;
 }

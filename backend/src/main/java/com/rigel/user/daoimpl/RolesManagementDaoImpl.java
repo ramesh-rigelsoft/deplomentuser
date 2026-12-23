@@ -45,6 +45,8 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 		String jpql = """
 				    SELECT rpp
 				    FROM RolesPagePermision rpp
+				    LEFT JOIN FETCH rpp.pageId
+				    LEFT JOIN FETCH rpp.roleId
 				    WHERE rpp.ownerId = :ownerId
 				    AND rpp.roleId.id = :roleId
 				    AND rpp.pageId.id = :pageId
@@ -72,7 +74,7 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 	@Override
 	public RolesPagePermision findRolesPagePermissionById(String id) {
 
-		String jpql = "SELECT r FROM RolesPagePermision r WHERE r.id = :id";
+		String jpql = "SELECT r FROM RolesPagePermision r LEFT JOIN FETCH r.pageId LEFT JOIN FETCH r.roleId WHERE r.id = :id";
 
 		return entityManager.createQuery(jpql, RolesPagePermision.class).setParameter("id", id)
 				.getSingleResult();
@@ -404,6 +406,7 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 			    SELECT r
 			    FROM RolesPagePermision r
 			    JOIN FETCH r.pageId p
+			    JOIN FETCH r.roleId
 			    WHERE r.roleId.id = :roleId
 			    AND r.ownerId = :ownerId
 			    AND r.branchCode = :branchCode

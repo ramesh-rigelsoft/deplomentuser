@@ -4,8 +4,7 @@ import java.io.Serializable;
 import java.util.HashSet;
 import java.util.Set;
 
-import com.fasterxml.jackson.annotation.JsonBackReference;
-import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.*;
 
@@ -31,7 +30,7 @@ public class Roles implements Serializable {
     private String roleName;
     
     @OneToMany(mappedBy = "roleId", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-	@JsonManagedReference(value = "roleId")
+	@JsonIgnore
 	private Set<RolesPagePermision> rolesPagePermision = new HashSet<>();
     
 //	@ManyToOne(cascade = CascadeType.ALL,fetch = FetchType.EAGER)
