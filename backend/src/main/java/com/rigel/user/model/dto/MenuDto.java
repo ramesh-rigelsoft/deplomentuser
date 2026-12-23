@@ -16,7 +16,7 @@ import lombok.ToString;
 @AllArgsConstructor
 @NoArgsConstructor
 public class MenuDto {
-
+    private Integer id;
 	private String tab;
 	private String label;
 	private String path;

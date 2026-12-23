@@ -1,5 +1,6 @@
 package com.rigel.user.daoimpl;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -245,29 +246,28 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 	}
 
 	@Override
-	public List<MenuDto> getMenus(Long roleId, Long ownerId,String branchCode) {
+	public List<MenuDto> getMenus(List<Integer> ids,Long roleId, Long ownerId,String branchCode) {
 
 		List<Object[]> rows;
 
 		if (roleId != null && roleId == 1) {
 
-			rows = entityManager.createQuery("""
-					SELECT p.tab,
-					       p.label,
-					       p.path,
-					       p.icon,
-					       p.parent
-					FROM Pages p
-					WHERE p.status = true
-					ORDER BY p.id
-					""", Object[].class).getResultList();
+			 rows = entityManager.createQuery("""
+		                SELECT p.id, p.tab, p.label, p.path, p.icon, p.parent
+		                FROM Pages p
+		                WHERE p.status = true AND p.id IN :ids
+		                ORDER BY p.id
+		                """, Object[].class)
+		                .setParameter("ids", ids)
+		                .getResultList();
 
 		} else if (roleId != null) {
 
 			if (branchCode != null && !branchCode.trim().isEmpty()) {
 				try {
 					rows = entityManager.createQuery("""
-							SELECT p.tab,
+							SELECT p.id,
+							       p.tab,
 							       p.label,
 							       p.path,
 							       p.icon,
@@ -295,7 +295,8 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 			if (rows.isEmpty()) {
 				try {
 					rows = entityManager.createQuery("""
-							SELECT p.tab,
+							SELECT p.id,
+							       p.tab,
 							       p.label,
 							       p.path,
 							       p.icon,
@@ -372,19 +373,26 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 
 	@Override
 	public UserSubscription getSubscriptionPlanByOwnerId(Long ownerId) {
-		if (ownerId == null || ownerId <= 0L) {
-			return null;
-		}
+	    if (ownerId == null || ownerId <= 0L) {
+	        return null;
+	    }
 
-		try {
-			return entityManager
-					.createQuery("FROM UserSubscription s WHERE s.ownerId = :ownerId AND s.active = true AND s.status = true ORDER BY s.createdAt DESC", UserSubscription.class)
-					.setParameter("ownerId", ownerId)
-					.setMaxResults(1)
-					.getSingleResult();
-		} catch (Exception ex) {
-			return null;
-		}
+	    return entityManager
+	            .createQuery("""
+	                    SELECT s FROM UserSubscription s
+	                    WHERE s.ownerId = :ownerId
+	                      AND s.active = true
+	                      AND s.status = true
+	                      AND s.subscriptionEndAt >= :now
+	                    ORDER BY s.createdAt DESC
+	                    """, UserSubscription.class)
+	            .setParameter("ownerId", ownerId)
+	            .setParameter("now", LocalDateTime.now()) // match your field's type
+	            .setMaxResults(1)
+	            .getResultList()
+	            .stream()
+	            .findFirst()
+	            .orElse(null);
 	}
 
 	@Override

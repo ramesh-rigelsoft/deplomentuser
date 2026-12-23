@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.io.*;
@@ -82,6 +83,7 @@ import com.rigel.user.serviceimpl.EmailService;
 import com.rigel.user.model.LowStockAlert;
 import java.util.Collections;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 
@@ -547,58 +549,14 @@ public class UserController {
 			final JwtUser tokenUser = buildJwtUserWithPayload(userDetails, effectiveOwnerId, null, null, null, null);
 			final String token = jwtTokenUtil.generateToken(tokenUser, request, false);
 
-			String branchCode = (login.getBranchCode() != null && !login.getBranchCode().trim().isEmpty())
-					? login.getBranchCode().trim()
-					: (user.getBranchCode() != null && !user.getBranchCode().trim().isEmpty()
-							? user.getBranchCode().trim()
-							: null);
-
-			OfficeBranch branch = rolesManagementService.searchOfficeBranch(
-					SearchCriteria.builder().ownerId(effectiveOwnerId).branchCode(branchCode).build()
-			).stream().findFirst().orElse(null);
-
-			if (branch == null) {
-				branch = rolesManagementService.searchOfficeBranch(
-						SearchCriteria.builder().ownerId(effectiveOwnerId).build()
-				).stream().findFirst().orElse(null);
-			}
-
-			if (branch != null && branchCode == null) {
-				branchCode = branch.getBranchCode();
-			}
-
-			OfficeBranchDto officeBranchDto = (branch != null) ? objectMapper.convertValue(branch, OfficeBranchDto.class) : null;
-			Map<String, Object> langInfo = languageService.resolveLanguage(user, branch);
-			if (officeBranchDto != null && branch != null) {
-				String bLang = (branch.getLanguage() != null && !branch.getLanguage().trim().isEmpty()) ? branch.getLanguage().trim() : "en";
-				officeBranchDto.setLanguage(bLang);
-				officeBranchDto.setLanguageName(languageService.getLanguageName(bLang));
-				officeBranchDto.setIsRtl(languageService.isRtl(bLang));
-			}
-			Long roleId = rolesManagementService.getRoleIdByRole(user.getRole());
-			List<MenuDto> menuDto = rolesManagementService.getMenus(roleId, effectiveOwnerId, branchCode);
 			UserSubscriptionDto userSubscriptionDto = Optional.ofNullable(
 					subscriptionPlanService.getSubscriptionPlanByOwnerId(effectiveOwnerId)
 			).map(e -> objectMapper.convertValue(e, UserSubscriptionDto.class)).orElse(null);
 
-			List<LowStockAlert> lowStockAlertList = null;
-			try {
-				lowStockAlertList = (login.getBranchCode() != null && !login.getBranchCode().trim().isEmpty())
-						? lowStockAlertService.getAlerts(effectiveOwnerId, login.getBranchCode().trim())
-						: lowStockAlertService.getAlerts(effectiveOwnerId, null);
-			} catch (Exception ex) {
-				logger.error("Error fetching low stock alerts in adminLogin", ex);
-			}
-			if (lowStockAlertList == null) {
-				lowStockAlertList = Collections.emptyList();
-			}
-
 			data.put("access_token", token);
 			data.put("user", user);
-			data.put("branch", officeBranchDto);
-			data.put("page_access", menuDto);
+			data.put("language", user.getLanguage());
 			data.put("subscription_plan", userSubscriptionDto);
-			data.put("lowStockAlert", lowStockAlertList);
 			response.put("data", data);
 			response.put("status", "OK");
 			response.put("code", "200");
@@ -611,12 +569,9 @@ public class UserController {
 	public ResponseEntity<Map<String, Object>> login(@RequestBody(required = true) @Valid LoginRequest login,
 			HttpServletRequest request) {
 		login = decryptLoginRequest(login);
-		long requiredOwnerId = resolveMandatoryOwnerId(login, request);
-		String requiredBranchCode = resolveHeaderOrBodyValue(request, login != null ? login.getBranchCode() : null,
-				"branchCode");
-		String requiredDeviceId = resolveHeaderOrBodyValue(request, login != null ? login.getDeviceId() : null,
-				"deviceId");
-		validateMandatoryLoginFields(requiredOwnerId, requiredBranchCode, requiredDeviceId);
+		long ownerId=Long.valueOf(login.getOwnerId());
+		String branchCode=login.getBranchCode();
+		validateMandatoryLoginFields(ownerId, branchCode, login.getDeviceId());
 
 		Map<String, Object> response = new HashMap<>();
 		Map<String, Object> data = new HashMap<>();
@@ -636,42 +591,15 @@ public class UserController {
 		} else if (!(User.PASSWORD_ENCODER.matches(password, user.getPassword()))) {
 			throw new TaskTitleException("Wrong password");
 		} else {
-			long effectiveOwnerId = (user.getOwnerId() != null && user.getOwnerId() > 0L)
-					? user.getOwnerId()
-					: (user.getId() != null ? user.getId() : 0L);
-			if (user.getOwnerId() == null || user.getOwnerId() <= 0L) {
-				user.setOwnerId(effectiveOwnerId);
+			OfficeBranch branch = rolesManagementService.searchOfficeBranch(SearchCriteria.builder().ownerId(ownerId).branchCode(branchCode).build()).stream().findFirst().orElse(null);
+			if(branch==null) {
+				throw new TaskTitleException("Your office is temporarily closed");
 			}
-
-			String headerBranchCode = extractCleanHeader(request, "branchCode");
-			String branchCode = (login.getBranchCode() != null && !login.getBranchCode().trim().isEmpty())
-					? login.getBranchCode().trim()
-					: (headerBranchCode != null
-							? headerBranchCode
-							: (user.getBranchCode() != null && !user.getBranchCode().trim().isEmpty()
-									? user.getBranchCode().trim()
-									: null));
-
-			OfficeBranch branch = rolesManagementService.searchOfficeBranch(
-					SearchCriteria.builder().ownerId(effectiveOwnerId).branchCode(branchCode).build()
-			).stream().findFirst().orElse(null);
-
-			if (branch == null) {
-				branch = rolesManagementService.searchOfficeBranch(
-						SearchCriteria.builder().ownerId(effectiveOwnerId).build()
-				).stream().findFirst().orElse(null);
-			}
-
-			if (branch != null && branchCode == null) {
-				branchCode = branch.getBranchCode();
-			}
-
 			final JwtUser userDetails = (JwtUser) userDetailsService.loadUserByUsername(user.getEmail_id());
-			final JwtUser tokenUser = buildLoginTokenUser(userDetails, login, request, requiredOwnerId, branchCode);
+			final JwtUser tokenUser = buildLoginTokenUser(userDetails, login, request, ownerId, branchCode);
 			final String token = jwtTokenUtil.generateToken(tokenUser, request);
 
 			OfficeBranchDto officeBranchDto = (branch != null) ? objectMapper.convertValue(branch, OfficeBranchDto.class) : null;
-//			Map<String, Object> langInfo = languageService.resolveLanguage(user, branch);
 			if (officeBranchDto != null && branch != null) {
 				String bLang = (branch.getLanguage() != null && !branch.getLanguage().trim().isEmpty()) ? branch.getLanguage().trim() : "en";
 				officeBranchDto.setLanguage(bLang);
@@ -679,24 +607,26 @@ public class UserController {
 				officeBranchDto.setIsRtl(languageService.isRtl(bLang));
 				officeBranchDto.setBranchLogo(branch.getBranchLogo());
 			}
-			Long roleId = rolesManagementService.getRoleIdByRole(user.getRole());
-			List<MenuDto> menuDto = rolesManagementService.getMenus(roleId, effectiveOwnerId, branchCode);
-			UserSubscriptionDto userSubscriptionDto = Optional.ofNullable(
-					subscriptionPlanService.getSubscriptionPlanByOwnerId(effectiveOwnerId)
-			).map(e -> objectMapper.convertValue(e, UserSubscriptionDto.class)).orElse(null);
-
+			
+			UserSubscriptionDto userSubscriptionDto = Optional.ofNullable(subscriptionPlanService.getSubscriptionPlanByOwnerId(ownerId)).map(e -> objectMapper.convertValue(e, UserSubscriptionDto.class)).orElse(null);
 			List<LowStockAlert> lowStockAlertList = null;
-			try {
-				lowStockAlertList = (login.getBranchCode() != null && !login.getBranchCode().trim().isEmpty())
-						? lowStockAlertService.getAlerts(effectiveOwnerId, login.getBranchCode().trim())
-						: lowStockAlertService.getAlerts(effectiveOwnerId, null);
-			} catch (Exception ex) {
-				logger.error("Error fetching low stock alerts in adminLogin", ex);
+			List<MenuDto> menuDto = null; 
+			if(userSubscriptionDto!=null) {
+			      lowStockAlertList = userSubscriptionDto.isAllowLowStockAlert()?lowStockAlertService.getAlerts(ownerId,branchCode):null; 
+			      if (lowStockAlertList == null) {
+					 lowStockAlertList = Collections.emptyList();
+				  }
+			      List<Integer> ids = Optional.ofNullable(userSubscriptionDto.getPagesId())
+			    	        .orElseGet(Collections::emptyList)
+			    	        .stream()
+			    	        .filter(Objects::nonNull)
+			    	        .flatMap(map -> map.keySet().stream())
+			    	        .collect(Collectors.toList());
+			      
+			      Long roleId = rolesManagementService.getRoleIdByRole(user.getRole());
+				  menuDto = rolesManagementService.getMenus(ids, roleId, ownerId, branchCode);
+					
 			}
-			if (lowStockAlertList == null) {
-				lowStockAlertList = Collections.emptyList();
-			}
-
 			data.put("access_token", token);
 			data.put("user", user);
 			data.put("branch", officeBranchDto);
@@ -740,37 +670,21 @@ public class UserController {
 			final String token = jwtTokenUtil.generateToken(tokenUser, request);
 
 			OfficeBranchDto officeBranchDto = (branch != null) ? objectMapper.convertValue(branch, OfficeBranchDto.class) : null;
-			Map<String, Object> langInfo = languageService.resolveLanguage(user, branch);
 			if (officeBranchDto != null && branch != null) {
 				String bLang = (branch.getLanguage() != null && !branch.getLanguage().trim().isEmpty()) ? branch.getLanguage().trim() : "en";
 				officeBranchDto.setLanguage(bLang);
 				officeBranchDto.setLanguageName(languageService.getLanguageName(bLang));
 				officeBranchDto.setIsRtl(languageService.isRtl(bLang));
 			}
-			Long roleId = rolesManagementService.getRoleIdByRole(user.getRole());
-			List<MenuDto> menuDto = rolesManagementService.getMenus(roleId, ownerId, branchCode);
 			UserSubscriptionDto userSubscriptionDto = Optional.ofNullable(
 					subscriptionPlanService.getSubscriptionPlanByOwnerId(ownerId)
 			).map(e -> objectMapper.convertValue(e, UserSubscriptionDto.class)).orElse(null);
 
-			List<LowStockAlert> lowStockAlertList = null;
-			try {
-				lowStockAlertList = (login.getBranchCode() != null && !login.getBranchCode().trim().isEmpty())
-						? lowStockAlertService.getAlerts(ownerId, login.getBranchCode().trim())
-						: lowStockAlertService.getAlerts(ownerId, null);
-			} catch (Exception ex) {
-				logger.error("Error fetching low stock alerts in adminLogin", ex);
-			}
-			if (lowStockAlertList == null) {
-				lowStockAlertList = Collections.emptyList();
-			}
-
+			
 			data.put("access_token", token);
 			data.put("user", user);
 			data.put("branch", officeBranchDto);
-			data.put("page_access", menuDto);
 			data.put("subscription_plan", userSubscriptionDto);
-			data.put("lowStockAlert", lowStockAlertList);
 			response.put("data", data);
 			response.put("status", "OK");
 			response.put("code", "200");

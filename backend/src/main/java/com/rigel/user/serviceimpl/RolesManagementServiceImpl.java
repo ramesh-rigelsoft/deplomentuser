@@ -55,8 +55,8 @@ public class RolesManagementServiceImpl implements IRolesManagementService {
 	}
 
 	@Override
-	public List<MenuDto> getMenus(Long roleId, Long ownerId,String branchCode) {
-		return rolesManagementDao.getMenus(roleId, ownerId,branchCode);
+	public List<MenuDto> getMenus(List<Integer> ids,Long roleId, Long ownerId,String branchCode) {
+		return rolesManagementDao.getMenus(ids,roleId, ownerId,branchCode);
 	}
 
 	@Override
