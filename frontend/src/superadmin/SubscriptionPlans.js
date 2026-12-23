@@ -14,9 +14,9 @@ const SubscriptionPlans = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [viewPlan, setViewPlan] = useState(null);
 
-  // Form State
+  // Form State (matches SubscriptionPlan fields)
   const initialForm = {
-    id: 0,
+    id: null,
     subscriptionName: "",
     subscriptionCode: "",
     subscriptionType: "YEARLY",
@@ -24,26 +24,63 @@ const SubscriptionPlans = () => {
     month: 12,
     gst: 1941.84,
     totalAmount: 12729.84,
-    userCount: 5,
+    proof: "",
     branchCount: 1,
     isMultipleBranch: false,
-    isMultipleUser: true,
+    perBranchUser: 1,
+    isAllowMultiUserLogin: true,
+    totalUserCount: 1,
+    permissions: "",
     description: "",
     currency: "INR",
     durationUnit: "MONTH",
+    durationValue: 12,
     features: "Billing, Inventory, Invoices, Reports",
-    isRepaireAllow: true,
-    isSalesAllow: true,
-    isEmployeeAllow: true,
-    isReplaceItem: true,
-    isReturnItem: true,
-    isDownloadInvoice: true,
-    isfilterInventory: true,
-    isfilterSales: true,
-    isDownloadExcelSales: true,
-    isDownloadExcelEntryItem: true,
-    sukcount: 5000,
+    isAllowToRepaireManagement: true,
+    isAllowToEmployeeManagement: true,
+    isAllowToCreateCatalog: true,
+    isAllowToViewDashboard: true,
+    isAllowToDownloadInvoice: true,
+    isAllowToShareInvoiceOnWhatsApps: true,
+    isAllowToPrintBarcode: true,
+    isAllowToViewTransitionHistory: true,
+    isAllowToDownloadCAReport: true,
+    isAllowToDownloadSalesReport: true,
+    isAllowToDownloadEntryReport: true,
+    isAllowToDownloadExpenseReport: true,
+    isAllowToDownloadRepaireReport: true,
+    isAllowToDownloadStockReport: true,
   };
+
+  const ACCESS_FLAGS = [
+    { key: "isMultipleBranch", label: "Multiple Branches" },
+    { key: "isAllowMultiUserLogin", label: "Multi User Login" },
+  ];
+
+  const MODULE_FLAGS = [
+    { key: "isAllowToRepaireManagement", label: "Repair Management" },
+    { key: "isAllowToEmployeeManagement", label: "Employee Management" },
+    { key: "isAllowToCreateCatalog", label: "Create Catalog" },
+    { key: "isAllowToViewDashboard", label: "View Dashboard" },
+  ];
+
+  const BILLING_FLAGS = [
+    { key: "isAllowToDownloadInvoice", label: "Download Invoice" },
+    { key: "isAllowToShareInvoiceOnWhatsApps", label: "Share Invoice on WhatsApp" },
+    { key: "isAllowToPrintBarcode", label: "Print Barcode" },
+    { key: "isAllowToViewTransitionHistory", label: "View Transaction History" },
+  ];
+
+  const REPORT_FLAGS = [
+    { key: "isAllowToDownloadCAReport", label: "Download CA Report" },
+    { key: "isAllowToDownloadSalesReport", label: "Download Sales Report" },
+    { key: "isAllowToDownloadEntryReport", label: "Download Entry Report" },
+    { key: "isAllowToDownloadExpenseReport", label: "Download Expense Report" },
+    { key: "isAllowToDownloadRepaireReport", label: "Download Repair Report" },
+    { key: "isAllowToDownloadStockReport", label: "Download Stock Report" },
+  ];
+
+  const ALL_PERMISSION_FLAGS = [...MODULE_FLAGS, ...BILLING_FLAGS, ...REPORT_FLAGS];
 
   const [formData, setFormData] = useState(initialForm);
 
@@ -87,29 +124,36 @@ const SubscriptionPlans = () => {
       subscriptionName: plan.subscriptionName || "",
       subscriptionCode: plan.subscriptionCode || "",
       subscriptionType: plan.subscriptionType || "YEARLY",
-      amountPerMonth: plan.amountPerMonth || 0,
-      month: plan.month || 12,
-      gst: plan.gst || 0,
-      totalAmount: plan.totalAmount || 0,
-      userCount: plan.userCount || 1,
-      branchCount: plan.branchCount || 1,
-      isMultipleBranch: plan.isMultipleBranch || plan.multipleBranch || false,
-      isMultipleUser: plan.isMultipleUser || plan.multipleUser || false,
+      amountPerMonth: plan.amountPerMonth ?? 0,
+      month: plan.month ?? 12,
+      gst: plan.gst ?? 0,
+      totalAmount: plan.totalAmount ?? 0,
+      proof: plan.proof || "",
+      branchCount: plan.branchCount ?? 1,
+      isMultipleBranch: Boolean(plan.isMultipleBranch ?? plan.multipleBranch ?? false),
+      perBranchUser: plan.perBranchUser ?? 1,
+      isAllowMultiUserLogin: Boolean(plan.isAllowMultiUserLogin ?? plan.allowMultiUserLogin ?? false),
+      totalUserCount: plan.totalUserCount ?? 1,
+      permissions: plan.permissions || "",
       description: plan.description || "",
       currency: plan.currency || "INR",
       durationUnit: plan.durationUnit || "MONTH",
+      durationValue: plan.durationValue ?? plan.month ?? 12,
       features: plan.features || "",
-      isRepaireAllow: plan.isRepaireAllow ?? true,
-      isSalesAllow: plan.isSalesAllow ?? true,
-      isEmployeeAllow: plan.isEmployeeAllow ?? true,
-      isReplaceItem: plan.isReplaceItem ?? true,
-      isReturnItem: plan.isReturnItem ?? true,
-      isDownloadInvoice: plan.isDownloadInvoice ?? true,
-      isfilterInventory: plan.isfilterInventory ?? true,
-      isfilterSales: plan.isfilterSales ?? true,
-      isDownloadExcelSales: plan.isDownloadExcelSales ?? true,
-      isDownloadExcelEntryItem: plan.isDownloadExcelEntryItem ?? true,
-      sukcount: plan.sukcount || plan.SUKCount || 5000,
+      isAllowToRepaireManagement: Boolean(plan.isAllowToRepaireManagement ?? plan.allowToRepaireManagement ?? false),
+      isAllowToEmployeeManagement: Boolean(plan.isAllowToEmployeeManagement ?? plan.allowToEmployeeManagement ?? false),
+      isAllowToCreateCatalog: Boolean(plan.isAllowToCreateCatalog ?? plan.allowToCreateCatalog ?? false),
+      isAllowToViewDashboard: Boolean(plan.isAllowToViewDashboard ?? plan.allowToViewDashboard ?? false),
+      isAllowToDownloadInvoice: Boolean(plan.isAllowToDownloadInvoice ?? plan.allowToDownloadInvoice ?? false),
+      isAllowToShareInvoiceOnWhatsApps: Boolean(plan.isAllowToShareInvoiceOnWhatsApps ?? plan.allowToShareInvoiceOnWhatsApps ?? false),
+      isAllowToPrintBarcode: Boolean(plan.isAllowToPrintBarcode ?? plan.allowToPrintBarcode ?? false),
+      isAllowToViewTransitionHistory: Boolean(plan.isAllowToViewTransitionHistory ?? plan.allowToViewTransitionHistory ?? false),
+      isAllowToDownloadCAReport: Boolean(plan.isAllowToDownloadCAReport ?? plan.allowToDownloadCAReport ?? false),
+      isAllowToDownloadSalesReport: Boolean(plan.isAllowToDownloadSalesReport ?? plan.allowToDownloadSalesReport ?? false),
+      isAllowToDownloadEntryReport: Boolean(plan.isAllowToDownloadEntryReport ?? plan.allowToDownloadEntryReport ?? false),
+      isAllowToDownloadExpenseReport: Boolean(plan.isAllowToDownloadExpenseReport ?? plan.allowToDownloadExpenseReport ?? false),
+      isAllowToDownloadRepaireReport: Boolean(plan.isAllowToDownloadRepaireReport ?? plan.allowToDownloadRepaireReport ?? false),
+      isAllowToDownloadStockReport: Boolean(plan.isAllowToDownloadStockReport ?? plan.allowToDownloadStockReport ?? false),
     });
     setModalOpen(true);
   };
@@ -176,7 +220,8 @@ const SubscriptionPlans = () => {
         await superadminApi.put(`/plans/${formData.id}`, formData);
         toast.success("Plan updated successfully!");
       } else {
-        await superadminApi.post("/plans", formData);
+        const { id, ...createPayload } = formData;
+        await superadminApi.post("/plans", createPayload);
         toast.success("Plan created successfully!");
       }
       setModalOpen(false);
@@ -315,7 +360,7 @@ const SubscriptionPlans = () => {
                 <th style={{ padding: "0.85rem 1rem" }}>Price / Month</th>
                 <th style={{ padding: "0.85rem 1rem" }}>GST</th>
                 <th style={{ padding: "0.85rem 1rem" }}>Total Price</th>
-                <th style={{ padding: "0.85rem 1rem" }}>Max Child Users</th>
+                <th style={{ padding: "0.85rem 1rem" }}>Total Users</th>
                 <th style={{ padding: "0.85rem 1rem" }}>Status</th>
                 <th style={{ padding: "0.85rem 1rem", textAlign: "right" }}>Actions</th>
               </tr>
@@ -370,7 +415,7 @@ const SubscriptionPlans = () => {
                     </td>
                     <td style={{ padding: "0.85rem 1rem", color: "#475569" }}>
                       <i className="fa fa-users text-primary" style={{ marginRight: "0.35rem" }} />
-                      {p.userCount || 1} {p.userCount === 1 ? "user" : "users"}
+                      {p.totalUserCount || 0} {p.totalUserCount === 1 ? "user" : "users"}
                     </td>
                     <td style={{ padding: "0.85rem 1rem" }}>
                       <span
@@ -604,16 +649,39 @@ const SubscriptionPlans = () => {
                 </div>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1rem", marginBottom: "1rem" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "1rem", marginBottom: "1rem" }}>
                 <div>
                   <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.3rem" }}>
-                    Max Child Users Limit
+                    Subscription Type
+                  </label>
+                  <select
+                    value={formData.subscriptionType}
+                    onChange={(e) => setFormData({ ...formData, subscriptionType: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "0.55rem",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: "6px",
+                      fontSize: "0.85rem",
+                      boxSizing: "border-box",
+                      backgroundColor: "#ffffff",
+                    }}
+                  >
+                    <option value="MONTHLY">MONTHLY</option>
+                    <option value="QUARTERLY">QUARTERLY</option>
+                    <option value="HALF_YEARLY">HALF_YEARLY</option>
+                    <option value="YEARLY">YEARLY</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.3rem" }}>
+                    Currency
                   </label>
                   <input
-                    type="number"
-                    min="1"
-                    value={formData.userCount}
-                    onChange={(e) => setFormData({ ...formData, userCount: parseInt(e.target.value) || 1 })}
+                    type="text"
+                    placeholder="INR"
+                    value={formData.currency}
+                    onChange={(e) => setFormData({ ...formData, currency: e.target.value })}
                     style={{
                       width: "100%",
                       padding: "0.55rem",
@@ -624,6 +692,50 @@ const SubscriptionPlans = () => {
                     }}
                   />
                 </div>
+                <div>
+                  <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.3rem" }}>
+                    Duration Unit
+                  </label>
+                  <select
+                    value={formData.durationUnit}
+                    onChange={(e) => setFormData({ ...formData, durationUnit: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "0.55rem",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: "6px",
+                      fontSize: "0.85rem",
+                      boxSizing: "border-box",
+                      backgroundColor: "#ffffff",
+                    }}
+                  >
+                    <option value="DAY">DAY</option>
+                    <option value="MONTH">MONTH</option>
+                    <option value="YEAR">YEAR</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.3rem" }}>
+                    Duration Value
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={formData.durationValue}
+                    onChange={(e) => setFormData({ ...formData, durationValue: parseInt(e.target.value, 10) || 1 })}
+                    style={{
+                      width: "100%",
+                      padding: "0.55rem",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: "6px",
+                      fontSize: "0.85rem",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "1rem", marginBottom: "1rem" }}>
                 <div>
                   <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.3rem" }}>
                     Max Branch Count
@@ -632,7 +744,7 @@ const SubscriptionPlans = () => {
                     type="number"
                     min="1"
                     value={formData.branchCount}
-                    onChange={(e) => setFormData({ ...formData, branchCount: parseInt(e.target.value) || 1 })}
+                    onChange={(e) => setFormData({ ...formData, branchCount: parseInt(e.target.value, 10) || 1 })}
                     style={{
                       width: "100%",
                       padding: "0.55rem",
@@ -643,6 +755,105 @@ const SubscriptionPlans = () => {
                     }}
                   />
                 </div>
+                <div>
+                  <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.3rem" }}>
+                    Per Branch Users
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={formData.perBranchUser}
+                    onChange={(e) => setFormData({ ...formData, perBranchUser: parseInt(e.target.value, 10) || 1 })}
+                    style={{
+                      width: "100%",
+                      padding: "0.55rem",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: "6px",
+                      fontSize: "0.85rem",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.3rem" }}>
+                    Total User Count
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={formData.totalUserCount}
+                    onChange={(e) => setFormData({ ...formData, totalUserCount: parseInt(e.target.value, 10) || 1 })}
+                    style={{
+                      width: "100%",
+                      padding: "0.55rem",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: "6px",
+                      fontSize: "0.85rem",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1rem", marginBottom: "1rem" }}>
+                <div>
+                  <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.3rem" }}>
+                    Proof
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Optional proof reference"
+                    value={formData.proof}
+                    onChange={(e) => setFormData({ ...formData, proof: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "0.55rem",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: "6px",
+                      fontSize: "0.85rem",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.3rem" }}>
+                    Permissions
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Comma-separated page permissions"
+                    value={formData.permissions}
+                    onChange={(e) => setFormData({ ...formData, permissions: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "0.55rem",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: "6px",
+                      fontSize: "0.85rem",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ marginBottom: "1rem" }}>
+                <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.3rem" }}>
+                  Features
+                </label>
+                <textarea
+                  rows="2"
+                  placeholder="Billing, Inventory, Invoices, Reports..."
+                  value={formData.features}
+                  onChange={(e) => setFormData({ ...formData, features: e.target.value })}
+                  style={{
+                    width: "100%",
+                    padding: "0.55rem",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "6px",
+                    fontSize: "0.85rem",
+                    boxSizing: "border-box",
+                  }}
+                />
               </div>
 
               <div style={{ marginBottom: "1rem" }}>
@@ -668,57 +879,67 @@ const SubscriptionPlans = () => {
               {/* Feature Toggles */}
               <div style={{ marginBottom: "1.5rem" }}>
                 <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.5rem" }}>
-                  Feature Permissions & Limits
+                  Branch & Login Access
                 </label>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "0.5rem", fontSize: "0.8rem" }}>
-                  <label style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
-                    <input
-                      type="checkbox"
-                      checked={formData.isSalesAllow}
-                      onChange={(e) => setFormData({ ...formData, isSalesAllow: e.target.checked })}
-                    />
-                    <span>Sales Management</span>
-                  </label>
-                  <label style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
-                    <input
-                      type="checkbox"
-                      checked={formData.isRepaireAllow}
-                      onChange={(e) => setFormData({ ...formData, isRepaireAllow: e.target.checked })}
-                    />
-                    <span>Repair Jobs</span>
-                  </label>
-                  <label style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
-                    <input
-                      type="checkbox"
-                      checked={formData.isEmployeeAllow}
-                      onChange={(e) => setFormData({ ...formData, isEmployeeAllow: e.target.checked })}
-                    />
-                    <span>Employee Manager</span>
-                  </label>
-                  <label style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
-                    <input
-                      type="checkbox"
-                      checked={formData.isDownloadInvoice}
-                      onChange={(e) => setFormData({ ...formData, isDownloadInvoice: e.target.checked })}
-                    />
-                    <span>Download Invoices</span>
-                  </label>
-                  <label style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
-                    <input
-                      type="checkbox"
-                      checked={formData.isDownloadExcelSales}
-                      onChange={(e) => setFormData({ ...formData, isDownloadExcelSales: e.target.checked })}
-                    />
-                    <span>Export Sales Excel</span>
-                  </label>
-                  <label style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
-                    <input
-                      type="checkbox"
-                      checked={formData.isMultipleBranch}
-                      onChange={(e) => setFormData({ ...formData, isMultipleBranch: e.target.checked })}
-                    />
-                    <span>Multi-Branch</span>
-                  </label>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "0.5rem", fontSize: "0.8rem", marginBottom: "0.9rem" }}>
+                  {ACCESS_FLAGS.map(({ key, label }) => (
+                    <label key={key} style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(formData[key])}
+                        onChange={(e) => setFormData({ ...formData, [key]: e.target.checked })}
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                </div>
+
+                <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.5rem" }}>
+                  Modules & Access
+                </label>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "0.5rem", fontSize: "0.8rem", marginBottom: "0.9rem" }}>
+                  {MODULE_FLAGS.map(({ key, label }) => (
+                    <label key={key} style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(formData[key])}
+                        onChange={(e) => setFormData({ ...formData, [key]: e.target.checked })}
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                </div>
+
+                <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.5rem" }}>
+                  Billing & History
+                </label>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "0.5rem", fontSize: "0.8rem", marginBottom: "0.9rem" }}>
+                  {BILLING_FLAGS.map(({ key, label }) => (
+                    <label key={key} style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(formData[key])}
+                        onChange={(e) => setFormData({ ...formData, [key]: e.target.checked })}
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                </div>
+
+                <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.5rem" }}>
+                  Reports
+                </label>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "0.5rem", fontSize: "0.8rem" }}>
+                  {REPORT_FLAGS.map(({ key, label }) => (
+                    <label key={key} style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(formData[key])}
+                        onChange={(e) => setFormData({ ...formData, [key]: e.target.checked })}
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
                 </div>
               </div>
 
@@ -809,21 +1030,59 @@ const SubscriptionPlans = () => {
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "0.75rem", fontSize: "0.85rem", marginBottom: "1.25rem" }}>
+              <div><strong>Type:</strong> {viewPlan.subscriptionType || "-"}</div>
               <div><strong>Price / Month:</strong> ₹{viewPlan.amountPerMonth}</div>
               <div><strong>Duration:</strong> {viewPlan.month} Months</div>
+              <div><strong>Duration Unit / Value:</strong> {viewPlan.durationUnit || "-"} / {viewPlan.durationValue ?? "-"}</div>
+              <div><strong>Currency:</strong> {viewPlan.currency || "INR"}</div>
               <div><strong>GST (18%):</strong> ₹{viewPlan.gst}</div>
               <div><strong>Total Price:</strong> ₹{viewPlan.totalAmount}</div>
-              <div><strong>Max Child Users:</strong> {viewPlan.userCount || 1}</div>
               <div><strong>Max Branches:</strong> {viewPlan.branchCount || 1}</div>
-              <div><strong>Multiple Branches:</strong> {viewPlan.isMultipleBranch ? "Yes" : "No"}</div>
-              <div><strong>Multi User:</strong> {viewPlan.isMultipleUser ? "Yes" : "No"}</div>
+              <div><strong>Multiple Branches:</strong> {(viewPlan.isMultipleBranch ?? viewPlan.multipleBranch) ? "Yes" : "No"}</div>
+              <div><strong>Per Branch Users:</strong> {viewPlan.perBranchUser || 0}</div>
+              <div><strong>Total Users:</strong> {viewPlan.totalUserCount || 0}</div>
+              <div><strong>Multi User Login:</strong> {(viewPlan.isAllowMultiUserLogin ?? viewPlan.allowMultiUserLogin) ? "Yes" : "No"}</div>
             </div>
+
+            {viewPlan.features && (
+              <div style={{ marginBottom: "0.85rem", fontSize: "0.85rem", color: "#475569" }}>
+                <strong>Features:</strong> {viewPlan.features}
+              </div>
+            )}
 
             {viewPlan.description && (
               <div style={{ marginBottom: "1rem", fontSize: "0.85rem", color: "#475569" }}>
                 <strong>Description:</strong> {viewPlan.description}
               </div>
             )}
+
+            <div style={{ marginBottom: "1rem" }}>
+              <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.45rem" }}>
+                Plan Permissions
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
+                {ALL_PERMISSION_FLAGS.map(({ key, label }) => {
+                  const aliasKey = key.charAt(2).toLowerCase() + key.slice(3);
+                  const enabled = Boolean(viewPlan[key] ?? viewPlan[aliasKey]);
+                  return (
+                    <span
+                      key={key}
+                      style={{
+                        padding: "0.2rem 0.55rem",
+                        borderRadius: "14px",
+                        fontSize: "0.72rem",
+                        fontWeight: 600,
+                        backgroundColor: enabled ? "#dcfce7" : "#f1f5f9",
+                        color: enabled ? "#15803d" : "#64748b",
+                      }}
+                    >
+                      {enabled ? "✓ " : "✕ "}
+                      {label}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
 
             <div style={{ textAlign: "right", marginTop: "1.5rem" }}>
               <button

@@ -1086,6 +1086,7 @@ public class UserController {
 
 			SubscriptionPlanDto subscription = objectMapper.convertValue(subscriptionPlan, SubscriptionPlanDto.class);
 			UserSubscription userSubscriptionNew = objectMapper.convertValue(subscription, UserSubscription.class);
+			userSubscriptionNew.setId(null);
 			userSubscriptionNew.setCreatedAt(now);
 			userSubscriptionNew.setSubscriptionStartAt(startAt);
 			userSubscriptionNew.setSubscriptionEndAt(endAt);

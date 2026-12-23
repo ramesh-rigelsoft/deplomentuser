@@ -433,6 +433,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             plan.setTotalAmount((plan.getAmountPerMonth() * plan.getMonth()) + plan.getGst());
         }
 
+        plan.setId(null);
         plan.setCreatedAt(LocalDateTime.now());
         plan.setUpdatedAt(LocalDateTime.now());
         plan.setStatus(true);
@@ -464,27 +465,33 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         if (updatedPlan.getMonth() > 0) existing.setMonth(updatedPlan.getMonth());
         if (updatedPlan.getGst() != null) existing.setGst(updatedPlan.getGst());
         if (updatedPlan.getTotalAmount() > 0) existing.setTotalAmount(updatedPlan.getTotalAmount());
-        if (updatedPlan.getUserCount() > 0) existing.setUserCount(updatedPlan.getUserCount());
+        if (updatedPlan.getProof() != null) existing.setProof(updatedPlan.getProof());
         if (updatedPlan.getBranchCount() > 0) existing.setBranchCount(updatedPlan.getBranchCount());
-        if (updatedPlan.getSUKCount() > 0) existing.setSUKCount(updatedPlan.getSUKCount());
+        if (updatedPlan.getPerBranchUser() > 0) existing.setPerBranchUser(updatedPlan.getPerBranchUser());
+        if (updatedPlan.getTotalUserCount() > 0) existing.setTotalUserCount(updatedPlan.getTotalUserCount());
         if (updatedPlan.getDescription() != null) existing.setDescription(updatedPlan.getDescription());
         if (updatedPlan.getCurrency() != null) existing.setCurrency(updatedPlan.getCurrency());
         if (updatedPlan.getDurationUnit() != null) existing.setDurationUnit(updatedPlan.getDurationUnit());
+        if (updatedPlan.getDurationValue() != null) existing.setDurationValue(updatedPlan.getDurationValue());
         if (updatedPlan.getFeatures() != null) existing.setFeatures(updatedPlan.getFeatures());
         if (updatedPlan.getPermissions() != null) existing.setPermissions(updatedPlan.getPermissions());
 
         existing.setMultipleBranch(updatedPlan.isMultipleBranch());
-        existing.setMultipleUser(updatedPlan.isMultipleUser());
-        existing.setRepaireAllow(updatedPlan.isRepaireAllow());
-        existing.setSalesAllow(updatedPlan.isSalesAllow());
-        existing.setEmployeeAllow(updatedPlan.isEmployeeAllow());
-        existing.setReplaceItem(updatedPlan.isReplaceItem());
-        existing.setReturnItem(updatedPlan.isReturnItem());
-        existing.setDownloadInvoice(updatedPlan.isDownloadInvoice());
-        existing.setIsfilterInventory(updatedPlan.isIsfilterInventory());
-        existing.setIsfilterSales(updatedPlan.isIsfilterSales());
-        existing.setDownloadExcelSales(updatedPlan.isDownloadExcelSales());
-        existing.setDownloadExcelEntryItem(updatedPlan.isDownloadExcelEntryItem());
+        existing.setAllowMultiUserLogin(updatedPlan.isAllowMultiUserLogin());
+        existing.setAllowToRepaireManagement(updatedPlan.isAllowToRepaireManagement());
+        existing.setAllowToEmployeeManagement(updatedPlan.isAllowToEmployeeManagement());
+        existing.setAllowToCreateCatalog(updatedPlan.isAllowToCreateCatalog());
+        existing.setAllowToViewDashboard(updatedPlan.isAllowToViewDashboard());
+        existing.setAllowToDownloadInvoice(updatedPlan.isAllowToDownloadInvoice());
+        existing.setAllowToShareInvoiceOnWhatsApps(updatedPlan.isAllowToShareInvoiceOnWhatsApps());
+        existing.setAllowToPrintBarcode(updatedPlan.isAllowToPrintBarcode());
+        existing.setAllowToViewTransitionHistory(updatedPlan.isAllowToViewTransitionHistory());
+        existing.setAllowToDownloadCAReport(updatedPlan.isAllowToDownloadCAReport());
+        existing.setAllowToDownloadSalesReport(updatedPlan.isAllowToDownloadSalesReport());
+        existing.setAllowToDownloadEntryReport(updatedPlan.isAllowToDownloadEntryReport());
+        existing.setAllowToDownloadExpenseReport(updatedPlan.isAllowToDownloadExpenseReport());
+        existing.setAllowToDownloadRepaireReport(updatedPlan.isAllowToDownloadRepaireReport());
+        existing.setAllowToDownloadStockReport(updatedPlan.isAllowToDownloadStockReport());
 
         existing.setUpdatedAt(LocalDateTime.now());
 
@@ -993,28 +1000,27 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                 .isMultipleBranch(plan.isMultipleBranch())
                 .perBranchUser(plan.getPerBranchUser())
                 .branchCount(plan.getBranchCount())
-                .isMultipleUser(plan.isMultipleUser())
-                .userCount(plan.getUserCount())
+                .isAllowMultiUserLogin(plan.isAllowMultiUserLogin())
+                .totalUserCount(plan.getTotalUserCount())
                 .createdAt(now)
                 .subscriptionStartAt(startAt)
                 .subscriptionEndAt(endAt)
                 .subscriptionDuration(planMonths)
                 .permissions(plan.getPermissions())
-                .isRepaireAllow(plan.isRepaireAllow())
-                .isSalesAllow(plan.isSalesAllow())
-                .isEmployeeAllow(plan.isEmployeeAllow())
-                .perDayRepaireCount(plan.getPerDayRepaireCount())
-                .perDayMobileSmartDevicesSalesCount(plan.getPerDayMobileSmartDevicesSalesCount())
-                .perDayComputerLaptopSalesCount(plan.getPerDayComputerLaptopSalesCount())
-                .perDayNormalTypeSalesCount(plan.getPerDayNormalTypeSalesCount())
-                .isReplaceItem(plan.isReplaceItem())
-                .isReturnItem(plan.isReturnItem())
-                .isDownloadInvoice(plan.isDownloadInvoice())
-                .isfilterInventory(plan.isIsfilterInventory())
-                .isfilterSales(plan.isIsfilterSales())
-                .isDownloadExcelSales(plan.isDownloadExcelSales())
-                .isDownloadExcelEntryItem(plan.isDownloadExcelEntryItem())
-                .SUKCount(plan.getSUKCount())
+                .isAllowToRepaireManagement(plan.isAllowToRepaireManagement())
+                .isAllowToEmployeeManagement(plan.isAllowToEmployeeManagement())
+                .isAllowToCreateCatalog(plan.isAllowToCreateCatalog())
+                .isAllowToViewDashboard(plan.isAllowToViewDashboard())
+                .isAllowToDownloadInvoice(plan.isAllowToDownloadInvoice())
+                .isAllowToShareInvoiceOnWhatsApps(plan.isAllowToShareInvoiceOnWhatsApps())
+                .isAllowToPrintBarcode(plan.isAllowToPrintBarcode())
+                .isAllowToViewTransitionHistory(plan.isAllowToViewTransitionHistory())
+                .isAllowToDownloadCAReport(plan.isAllowToDownloadCAReport())
+                .isAllowToDownloadSalesReport(plan.isAllowToDownloadSalesReport())
+                .isAllowToDownloadEntryReport(plan.isAllowToDownloadEntryReport())
+                .isAllowToDownloadExpenseReport(plan.isAllowToDownloadExpenseReport())
+                .isAllowToDownloadRepaireReport(plan.isAllowToDownloadRepaireReport())
+                .isAllowToDownloadStockReport(plan.isAllowToDownloadStockReport())
                 .razorpayOrderId(cashOrderId)
                 .razorpayPaymentId(cleanReceipt)
                 .razorpaySignature("CASH_PAYMENT")
@@ -1054,23 +1060,26 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                         .isMultipleBranch(plan.isMultipleBranch())
                         .perBranchUser(plan.getPerBranchUser())
                         .branchCount(plan.getBranchCount())
-                        .isMultipleUser(plan.isMultipleUser())
-                        .userCount(plan.getUserCount())
+                        .isAllowMultiUserLogin(plan.isAllowMultiUserLogin())
+                        .totalUserCount(plan.getTotalUserCount())
                         .createdAt(now)
                         .subscriptionStartAt(startAt)
                         .subscriptionDuration(planMonths)
                         .permissions(plan.getPermissions())
-                        .isRepaireAllow(plan.isRepaireAllow())
-                        .isSalesAllow(plan.isSalesAllow())
-                        .isEmployeeAllow(plan.isEmployeeAllow())
-                        .isReplaceItem(plan.isReplaceItem())
-                        .isReturnItem(plan.isReturnItem())
-                        .isDownloadInvoice(plan.isDownloadInvoice())
-                        .isfilterInventory(plan.isIsfilterInventory())
-                        .isfilterSales(plan.isIsfilterSales())
-                        .isDownloadExcelSales(plan.isDownloadExcelSales())
-                        .isDownloadExcelEntryItem(plan.isDownloadExcelEntryItem())
-                        .SUKCount(plan.getSUKCount())
+                        .isAllowToRepaireManagement(plan.isAllowToRepaireManagement())
+                        .isAllowToEmployeeManagement(plan.isAllowToEmployeeManagement())
+                        .isAllowToCreateCatalog(plan.isAllowToCreateCatalog())
+                        .isAllowToViewDashboard(plan.isAllowToViewDashboard())
+                        .isAllowToDownloadInvoice(plan.isAllowToDownloadInvoice())
+                        .isAllowToShareInvoiceOnWhatsApps(plan.isAllowToShareInvoiceOnWhatsApps())
+                        .isAllowToPrintBarcode(plan.isAllowToPrintBarcode())
+                        .isAllowToViewTransitionHistory(plan.isAllowToViewTransitionHistory())
+                        .isAllowToDownloadCAReport(plan.isAllowToDownloadCAReport())
+                        .isAllowToDownloadSalesReport(plan.isAllowToDownloadSalesReport())
+                        .isAllowToDownloadEntryReport(plan.isAllowToDownloadEntryReport())
+                        .isAllowToDownloadExpenseReport(plan.isAllowToDownloadExpenseReport())
+                        .isAllowToDownloadRepaireReport(plan.isAllowToDownloadRepaireReport())
+                        .isAllowToDownloadStockReport(plan.isAllowToDownloadStockReport())
                         .build();
                 subscriptionPlanService.saveUserSubscriptionLogPlan(log);
             } catch (Exception e) {

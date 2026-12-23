@@ -1140,6 +1140,8 @@ const SubscriptionPlanList = () => {
 
   const isMultipleUser = (plan) => {
     return (
+      plan?.isAllowMultiUserLogin === true ||
+      plan?.allowMultiUserLogin === true ||
       plan?.multipleUser === true ||
       plan?.isMultipleUser === true
     );
@@ -1619,12 +1621,12 @@ const SubscriptionPlanList = () => {
               <dd>{viewSubscription.perBranchUser || 0}</dd>
             </div>
             <div>
-              <dt>Multiple users</dt>
+              <dt>Multi user login</dt>
               <dd>{isMultipleUser(viewSubscription) ? "Yes" : "No"}</dd>
             </div>
             <div>
-              <dt>User count</dt>
-              <dd>{viewSubscription.userCount || 0}</dd>
+              <dt>Total user count</dt>
+              <dd>{viewSubscription.totalUserCount ?? viewSubscription.userCount ?? 0}</dd>
             </div>
             <div className="sp-detail__wide">
               <dt>Permissions</dt>
@@ -2078,12 +2080,12 @@ const SubscriptionPlanList = () => {
                       <span>{money(plan.totalAmount)}</span>
                     </li>
                     <li>
-                      <span>Multiple users</span>
+                      <span>Multi user login</span>
                       <span>{isMultipleUser(plan) ? "Yes" : "No"}</span>
                     </li>
                     <li>
-                      <span>User count</span>
-                      <span>{plan.userCount ?? 0}</span>
+                      <span>Total user count</span>
+                      <span>{plan.totalUserCount ?? plan.userCount ?? 0}</span>
                     </li>
                   </ul>
 

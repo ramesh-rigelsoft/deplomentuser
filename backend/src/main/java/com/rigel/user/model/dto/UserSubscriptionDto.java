@@ -11,7 +11,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Set;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.rigel.user.util.PagePermission;
 
 @Builder
@@ -45,15 +47,19 @@ public class UserSubscriptionDto{
 
     private String proof;
 
+    @JsonProperty("isMultipleBranch")
+    @JsonAlias("multipleBranch")
     private boolean isMultipleBranch;
 
     private int perBranchUser;
     
     private int branchCount;
     
-    private boolean isMultipleUser;
+    @JsonProperty("isAllowMultiUserLogin")
+    @JsonAlias("allowMultiUserLogin")
+    private boolean isAllowMultiUserLogin;
     
-    private int userCount; 
+    private int totalUserCount; 
     
     private LocalDateTime createdAt;
     
@@ -62,19 +68,52 @@ public class UserSubscriptionDto{
    
     private String permissions;
     
-    private boolean isReplaceItem;
-    private boolean isReturnItem;
-    private boolean isDownloadInvoice;
-    private boolean isfilterInventory;
-    private boolean isfilterSales;
-    private boolean isDownloadExcelSales;
-    private boolean isDownloadExcelEntryItem;
+    @JsonProperty("isAllowToRepaireManagement")
+    @JsonAlias("allowToRepaireManagement")
+    private boolean isAllowToRepaireManagement;
+    @JsonProperty("isAllowToEmployeeManagement")
+    @JsonAlias("allowToEmployeeManagement")
+    private boolean isAllowToEmployeeManagement;
+    @JsonProperty("isAllowToCreateCatalog")
+    @JsonAlias("allowToCreateCatalog")
+    private boolean isAllowToCreateCatalog;
     
-    private boolean isRepaireAllow;
-    private boolean isSalesAllow;
-    private boolean isEmployeeAllow;
+    @JsonProperty("isAllowToViewDashboard")
+    @JsonAlias("allowToViewDashboard")
+    private boolean isAllowToViewDashboard;
     
-    private int SUKCount;
+    @JsonProperty("isAllowToDownloadInvoice")
+    @JsonAlias("allowToDownloadInvoice")
+    private boolean isAllowToDownloadInvoice;
+    @JsonProperty("isAllowToShareInvoiceOnWhatsApps")
+    @JsonAlias("allowToShareInvoiceOnWhatsApps")
+    private boolean isAllowToShareInvoiceOnWhatsApps;
+    @JsonProperty("isAllowToPrintBarcode")
+    @JsonAlias("allowToPrintBarcode")
+    private boolean isAllowToPrintBarcode;
+    
+    @JsonProperty("isAllowToViewTransitionHistory")
+    @JsonAlias("allowToViewTransitionHistory")
+    private boolean isAllowToViewTransitionHistory;
+    
+    @JsonProperty("isAllowToDownloadCAReport")
+    @JsonAlias("allowToDownloadCAReport")
+    private boolean isAllowToDownloadCAReport;
+    @JsonProperty("isAllowToDownloadSalesReport")
+    @JsonAlias("allowToDownloadSalesReport")
+    private boolean isAllowToDownloadSalesReport;
+    @JsonProperty("isAllowToDownloadEntryReport")
+    @JsonAlias("allowToDownloadEntryReport")
+    private boolean isAllowToDownloadEntryReport;
+    @JsonProperty("isAllowToDownloadExpenseReport")
+    @JsonAlias("allowToDownloadExpenseReport")
+    private boolean isAllowToDownloadExpenseReport;
+    @JsonProperty("isAllowToDownloadRepaireReport")
+    @JsonAlias("allowToDownloadRepaireReport")
+    private boolean isAllowToDownloadRepaireReport;
+    @JsonProperty("isAllowToDownloadStockReport")
+    @JsonAlias("allowToDownloadStockReport")
+    private boolean isAllowToDownloadStockReport;
 
     private String couponCode;
     private Double originalAmount;

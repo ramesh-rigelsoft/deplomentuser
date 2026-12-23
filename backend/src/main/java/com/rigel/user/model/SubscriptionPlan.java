@@ -5,12 +5,16 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 import lombok.Builder.Default;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Set;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.rigel.user.util.PagePermission;
 
 @Builder
@@ -18,6 +22,7 @@ import com.rigel.user.util.PagePermission;
 @AllArgsConstructor
 @Getter
 @Setter
+@JsonIgnoreProperties(ignoreUnknown = true)
 @Entity
 @Table(name = "subscription_plan")
 public class SubscriptionPlan implements Serializable {
@@ -46,15 +51,22 @@ public class SubscriptionPlan implements Serializable {
 
     private String proof;
 
-    private boolean isMultipleBranch;
-
-    private int perBranchUser;
     
     private int branchCount;
+    @JsonProperty("isMultipleBranch")
+    @JsonAlias("multipleBranch")
+    private boolean isMultipleBranch;
     
-    private boolean isMultipleUser;
+    private int perBranchUser;
     
-    private int userCount; 
+    @ColumnDefault("false")
+    @JsonProperty("isAllowMultiUserLogin")
+    @JsonAlias("allowMultiUserLogin")
+    private boolean isAllowMultiUserLogin;
+    
+    @ColumnDefault("0")
+    private int totalUserCount; 
+    
     
     private LocalDateTime createdAt;
     
@@ -64,30 +76,82 @@ public class SubscriptionPlan implements Serializable {
     private String permissions;
 
     private String description;
+    
     @Builder.Default
     private String currency = "INR";
+    
     private String durationUnit; // DAY, MONTH, YEAR
     private Integer durationValue;
+    
     @Column(length = 2000)
     private String features;
+    
     private LocalDateTime updatedAt;
     
-    private boolean isRepaireAllow;
-    private boolean isSalesAllow;
-    private boolean isEmployeeAllow;
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToRepaireManagement")
+    @JsonAlias("allowToRepaireManagement")
+    private boolean isAllowToRepaireManagement;
     
-    private Integer perDayRepaireCount;
-    private Integer perDayMobileSmartDevicesSalesCount; // mobile shop
-    private Integer perDayComputerLaptopSalesCount;// laptop computer shop
-    private Integer perDayNormalTypeSalesCount; // electronic shop
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToEmployeeManagement")
+    @JsonAlias("allowToEmployeeManagement")
+    private boolean isAllowToEmployeeManagement;
     
-    private boolean isReplaceItem;
-    private boolean isReturnItem;
-    private boolean isDownloadInvoice;
-    private boolean isfilterInventory;
-    private boolean isfilterSales;
-    private boolean isDownloadExcelSales;
-    private boolean isDownloadExcelEntryItem;
-    private int SUKCount;
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToCreateCatalog")
+    @JsonAlias("allowToCreateCatalog")
+    private boolean isAllowToCreateCatalog;
+    
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToViewDashboard")
+    @JsonAlias("allowToViewDashboard")
+    private boolean isAllowToViewDashboard;
+    
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToDownloadInvoice")
+    @JsonAlias("allowToDownloadInvoice")
+    private boolean isAllowToDownloadInvoice;
+    
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToShareInvoiceOnWhatsApps")
+    @JsonAlias("allowToShareInvoiceOnWhatsApps")
+    private boolean isAllowToShareInvoiceOnWhatsApps;
+    
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToPrintBarcode")
+    @JsonAlias("allowToPrintBarcode")
+    private boolean isAllowToPrintBarcode;
+    
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToViewTransitionHistory")
+    @JsonAlias("allowToViewTransitionHistory")
+    private boolean isAllowToViewTransitionHistory;
+    
+    
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToDownloadCAReport")
+    @JsonAlias("allowToDownloadCAReport")
+    private boolean isAllowToDownloadCAReport;
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToDownloadSalesReport")
+    @JsonAlias("allowToDownloadSalesReport")
+    private boolean isAllowToDownloadSalesReport;
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToDownloadEntryReport")
+    @JsonAlias("allowToDownloadEntryReport")
+    private boolean isAllowToDownloadEntryReport;
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToDownloadExpenseReport")
+    @JsonAlias("allowToDownloadExpenseReport")
+    private boolean isAllowToDownloadExpenseReport;
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToDownloadRepaireReport")
+    @JsonAlias("allowToDownloadRepaireReport")
+    private boolean isAllowToDownloadRepaireReport;
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToDownloadStockReport")
+    @JsonAlias("allowToDownloadStockReport")
+    private boolean isAllowToDownloadStockReport;
       
 }

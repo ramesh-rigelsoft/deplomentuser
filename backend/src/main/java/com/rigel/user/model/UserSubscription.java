@@ -5,13 +5,16 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 import lombok.Builder.Default;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Set;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.rigel.user.util.PagePermission;
 
 @Builder
@@ -52,15 +55,21 @@ public class UserSubscription implements Serializable {
 
     private String proof;
 
+    @JsonProperty("isMultipleBranch")
+    @JsonAlias("multipleBranch")
     private boolean isMultipleBranch;
 
     private int perBranchUser;
     
     private int branchCount;
     
-    private boolean isMultipleUser;
+    @ColumnDefault("false")
+    @JsonProperty("isAllowMultiUserLogin")
+    @JsonAlias("allowMultiUserLogin")
+    private boolean isAllowMultiUserLogin;
     
-    private int userCount; 
+    @ColumnDefault("0")
+    private int totalUserCount; 
     
 //    private int perDayPhoneSale; 
 //    private int perDayLaptopSale; 
@@ -72,26 +81,66 @@ public class UserSubscription implements Serializable {
    
     private String permissions;
     
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToRepaireManagement")
+    @JsonAlias("allowToRepaireManagement")
+    private boolean isAllowToRepaireManagement;
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToEmployeeManagement")
+    @JsonAlias("allowToEmployeeManagement")
+    private boolean isAllowToEmployeeManagement;
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToCreateCatalog")
+    @JsonAlias("allowToCreateCatalog")
+    private boolean isAllowToCreateCatalog;
     
-    private boolean isRepaireAllow;
-    private boolean isSalesAllow;
-    private boolean isEmployeeAllow;
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToViewDashboard")
+    @JsonAlias("allowToViewDashboard")
+    private boolean isAllowToViewDashboard;
     
-    private Integer perDayRepaireCount;
-    private Integer perDayMobileSmartDevicesSalesCount; // mobile shop
-    private Integer perDayComputerLaptopSalesCount;// laptop computer shop
-    private Integer perDayNormalTypeSalesCount; // electronic shop
-   
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToDownloadInvoice")
+    @JsonAlias("allowToDownloadInvoice")
+    private boolean isAllowToDownloadInvoice;
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToShareInvoiceOnWhatsApps")
+    @JsonAlias("allowToShareInvoiceOnWhatsApps")
+    private boolean isAllowToShareInvoiceOnWhatsApps;
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToPrintBarcode")
+    @JsonAlias("allowToPrintBarcode")
+    private boolean isAllowToPrintBarcode;
     
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToViewTransitionHistory")
+    @JsonAlias("allowToViewTransitionHistory")
+    private boolean isAllowToViewTransitionHistory;
     
-    private boolean isReplaceItem;
-    private boolean isReturnItem;
-    private boolean isDownloadInvoice;
-    private boolean isfilterInventory;
-    private boolean isfilterSales;
-    private boolean isDownloadExcelSales;
-    private boolean isDownloadExcelEntryItem;
-    private int SUKCount;
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToDownloadCAReport")
+    @JsonAlias("allowToDownloadCAReport")
+    private boolean isAllowToDownloadCAReport;
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToDownloadSalesReport")
+    @JsonAlias("allowToDownloadSalesReport")
+    private boolean isAllowToDownloadSalesReport;
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToDownloadEntryReport")
+    @JsonAlias("allowToDownloadEntryReport")
+    private boolean isAllowToDownloadEntryReport;
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToDownloadExpenseReport")
+    @JsonAlias("allowToDownloadExpenseReport")
+    private boolean isAllowToDownloadExpenseReport;
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToDownloadRepaireReport")
+    @JsonAlias("allowToDownloadRepaireReport")
+    private boolean isAllowToDownloadRepaireReport;
+    @ColumnDefault("false")
+    @JsonProperty("isAllowToDownloadStockReport")
+    @JsonAlias("allowToDownloadStockReport")
+    private boolean isAllowToDownloadStockReport;
 
     private String razorpayOrderId;
     private String razorpayPaymentId;

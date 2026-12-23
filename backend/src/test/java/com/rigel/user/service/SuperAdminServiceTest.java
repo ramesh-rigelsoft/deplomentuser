@@ -477,4 +477,302 @@ public class SuperAdminServiceTest {
             superAdminService.updateInvoiceSequence("ABC", "superadmin");
         });
     }
+
+    @Test
+    public void testUpdatePlanUpdatesAllNewSubscriptionPlanFields() {
+        SubscriptionPlan existing = SubscriptionPlan.builder()
+                .id("plan-20")
+                .subscriptionName("Old Name")
+                .subscriptionCode("PRO20")
+                .branchCount(1)
+                .perBranchUser(1)
+                .totalUserCount(1)
+                .isMultipleBranch(false)
+                .isAllowMultiUserLogin(false)
+                .status(true)
+                .build();
+
+        SubscriptionPlan updates = SubscriptionPlan.builder()
+                .subscriptionName("Pro Updated")
+                .subscriptionType("YEARLY")
+                .amountPerMonth(999.0)
+                .month(12)
+                .gst(2157.84)
+                .totalAmount(14145.84)
+                .proof("proof-url")
+                .branchCount(5)
+                .perBranchUser(4)
+                .totalUserCount(20)
+                .isMultipleBranch(true)
+                .isAllowMultiUserLogin(true)
+                .durationUnit("YEAR")
+                .durationValue(1)
+                .description("Full plan")
+                .currency("INR")
+                .features("All features")
+                .permissions("DASHBOARD_VIEW")
+                .isAllowToRepaireManagement(true)
+                .isAllowToEmployeeManagement(true)
+                .isAllowToCreateCatalog(true)
+                .isAllowToViewDashboard(true)
+                .isAllowToDownloadInvoice(true)
+                .isAllowToShareInvoiceOnWhatsApps(true)
+                .isAllowToPrintBarcode(true)
+                .isAllowToViewTransitionHistory(true)
+                .isAllowToDownloadCAReport(true)
+                .isAllowToDownloadSalesReport(true)
+                .isAllowToDownloadEntryReport(true)
+                .isAllowToDownloadExpenseReport(true)
+                .isAllowToDownloadRepaireReport(true)
+                .isAllowToDownloadStockReport(true)
+                .build();
+
+        when(superAdminDao.getPlanById("plan-20")).thenReturn(existing);
+        when(superAdminDao.savePlan(any(SubscriptionPlan.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        SubscriptionPlan saved = superAdminService.updatePlan("plan-20", updates, "superadmin");
+
+        assertEquals("Pro Updated", saved.getSubscriptionName());
+        assertEquals("proof-url", saved.getProof());
+        assertEquals(5, saved.getBranchCount());
+        assertEquals(4, saved.getPerBranchUser());
+        assertEquals(20, saved.getTotalUserCount());
+        assertTrue(saved.isMultipleBranch());
+        assertTrue(saved.isAllowMultiUserLogin());
+        assertEquals("YEAR", saved.getDurationUnit());
+        assertEquals(1, saved.getDurationValue());
+        assertTrue(saved.isAllowToRepaireManagement());
+        assertTrue(saved.isAllowToEmployeeManagement());
+        assertTrue(saved.isAllowToCreateCatalog());
+        assertTrue(saved.isAllowToViewDashboard());
+        assertTrue(saved.isAllowToDownloadInvoice());
+        assertTrue(saved.isAllowToShareInvoiceOnWhatsApps());
+        assertTrue(saved.isAllowToPrintBarcode());
+        assertTrue(saved.isAllowToViewTransitionHistory());
+        assertTrue(saved.isAllowToDownloadCAReport());
+        assertTrue(saved.isAllowToDownloadSalesReport());
+        assertTrue(saved.isAllowToDownloadEntryReport());
+        assertTrue(saved.isAllowToDownloadExpenseReport());
+        assertTrue(saved.isAllowToDownloadRepaireReport());
+        assertTrue(saved.isAllowToDownloadStockReport());
+    }
+
+    @Test
+    public void testProcessBranchCashSubscriptionCopiesNewPlanFlags() {
+        User owner = new User();
+        owner.setId(5L);
+        owner.setName("Test Owner");
+        owner.setEmail_id("owner@example.com");
+        owner.setStatus(1);
+        OfficeBranch branch = OfficeBranch.builder()
+                .id("b-5")
+                .ownerId(5L)
+                .branchCode("BR005")
+                .branchName("Branch 5")
+                .status(true)
+                .build();
+        SubscriptionPlan plan = SubscriptionPlan.builder()
+                .id("plan-55")
+                .subscriptionName("ENTERPRISE")
+                .subscriptionCode("ENT55")
+                .subscriptionType("YEARLY")
+                .amountPerMonth(1500.0)
+                .month(12)
+                .gst(3240.0)
+                .totalAmount(21240.0)
+                .branchCount(10)
+                .perBranchUser(5)
+                .totalUserCount(50)
+                .isMultipleBranch(true)
+                .isAllowMultiUserLogin(true)
+                .isAllowToRepaireManagement(true)
+                .isAllowToEmployeeManagement(false)
+                .isAllowToCreateCatalog(true)
+                .isAllowToViewDashboard(true)
+                .isAllowToDownloadInvoice(true)
+                .isAllowToShareInvoiceOnWhatsApps(true)
+                .isAllowToPrintBarcode(false)
+                .isAllowToViewTransitionHistory(true)
+                .isAllowToDownloadCAReport(true)
+                .isAllowToDownloadSalesReport(true)
+                .isAllowToDownloadEntryReport(false)
+                .isAllowToDownloadExpenseReport(true)
+                .isAllowToDownloadRepaireReport(false)
+                .isAllowToDownloadStockReport(true)
+                .status(true)
+                .build();
+
+        final UserSubscription[] captured = new UserSubscription[1];
+        when(superAdminDao.getOwnerById(5L)).thenReturn(owner);
+        when(superAdminDao.getBranchesByOwnerId(5L)).thenReturn(Collections.singletonList(branch));
+        when(superAdminDao.getPlanByCode("ENT55")).thenReturn(plan);
+        when(superAdminDao.getSubscriptionsByOwnerId(5L)).thenReturn(Collections.emptyList());
+        when(superAdminDao.saveUserSubscription(any(UserSubscription.class))).thenAnswer(inv -> {
+            UserSubscription us = inv.getArgument(0);
+            if (us.getId() == null) us.setId("sub-555");
+            captured[0] = us;
+            return us;
+        });
+
+        superAdminService.processBranchCashSubscription(5L, "BR005", "ENT55", "RCPT-55", "Cash", "superadmin", null);
+
+        UserSubscription sub = captured[0];
+        assertNotNull(sub);
+        assertEquals(10, sub.getBranchCount());
+        assertEquals(5, sub.getPerBranchUser());
+        assertEquals(50, sub.getTotalUserCount());
+        assertTrue(sub.isMultipleBranch());
+        assertTrue(sub.isAllowMultiUserLogin());
+        assertTrue(sub.isAllowToRepaireManagement());
+        assertFalse(sub.isAllowToEmployeeManagement());
+        assertTrue(sub.isAllowToCreateCatalog());
+        assertTrue(sub.isAllowToViewDashboard());
+        assertTrue(sub.isAllowToDownloadInvoice());
+        assertTrue(sub.isAllowToShareInvoiceOnWhatsApps());
+        assertFalse(sub.isAllowToPrintBarcode());
+        assertTrue(sub.isAllowToViewTransitionHistory());
+        assertTrue(sub.isAllowToDownloadCAReport());
+        assertTrue(sub.isAllowToDownloadSalesReport());
+        assertFalse(sub.isAllowToDownloadEntryReport());
+        assertTrue(sub.isAllowToDownloadExpenseReport());
+        assertFalse(sub.isAllowToDownloadRepaireReport());
+        assertTrue(sub.isAllowToDownloadStockReport());
+    }
+
+    @Test
+    public void testSubscriptionPlanJacksonSerializationAliasesAndConvertPipeline() throws Exception {
+        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        mapper.registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
+
+        SubscriptionPlan plan = SubscriptionPlan.builder()
+                .id("plan-json-1")
+                .subscriptionName("JSON Plan")
+                .subscriptionCode("JSON01")
+                .subscriptionType("YEARLY")
+                .amountPerMonth(500.0)
+                .month(12)
+                .gst(1080.0)
+                .totalAmount(7080.0)
+                .proof("p1")
+                .branchCount(3)
+                .isMultipleBranch(true)
+                .perBranchUser(2)
+                .isAllowMultiUserLogin(true)
+                .totalUserCount(6)
+                .status(true)
+                .description("desc")
+                .currency("INR")
+                .durationUnit("MONTH")
+                .durationValue(12)
+                .features("f1,f2")
+                .permissions("DASHBOARD_VIEW")
+                .isAllowToRepaireManagement(true)
+                .isAllowToEmployeeManagement(true)
+                .isAllowToCreateCatalog(true)
+                .isAllowToViewDashboard(true)
+                .isAllowToDownloadInvoice(true)
+                .isAllowToShareInvoiceOnWhatsApps(true)
+                .isAllowToPrintBarcode(true)
+                .isAllowToViewTransitionHistory(true)
+                .isAllowToDownloadCAReport(true)
+                .isAllowToDownloadSalesReport(true)
+                .isAllowToDownloadEntryReport(true)
+                .isAllowToDownloadExpenseReport(true)
+                .isAllowToDownloadRepaireReport(true)
+                .isAllowToDownloadStockReport(true)
+                .build();
+
+        String json = mapper.writeValueAsString(plan);
+        String[] expectedKeys = {
+                "\"isMultipleBranch\":true",
+                "\"isAllowMultiUserLogin\":true",
+                "\"isAllowToRepaireManagement\":true",
+                "\"isAllowToEmployeeManagement\":true",
+                "\"isAllowToCreateCatalog\":true",
+                "\"isAllowToViewDashboard\":true",
+                "\"isAllowToDownloadInvoice\":true",
+                "\"isAllowToShareInvoiceOnWhatsApps\":true",
+                "\"isAllowToPrintBarcode\":true",
+                "\"isAllowToViewTransitionHistory\":true",
+                "\"isAllowToDownloadCAReport\":true",
+                "\"isAllowToDownloadSalesReport\":true",
+                "\"isAllowToDownloadEntryReport\":true",
+                "\"isAllowToDownloadExpenseReport\":true",
+                "\"isAllowToDownloadRepaireReport\":true",
+                "\"isAllowToDownloadStockReport\":true"
+        };
+        for (String expected : expectedKeys) {
+            assertTrue(json.contains(expected), "Expected JSON to contain " + expected + " but was: " + json);
+        }
+
+        // Deserialize from stripped aliases
+        String aliasJson = "{"
+                + "\"subscriptionName\":\"Alias Plan\","
+                + "\"subscriptionCode\":\"ALS01\","
+                + "\"multipleBranch\":true,"
+                + "\"allowMultiUserLogin\":true,"
+                + "\"allowToRepaireManagement\":true,"
+                + "\"allowToEmployeeManagement\":true,"
+                + "\"allowToCreateCatalog\":true,"
+                + "\"allowToViewDashboard\":true,"
+                + "\"allowToDownloadInvoice\":true,"
+                + "\"allowToShareInvoiceOnWhatsApps\":true,"
+                + "\"allowToPrintBarcode\":true,"
+                + "\"allowToViewTransitionHistory\":true,"
+                + "\"allowToDownloadCAReport\":true,"
+                + "\"allowToDownloadSalesReport\":true,"
+                + "\"allowToDownloadEntryReport\":true,"
+                + "\"allowToDownloadExpenseReport\":true,"
+                + "\"allowToDownloadRepaireReport\":true,"
+                + "\"allowToDownloadStockReport\":true"
+                + "}";
+        SubscriptionPlan fromAlias = mapper.readValue(aliasJson, SubscriptionPlan.class);
+        assertTrue(fromAlias.isMultipleBranch());
+        assertTrue(fromAlias.isAllowMultiUserLogin());
+        assertTrue(fromAlias.isAllowToRepaireManagement());
+        assertTrue(fromAlias.isAllowToEmployeeManagement());
+        assertTrue(fromAlias.isAllowToCreateCatalog());
+        assertTrue(fromAlias.isAllowToViewDashboard());
+        assertTrue(fromAlias.isAllowToDownloadInvoice());
+        assertTrue(fromAlias.isAllowToShareInvoiceOnWhatsApps());
+        assertTrue(fromAlias.isAllowToPrintBarcode());
+        assertTrue(fromAlias.isAllowToViewTransitionHistory());
+        assertTrue(fromAlias.isAllowToDownloadCAReport());
+        assertTrue(fromAlias.isAllowToDownloadSalesReport());
+        assertTrue(fromAlias.isAllowToDownloadEntryReport());
+        assertTrue(fromAlias.isAllowToDownloadExpenseReport());
+        assertTrue(fromAlias.isAllowToDownloadRepaireReport());
+        assertTrue(fromAlias.isAllowToDownloadStockReport());
+
+        // Verify convertValue pipeline preserves fields and keeps UserSubscription.id == null
+        com.rigel.user.model.dto.SubscriptionPlanDto dto =
+                mapper.convertValue(plan, com.rigel.user.model.dto.SubscriptionPlanDto.class);
+        UserSubscription us = mapper.convertValue(dto, UserSubscription.class);
+        assertEquals(null, us.getId());
+        assertEquals(3, us.getBranchCount());
+        assertEquals(2, us.getPerBranchUser());
+        assertEquals(6, us.getTotalUserCount());
+        assertTrue(us.isMultipleBranch());
+        assertTrue(us.isAllowMultiUserLogin());
+        assertTrue(us.isAllowToRepaireManagement());
+        assertTrue(us.isAllowToShareInvoiceOnWhatsApps());
+        assertTrue(us.isAllowToViewTransitionHistory());
+        assertTrue(us.isAllowToDownloadCAReport());
+        assertTrue(us.isAllowToDownloadStockReport());
+
+        com.rigel.user.model.dto.UserSubscriptionDto usDto =
+                mapper.convertValue(us, com.rigel.user.model.dto.UserSubscriptionDto.class);
+        assertEquals(6, usDto.getTotalUserCount());
+        assertTrue(usDto.isAllowMultiUserLogin());
+        assertTrue(usDto.isAllowToDownloadInvoice());
+        assertTrue(usDto.isAllowToDownloadRepaireReport());
+
+        com.rigel.user.model.UserSubscriptionLog log =
+                mapper.convertValue(us, com.rigel.user.model.UserSubscriptionLog.class);
+        assertEquals(6, log.getTotalUserCount());
+        assertTrue(log.isAllowMultiUserLogin());
+        assertTrue(log.isAllowToCreateCatalog());
+        assertTrue(log.isAllowToDownloadExpenseReport());
+        assertTrue(log.isAllowToDownloadStockReport());
+    }
 }
