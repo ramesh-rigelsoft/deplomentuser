@@ -8,6 +8,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -21,7 +22,11 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "super_admin_audit_log")
+@Table(name = "super_admin_audit_log", indexes = {
+    @Index(name = "idx_audit_log_created_at", columnList = "created_at"),
+    @Index(name = "idx_audit_log_admin_username", columnList = "admin_username"),
+    @Index(name = "idx_audit_log_entity_type", columnList = "entity_type")
+})
 public class SuperAdminAuditLog implements Serializable {
 
     private static final long serialVersionUID = 1L;

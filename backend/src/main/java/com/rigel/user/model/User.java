@@ -14,6 +14,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
@@ -39,7 +40,12 @@ import com.fasterxml.jackson.annotation.JsonManagedReference;
 @Setter
 @Getter
 @Entity
-@Table(name="users")
+@Table(name = "users", indexes = {
+    @Index(name = "idx_users_email_id", columnList = "email_id"),
+    @Index(name = "idx_users_mobile_no", columnList = "mobile_no"),
+    @Index(name = "idx_users_owner_id", columnList = "owner_id"),
+    @Index(name = "idx_users_owner_branch_status", columnList = "owner_id, branch_code, status")
+})
 public class User implements Serializable{
 	
 	/**

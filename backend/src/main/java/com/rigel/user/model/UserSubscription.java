@@ -25,7 +25,11 @@ import com.rigel.user.util.PagesIdJsonConverter;
 @Setter
 @JsonIgnoreProperties(ignoreUnknown = true)
 @Entity
-@Table(name = "user_subscription")
+@Table(name = "user_subscription", indexes = {
+    @Index(name = "idx_user_sub_owner_active_status", columnList = "owner_id, active, status, created_at"),
+    @Index(name = "idx_user_sub_code", columnList = "subscription_code"),
+    @Index(name = "idx_user_sub_razorpay_order", columnList = "razorpay_order_id")
+})
 public class UserSubscription implements Serializable {
 
     private static final long serialVersionUID = 1L;

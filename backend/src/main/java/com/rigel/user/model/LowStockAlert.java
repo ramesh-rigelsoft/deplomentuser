@@ -27,7 +27,8 @@ import lombok.Setter;
 @Table(name = "low_stock_alert", indexes = {
     @Index(name = "idx_low_stock_alert_owner_id", columnList = "owner_id"),
     @Index(name = "idx_low_stock_alert_branch_code", columnList = "branch_code"),
-    @Index(name = "idx_low_stock_alert_sku_code", columnList = "sku_code")
+    @Index(name = "idx_low_stock_alert_sku_code", columnList = "sku_code"),
+    @Index(name = "idx_low_stock_alert_owner_branch", columnList = "owner_id, branch_code")
 })
 public class LowStockAlert implements Serializable {
 

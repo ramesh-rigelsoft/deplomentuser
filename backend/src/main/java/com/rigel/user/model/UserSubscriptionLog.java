@@ -25,7 +25,9 @@ import com.rigel.user.util.PagesIdJsonConverter;
 @Setter
 @JsonIgnoreProperties(ignoreUnknown = true)
 @Entity
-@Table(name = "user_subscription_log")
+@Table(name = "user_subscription_log", indexes = {
+    @Index(name = "idx_user_sub_log_owner_created", columnList = "owner_id, created_at")
+})
 public class UserSubscriptionLog implements Serializable {
 
     private static final long serialVersionUID = 1L;

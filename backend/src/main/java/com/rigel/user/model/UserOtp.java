@@ -10,6 +10,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -30,7 +31,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @Setter
 @Getter
 @Entity
-@Table(name="user_otp")
+@Table(name = "user_otp", indexes = {
+    @Index(name = "idx_user_otp_mobile_created", columnList = "mobile_no, created_at")
+})
 public class UserOtp implements Serializable{
 	
 	/**

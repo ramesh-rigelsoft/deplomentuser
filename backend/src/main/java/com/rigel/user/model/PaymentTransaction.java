@@ -26,7 +26,9 @@ import lombok.Setter;
     @Index(name = "idx_pt_order_id", columnList = "orderId"),
     @Index(name = "idx_pt_payment_id", columnList = "paymentId"),
     @Index(name = "idx_pt_online_order_id", columnList = "onlineOrderId"),
-    @Index(name = "idx_pt_status", columnList = "status")
+    @Index(name = "idx_pt_status", columnList = "status"),
+    @Index(name = "idx_pt_owner_id", columnList = "owner_id"),
+    @Index(name = "idx_pt_created_at", columnList = "created_at")
 })
 public class PaymentTransaction implements Serializable {
 

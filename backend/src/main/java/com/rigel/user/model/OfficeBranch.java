@@ -21,7 +21,11 @@ import com.fasterxml.jackson.annotation.JsonManagedReference;
 @Getter
 @Setter
 @Entity
-@Table(name = "OFFICE_BRANCH")
+@Table(name = "OFFICE_BRANCH", indexes = {
+    @Index(name = "idx_office_branch_owner_id", columnList = "owner_id"),
+    @Index(name = "idx_office_branch_code", columnList = "branch_code"),
+    @Index(name = "idx_office_branch_owner_code", columnList = "owner_id, branch_code")
+})
 public class OfficeBranch implements Serializable {
 
 	private static final long serialVersionUID = 1L;
