@@ -8,23 +8,13 @@ import org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfi
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-@EnableScheduling
-@SpringBootApplication(exclude = SecurityAutoConfiguration.class)
+//@EnableScheduling
+//@SpringBootApplication(exclude = SecurityAutoConfiguration.class)
+@SpringBootApplication
 public class TodoapptestApplication {
 
 	public static void main(String[] args) {
-//		SpringApplication.run(TodoapptestApplication.class, args);
-		SpringApplicationBuilder builder = new SpringApplicationBuilder(TodoapptestApplication.class);
-
-        builder.headless(false)      // <<< THIS IS IMPORTANT
-               .run(args);
-        
-       
-		SwingUtilities.invokeLater(() -> {
-            FXApp.startBrowser();
-        });
+		SpringApplication.run(TodoapptestApplication.class, args);
 	}
 
 }
-
-//jpackage --type msi --name TodoApp --input . --main-jar todoapp.jar --main-class com.app.todoapp.TodoapptestApplication --app-version 1.0.0 --win-menu --win-shortcut --win-dir-chooser
