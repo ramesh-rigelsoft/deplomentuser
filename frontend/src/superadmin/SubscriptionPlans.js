@@ -14,7 +14,7 @@ const SubscriptionPlans = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [viewPlan, setViewPlan] = useState(null);
 
-  // Form State (matches SubscriptionPlan fields)
+  // Form State (matches standard Jackson JSON names for SubscriptionPlan)
   const initialForm = {
     id: null,
     subscriptionName: "",
@@ -26,9 +26,9 @@ const SubscriptionPlans = () => {
     totalAmount: 12729.84,
     proof: "",
     branchCount: 1,
-    isMultipleBranch: false,
+    multipleBranch: false,
     perBranchUser: 1,
-    isAllowMultiUserLogin: true,
+    allowMultiUserLogin: true,
     totalUserCount: 1,
     permissions: "",
     description: "",
@@ -36,48 +36,48 @@ const SubscriptionPlans = () => {
     durationUnit: "MONTH",
     durationValue: 12,
     features: "Billing, Inventory, Invoices, Reports",
-    isAllowToRepaireManagement: true,
-    isAllowToEmployeeManagement: true,
-    isAllowToCreateCatalog: true,
-    isAllowToViewDashboard: true,
-    isAllowToDownloadInvoice: true,
-    isAllowToShareInvoiceOnWhatsApps: true,
-    isAllowToPrintBarcode: true,
-    isAllowToViewTransitionHistory: true,
-    isAllowToDownloadCAReport: true,
-    isAllowToDownloadSalesReport: true,
-    isAllowToDownloadEntryReport: true,
-    isAllowToDownloadExpenseReport: true,
-    isAllowToDownloadRepaireReport: true,
-    isAllowToDownloadStockReport: true,
+    allowToRepaireManagement: true,
+    allowToEmployeeManagement: true,
+    allowToCreateCatalog: true,
+    allowToViewDashboard: true,
+    allowToDownloadInvoice: true,
+    allowToShareInvoiceOnWhatsApps: true,
+    allowToPrintBarcode: true,
+    allowToViewTransitionHistory: true,
+    allowToDownloadCAReport: true,
+    allowToDownloadSalesReport: true,
+    allowToDownloadEntryReport: true,
+    allowToDownloadExpenseReport: true,
+    allowToDownloadRepaireReport: true,
+    allowToDownloadStockReport: true,
   };
 
   const ACCESS_FLAGS = [
-    { key: "isMultipleBranch", label: "Multiple Branches" },
-    { key: "isAllowMultiUserLogin", label: "Multi User Login" },
+    { key: "multipleBranch", label: "Multiple Branches" },
+    { key: "allowMultiUserLogin", label: "Multi User Login" },
   ];
 
   const MODULE_FLAGS = [
-    { key: "isAllowToRepaireManagement", label: "Repair Management" },
-    { key: "isAllowToEmployeeManagement", label: "Employee Management" },
-    { key: "isAllowToCreateCatalog", label: "Create Catalog" },
-    { key: "isAllowToViewDashboard", label: "View Dashboard" },
+    { key: "allowToRepaireManagement", label: "Repair Management" },
+    { key: "allowToEmployeeManagement", label: "Employee Management" },
+    { key: "allowToCreateCatalog", label: "Create Catalog" },
+    { key: "allowToViewDashboard", label: "View Dashboard" },
   ];
 
   const BILLING_FLAGS = [
-    { key: "isAllowToDownloadInvoice", label: "Download Invoice" },
-    { key: "isAllowToShareInvoiceOnWhatsApps", label: "Share Invoice on WhatsApp" },
-    { key: "isAllowToPrintBarcode", label: "Print Barcode" },
-    { key: "isAllowToViewTransitionHistory", label: "View Transaction History" },
+    { key: "allowToDownloadInvoice", label: "Download Invoice" },
+    { key: "allowToShareInvoiceOnWhatsApps", label: "Share Invoice on WhatsApp" },
+    { key: "allowToPrintBarcode", label: "Print Barcode" },
+    { key: "allowToViewTransitionHistory", label: "View Transaction History" },
   ];
 
   const REPORT_FLAGS = [
-    { key: "isAllowToDownloadCAReport", label: "Download CA Report" },
-    { key: "isAllowToDownloadSalesReport", label: "Download Sales Report" },
-    { key: "isAllowToDownloadEntryReport", label: "Download Entry Report" },
-    { key: "isAllowToDownloadExpenseReport", label: "Download Expense Report" },
-    { key: "isAllowToDownloadRepaireReport", label: "Download Repair Report" },
-    { key: "isAllowToDownloadStockReport", label: "Download Stock Report" },
+    { key: "allowToDownloadCAReport", label: "Download CA Report" },
+    { key: "allowToDownloadSalesReport", label: "Download Sales Report" },
+    { key: "allowToDownloadEntryReport", label: "Download Entry Report" },
+    { key: "allowToDownloadExpenseReport", label: "Download Expense Report" },
+    { key: "allowToDownloadRepaireReport", label: "Download Repair Report" },
+    { key: "allowToDownloadStockReport", label: "Download Stock Report" },
   ];
 
   const ALL_PERMISSION_FLAGS = [...MODULE_FLAGS, ...BILLING_FLAGS, ...REPORT_FLAGS];
@@ -130,9 +130,9 @@ const SubscriptionPlans = () => {
       totalAmount: plan.totalAmount ?? 0,
       proof: plan.proof || "",
       branchCount: plan.branchCount ?? 1,
-      isMultipleBranch: Boolean(plan.isMultipleBranch ?? plan.multipleBranch ?? false),
+      multipleBranch: Boolean(plan.multipleBranch ?? plan.isMultipleBranch ?? false),
       perBranchUser: plan.perBranchUser ?? 1,
-      isAllowMultiUserLogin: Boolean(plan.isAllowMultiUserLogin ?? plan.allowMultiUserLogin ?? false),
+      allowMultiUserLogin: Boolean(plan.allowMultiUserLogin ?? plan.isAllowMultiUserLogin ?? false),
       totalUserCount: plan.totalUserCount ?? 1,
       permissions: plan.permissions || "",
       description: plan.description || "",
@@ -140,20 +140,20 @@ const SubscriptionPlans = () => {
       durationUnit: plan.durationUnit || "MONTH",
       durationValue: plan.durationValue ?? plan.month ?? 12,
       features: plan.features || "",
-      isAllowToRepaireManagement: Boolean(plan.isAllowToRepaireManagement ?? plan.allowToRepaireManagement ?? false),
-      isAllowToEmployeeManagement: Boolean(plan.isAllowToEmployeeManagement ?? plan.allowToEmployeeManagement ?? false),
-      isAllowToCreateCatalog: Boolean(plan.isAllowToCreateCatalog ?? plan.allowToCreateCatalog ?? false),
-      isAllowToViewDashboard: Boolean(plan.isAllowToViewDashboard ?? plan.allowToViewDashboard ?? false),
-      isAllowToDownloadInvoice: Boolean(plan.isAllowToDownloadInvoice ?? plan.allowToDownloadInvoice ?? false),
-      isAllowToShareInvoiceOnWhatsApps: Boolean(plan.isAllowToShareInvoiceOnWhatsApps ?? plan.allowToShareInvoiceOnWhatsApps ?? false),
-      isAllowToPrintBarcode: Boolean(plan.isAllowToPrintBarcode ?? plan.allowToPrintBarcode ?? false),
-      isAllowToViewTransitionHistory: Boolean(plan.isAllowToViewTransitionHistory ?? plan.allowToViewTransitionHistory ?? false),
-      isAllowToDownloadCAReport: Boolean(plan.isAllowToDownloadCAReport ?? plan.allowToDownloadCAReport ?? false),
-      isAllowToDownloadSalesReport: Boolean(plan.isAllowToDownloadSalesReport ?? plan.allowToDownloadSalesReport ?? false),
-      isAllowToDownloadEntryReport: Boolean(plan.isAllowToDownloadEntryReport ?? plan.allowToDownloadEntryReport ?? false),
-      isAllowToDownloadExpenseReport: Boolean(plan.isAllowToDownloadExpenseReport ?? plan.allowToDownloadExpenseReport ?? false),
-      isAllowToDownloadRepaireReport: Boolean(plan.isAllowToDownloadRepaireReport ?? plan.allowToDownloadRepaireReport ?? false),
-      isAllowToDownloadStockReport: Boolean(plan.isAllowToDownloadStockReport ?? plan.allowToDownloadStockReport ?? false),
+      allowToRepaireManagement: Boolean(plan.allowToRepaireManagement ?? plan.isAllowToRepaireManagement ?? false),
+      allowToEmployeeManagement: Boolean(plan.allowToEmployeeManagement ?? plan.isAllowToEmployeeManagement ?? false),
+      allowToCreateCatalog: Boolean(plan.allowToCreateCatalog ?? plan.isAllowToCreateCatalog ?? false),
+      allowToViewDashboard: Boolean(plan.allowToViewDashboard ?? plan.isAllowToViewDashboard ?? false),
+      allowToDownloadInvoice: Boolean(plan.allowToDownloadInvoice ?? plan.isAllowToDownloadInvoice ?? false),
+      allowToShareInvoiceOnWhatsApps: Boolean(plan.allowToShareInvoiceOnWhatsApps ?? plan.isAllowToShareInvoiceOnWhatsApps ?? false),
+      allowToPrintBarcode: Boolean(plan.allowToPrintBarcode ?? plan.isAllowToPrintBarcode ?? false),
+      allowToViewTransitionHistory: Boolean(plan.allowToViewTransitionHistory ?? plan.isAllowToViewTransitionHistory ?? false),
+      allowToDownloadCAReport: Boolean(plan.allowToDownloadCAReport ?? plan.isAllowToDownloadCAReport ?? false),
+      allowToDownloadSalesReport: Boolean(plan.allowToDownloadSalesReport ?? plan.isAllowToDownloadSalesReport ?? false),
+      allowToDownloadEntryReport: Boolean(plan.allowToDownloadEntryReport ?? plan.isAllowToDownloadEntryReport ?? false),
+      allowToDownloadExpenseReport: Boolean(plan.allowToDownloadExpenseReport ?? plan.isAllowToDownloadExpenseReport ?? false),
+      allowToDownloadRepaireReport: Boolean(plan.allowToDownloadRepaireReport ?? plan.isAllowToDownloadRepaireReport ?? false),
+      allowToDownloadStockReport: Boolean(plan.allowToDownloadStockReport ?? plan.isAllowToDownloadStockReport ?? false),
     });
     setModalOpen(true);
   };
@@ -1062,8 +1062,8 @@ const SubscriptionPlans = () => {
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
                 {ALL_PERMISSION_FLAGS.map(({ key, label }) => {
-                  const aliasKey = key.charAt(2).toLowerCase() + key.slice(3);
-                  const enabled = Boolean(viewPlan[key] ?? viewPlan[aliasKey]);
+                  const legacyKey = "is" + key.charAt(0).toUpperCase() + key.slice(1);
+                  const enabled = Boolean(viewPlan[key] ?? viewPlan[legacyKey]);
                   return (
                     <span
                       key={key}

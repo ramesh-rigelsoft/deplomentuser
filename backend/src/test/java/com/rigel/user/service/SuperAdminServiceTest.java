@@ -640,7 +640,7 @@ public class SuperAdminServiceTest {
     }
 
     @Test
-    public void testSubscriptionPlanJacksonSerializationAliasesAndConvertPipeline() throws Exception {
+    public void testSubscriptionPlanJacksonSerializationAndConvertPipeline() throws Exception {
         com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
         mapper.registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
 
@@ -684,65 +684,44 @@ public class SuperAdminServiceTest {
 
         String json = mapper.writeValueAsString(plan);
         String[] expectedKeys = {
-                "\"isMultipleBranch\":true",
-                "\"isAllowMultiUserLogin\":true",
-                "\"isAllowToRepaireManagement\":true",
-                "\"isAllowToEmployeeManagement\":true",
-                "\"isAllowToCreateCatalog\":true",
-                "\"isAllowToViewDashboard\":true",
-                "\"isAllowToDownloadInvoice\":true",
-                "\"isAllowToShareInvoiceOnWhatsApps\":true",
-                "\"isAllowToPrintBarcode\":true",
-                "\"isAllowToViewTransitionHistory\":true",
-                "\"isAllowToDownloadCAReport\":true",
-                "\"isAllowToDownloadSalesReport\":true",
-                "\"isAllowToDownloadEntryReport\":true",
-                "\"isAllowToDownloadExpenseReport\":true",
-                "\"isAllowToDownloadRepaireReport\":true",
-                "\"isAllowToDownloadStockReport\":true"
+                "\"multipleBranch\":true",
+                "\"allowMultiUserLogin\":true",
+                "\"allowToRepaireManagement\":true",
+                "\"allowToEmployeeManagement\":true",
+                "\"allowToCreateCatalog\":true",
+                "\"allowToViewDashboard\":true",
+                "\"allowToDownloadInvoice\":true",
+                "\"allowToShareInvoiceOnWhatsApps\":true",
+                "\"allowToPrintBarcode\":true",
+                "\"allowToViewTransitionHistory\":true",
+                "\"allowToDownloadCAReport\":true",
+                "\"allowToDownloadSalesReport\":true",
+                "\"allowToDownloadEntryReport\":true",
+                "\"allowToDownloadExpenseReport\":true",
+                "\"allowToDownloadRepaireReport\":true",
+                "\"allowToDownloadStockReport\":true"
         };
         for (String expected : expectedKeys) {
             assertTrue(json.contains(expected), "Expected JSON to contain " + expected + " but was: " + json);
         }
 
-        // Deserialize from stripped aliases
-        String aliasJson = "{"
-                + "\"subscriptionName\":\"Alias Plan\","
-                + "\"subscriptionCode\":\"ALS01\","
-                + "\"multipleBranch\":true,"
-                + "\"allowMultiUserLogin\":true,"
-                + "\"allowToRepaireManagement\":true,"
-                + "\"allowToEmployeeManagement\":true,"
-                + "\"allowToCreateCatalog\":true,"
-                + "\"allowToViewDashboard\":true,"
-                + "\"allowToDownloadInvoice\":true,"
-                + "\"allowToShareInvoiceOnWhatsApps\":true,"
-                + "\"allowToPrintBarcode\":true,"
-                + "\"allowToViewTransitionHistory\":true,"
-                + "\"allowToDownloadCAReport\":true,"
-                + "\"allowToDownloadSalesReport\":true,"
-                + "\"allowToDownloadEntryReport\":true,"
-                + "\"allowToDownloadExpenseReport\":true,"
-                + "\"allowToDownloadRepaireReport\":true,"
-                + "\"allowToDownloadStockReport\":true"
-                + "}";
-        SubscriptionPlan fromAlias = mapper.readValue(aliasJson, SubscriptionPlan.class);
-        assertTrue(fromAlias.isMultipleBranch());
-        assertTrue(fromAlias.isAllowMultiUserLogin());
-        assertTrue(fromAlias.isAllowToRepaireManagement());
-        assertTrue(fromAlias.isAllowToEmployeeManagement());
-        assertTrue(fromAlias.isAllowToCreateCatalog());
-        assertTrue(fromAlias.isAllowToViewDashboard());
-        assertTrue(fromAlias.isAllowToDownloadInvoice());
-        assertTrue(fromAlias.isAllowToShareInvoiceOnWhatsApps());
-        assertTrue(fromAlias.isAllowToPrintBarcode());
-        assertTrue(fromAlias.isAllowToViewTransitionHistory());
-        assertTrue(fromAlias.isAllowToDownloadCAReport());
-        assertTrue(fromAlias.isAllowToDownloadSalesReport());
-        assertTrue(fromAlias.isAllowToDownloadEntryReport());
-        assertTrue(fromAlias.isAllowToDownloadExpenseReport());
-        assertTrue(fromAlias.isAllowToDownloadRepaireReport());
-        assertTrue(fromAlias.isAllowToDownloadStockReport());
+        SubscriptionPlan deserialized = mapper.readValue(json, SubscriptionPlan.class);
+        assertTrue(deserialized.isMultipleBranch());
+        assertTrue(deserialized.isAllowMultiUserLogin());
+        assertTrue(deserialized.isAllowToRepaireManagement());
+        assertTrue(deserialized.isAllowToEmployeeManagement());
+        assertTrue(deserialized.isAllowToCreateCatalog());
+        assertTrue(deserialized.isAllowToViewDashboard());
+        assertTrue(deserialized.isAllowToDownloadInvoice());
+        assertTrue(deserialized.isAllowToShareInvoiceOnWhatsApps());
+        assertTrue(deserialized.isAllowToPrintBarcode());
+        assertTrue(deserialized.isAllowToViewTransitionHistory());
+        assertTrue(deserialized.isAllowToDownloadCAReport());
+        assertTrue(deserialized.isAllowToDownloadSalesReport());
+        assertTrue(deserialized.isAllowToDownloadEntryReport());
+        assertTrue(deserialized.isAllowToDownloadExpenseReport());
+        assertTrue(deserialized.isAllowToDownloadRepaireReport());
+        assertTrue(deserialized.isAllowToDownloadStockReport());
 
         // Verify convertValue pipeline preserves fields and keeps UserSubscription.id == null
         com.rigel.user.model.dto.SubscriptionPlanDto dto =

@@ -12,9 +12,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Set;
 
-import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.rigel.user.util.PagePermission;
 
 @Builder
@@ -55,8 +53,6 @@ public class UserSubscription implements Serializable {
 
     private String proof;
 
-    @JsonProperty("isMultipleBranch")
-    @JsonAlias("multipleBranch")
     private boolean isMultipleBranch;
 
     private int perBranchUser;
@@ -64,8 +60,6 @@ public class UserSubscription implements Serializable {
     private int branchCount;
     
     @ColumnDefault("false")
-    @JsonProperty("isAllowMultiUserLogin")
-    @JsonAlias("allowMultiUserLogin")
     private boolean isAllowMultiUserLogin;
     
     @ColumnDefault("0")
@@ -83,64 +77,36 @@ public class UserSubscription implements Serializable {
     private String permissions;
     
     @ColumnDefault("false")
-    @JsonProperty("isAllowToRepaireManagement")
-    @JsonAlias("allowToRepaireManagement")
     private boolean isAllowToRepaireManagement;
     @ColumnDefault("false")
-    @JsonProperty("isAllowToEmployeeManagement")
-    @JsonAlias("allowToEmployeeManagement")
     private boolean isAllowToEmployeeManagement;
     @ColumnDefault("false")
-    @JsonProperty("isAllowToCreateCatalog")
-    @JsonAlias("allowToCreateCatalog")
     private boolean isAllowToCreateCatalog;
     
     @ColumnDefault("false")
-    @JsonProperty("isAllowToViewDashboard")
-    @JsonAlias("allowToViewDashboard")
     private boolean isAllowToViewDashboard;
     
     @ColumnDefault("false")
-    @JsonProperty("isAllowToDownloadInvoice")
-    @JsonAlias("allowToDownloadInvoice")
     private boolean isAllowToDownloadInvoice;
     @ColumnDefault("false")
-    @JsonProperty("isAllowToShareInvoiceOnWhatsApps")
-    @JsonAlias("allowToShareInvoiceOnWhatsApps")
     private boolean isAllowToShareInvoiceOnWhatsApps;
     @ColumnDefault("false")
-    @JsonProperty("isAllowToPrintBarcode")
-    @JsonAlias("allowToPrintBarcode")
     private boolean isAllowToPrintBarcode;
     
     @ColumnDefault("false")
-    @JsonProperty("isAllowToViewTransitionHistory")
-    @JsonAlias("allowToViewTransitionHistory")
     private boolean isAllowToViewTransitionHistory;
     
     @ColumnDefault("false")
-    @JsonProperty("isAllowToDownloadCAReport")
-    @JsonAlias("allowToDownloadCAReport")
     private boolean isAllowToDownloadCAReport;
     @ColumnDefault("false")
-    @JsonProperty("isAllowToDownloadSalesReport")
-    @JsonAlias("allowToDownloadSalesReport")
     private boolean isAllowToDownloadSalesReport;
     @ColumnDefault("false")
-    @JsonProperty("isAllowToDownloadEntryReport")
-    @JsonAlias("allowToDownloadEntryReport")
     private boolean isAllowToDownloadEntryReport;
     @ColumnDefault("false")
-    @JsonProperty("isAllowToDownloadExpenseReport")
-    @JsonAlias("allowToDownloadExpenseReport")
     private boolean isAllowToDownloadExpenseReport;
     @ColumnDefault("false")
-    @JsonProperty("isAllowToDownloadRepaireReport")
-    @JsonAlias("allowToDownloadRepaireReport")
     private boolean isAllowToDownloadRepaireReport;
     @ColumnDefault("false")
-    @JsonProperty("isAllowToDownloadStockReport")
-    @JsonAlias("allowToDownloadStockReport")
     private boolean isAllowToDownloadStockReport;
 
     private String razorpayOrderId;

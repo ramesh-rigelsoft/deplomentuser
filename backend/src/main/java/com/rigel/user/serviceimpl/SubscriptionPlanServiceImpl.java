@@ -60,7 +60,12 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 								PagePermission.SUMMARY_REPORT,
 								PagePermission.PARTY,
 								PagePermission.PARTY_LIST,
-								PagePermission.ACCOUNT_SETTING))
+								PagePermission.ACCOUNT_SETTING,
+								// Excel Reports
+								PagePermission.REPORT_CURRENT_STOCK_DOWNLOAD,
+								// Invoice Share, Preview & Download
+								PagePermission.INVOICE_VIEW,
+								PagePermission.INVOICE_DOWNLOAD))
 						.isAllowToRepaireManagement(false)
 						.isAllowToEmployeeManagement(false)
 						.isAllowToCreateCatalog(false)
@@ -107,12 +112,19 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 								PagePermission.SUMMARY_REPORT,
 								PagePermission.PARTY,
 								PagePermission.PARTY_LIST,
-								PagePermission.ACCOUNT_SETTING,						
-						        //2
+								PagePermission.ACCOUNT_SETTING,
+								//2
 								PagePermission.DASHBOARD_VIEW,
 								PagePermission.EXPENSE_VIEW,
 								PagePermission.GARBAGE_LIST,
-								PagePermission.TRANSACTION_VIEW))
+								PagePermission.TRANSACTION_VIEW,
+								// Excel Reports
+								PagePermission.REPORT_CURRENT_STOCK_DOWNLOAD,
+								// Invoice Share, Preview & Download
+								PagePermission.INVOICE_VIEW,
+								PagePermission.INVOICE_DOWNLOAD,
+								PagePermission.INVOICE_SHARE
+								))
 						.isAllowToRepaireManagement(false)
 						.isAllowToEmployeeManagement(false)
 						.isAllowToCreateCatalog(false)
@@ -159,8 +171,8 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 								PagePermission.SUMMARY_REPORT,
 								PagePermission.PARTY,
 								PagePermission.PARTY_LIST,
-								PagePermission.ACCOUNT_SETTING,						
-						        //2
+								PagePermission.ACCOUNT_SETTING,
+								//2
 								PagePermission.DASHBOARD_VIEW,
 								PagePermission.EXPENSE_VIEW,
 								PagePermission.GARBAGE_LIST,
@@ -168,7 +180,19 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 								//3
 								PagePermission.REPAIR_CREATE,
 								PagePermission.REPAIR_LIST,
-								PagePermission.REPAIR_VIEW))
+								PagePermission.REPAIR_VIEW,
+								// Excel Reports
+								PagePermission.REPORT_SALES_DOWNLOAD,
+								PagePermission.REPORT_ENTRY_DOWNLOAD,
+								PagePermission.REPORT_EXPENSE_DOWNLOAD,
+								PagePermission.REPORT_REPAIR_DOWNLOAD,
+								PagePermission.REPORT_CA_DOWNLOAD,
+								PagePermission.REPORT_CURRENT_STOCK_DOWNLOAD,
+								// Invoice Share, Preview & Download
+								PagePermission.INVOICE_VIEW,
+								PagePermission.INVOICE_DOWNLOAD,
+								PagePermission.INVOICE_SHARE
+								))
 						.isAllowToRepaireManagement(true)
 						.isAllowToEmployeeManagement(false)
 						.isAllowToCreateCatalog(false)
@@ -215,8 +239,8 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 								PagePermission.SUMMARY_REPORT,
 								PagePermission.PARTY,
 								PagePermission.PARTY_LIST,
-								PagePermission.ACCOUNT_SETTING,						
-						        //2
+								PagePermission.ACCOUNT_SETTING,
+								//2
 								PagePermission.DASHBOARD_VIEW,
 								PagePermission.EXPENSE_VIEW,
 								PagePermission.GARBAGE_LIST,
@@ -228,19 +252,27 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 								//4 employee
 								PagePermission.EMPLOYEE_VIEW,
 								PagePermission.EMPLOYEE_SAVE,
-								PagePermission.EMPLOYEE_LEAVE_VIEW,
-								PagePermission.EMPLOYEE_LEAVE_SAVE,
 								PagePermission.SALARY_VIEW,
 								PagePermission.SALARY_SAVE,
 								PagePermission.SALARY_HISTORY_VIEW,
-								PagePermission.ATTENDANCE_VIEW,
-								PagePermission.ATTENDANCE_SAVE,
-								PagePermission.EMPLOYEE_DOC_UPLOAD,
-								PagePermission.EMPLOYEE_DOC_VIEW
-								// all report
-								 // Invoice Share, Preview & Download
+								// Excel Reports
+								PagePermission.REPORT_SALES_DOWNLOAD,
+								PagePermission.REPORT_ENTRY_DOWNLOAD,
+								PagePermission.REPORT_EXPENSE_DOWNLOAD,
+								PagePermission.REPORT_REPAIR_DOWNLOAD,
+								PagePermission.REPORT_CA_DOWNLOAD,
+								PagePermission.REPORT_CURRENT_STOCK_DOWNLOAD,
+								
+								// Invoice Share, Preview & Download
+								PagePermission.INVOICE_VIEW,
+								PagePermission.INVOICE_DOWNLOAD,
+								PagePermission.INVOICE_SHARE,
 								// Catalog Management
-								))
+								PagePermission.CATALOG_VIEW,
+								PagePermission.CATALOG_CREATE,
+								PagePermission.CATALOG_IMAGE_UPLOAD,
+								PagePermission.CATALOG_PUBLISH,
+								PagePermission.CATALOG_DELETE))
 						.isAllowToRepaireManagement(true)
 						.isAllowToEmployeeManagement(true)
 						.isAllowToCreateCatalog(false)
@@ -287,8 +319,8 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 								PagePermission.SUMMARY_REPORT,
 								PagePermission.PARTY,
 								PagePermission.PARTY_LIST,
-								PagePermission.ACCOUNT_SETTING,						
-						        //2
+								PagePermission.ACCOUNT_SETTING,
+								//2
 								PagePermission.DASHBOARD_VIEW,
 								PagePermission.EXPENSE_VIEW,
 								PagePermission.GARBAGE_LIST,
@@ -300,19 +332,26 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 								//4 employee
 								PagePermission.EMPLOYEE_VIEW,
 								PagePermission.EMPLOYEE_SAVE,
-								PagePermission.EMPLOYEE_LEAVE_VIEW,
-								PagePermission.EMPLOYEE_LEAVE_SAVE,
 								PagePermission.SALARY_VIEW,
 								PagePermission.SALARY_SAVE,
 								PagePermission.SALARY_HISTORY_VIEW,
-								PagePermission.ATTENDANCE_VIEW,
-								PagePermission.ATTENDANCE_SAVE,
-								PagePermission.EMPLOYEE_DOC_UPLOAD,
-								PagePermission.EMPLOYEE_DOC_VIEW
-								// all report
-								 // Invoice Share, Preview & Download
+								// Excel Reports
+								PagePermission.REPORT_SALES_DOWNLOAD,
+								PagePermission.REPORT_ENTRY_DOWNLOAD,
+								PagePermission.REPORT_EXPENSE_DOWNLOAD,
+								PagePermission.REPORT_REPAIR_DOWNLOAD,
+								PagePermission.REPORT_CA_DOWNLOAD,
+								PagePermission.REPORT_CURRENT_STOCK_DOWNLOAD,
+								// Invoice Share, Preview & Download
+								PagePermission.INVOICE_VIEW,
+								PagePermission.INVOICE_DOWNLOAD,
+								PagePermission.INVOICE_SHARE,
 								// Catalog Management
-								))
+								PagePermission.CATALOG_VIEW,
+								PagePermission.CATALOG_CREATE,
+								PagePermission.CATALOG_IMAGE_UPLOAD,
+								PagePermission.CATALOG_PUBLISH,
+								PagePermission.CATALOG_DELETE))
 						.isAllowToRepaireManagement(true)
 						.isAllowToEmployeeManagement(true)
 						.isAllowToCreateCatalog(false)
