@@ -187,22 +187,26 @@ const AddSubUser = () => {
 
     const branchFull = Boolean(formData.branchCode) && selectedBranchActiveUsers >= maxPerBranch;
     const totalFull = activeTotalUsers >= maxTotalUsers;
+    const isOverTotalLimit = hasActiveSub && activeTotalUsers > maxTotalUsers;
     let bannerBlocked = false;
     let bannerReason = "";
     if (!hasActiveSub) {
       bannerBlocked = true;
       bannerReason = noSubMsg;
-    } else if (totalFull) {
+    } else if (isOverTotalLimit) {
       bannerBlocked = true;
-      bannerReason = !allowMultiUser
-        ? `Multi-user login is not enabled in your ${planLabel} plan (max ${maxTotalUsers} total user). Please upgrade to Premium or Enterprise plan.`
-        : `Total active user limit reached for your ${planLabel} plan (${activeTotalUsers}/${maxTotalUsers}). Upgrade your plan to add more users.`;
-    } else if (branchFull) {
-      bannerBlocked = true;
-      bannerReason = !allowMultiUser
-        ? `Multi-user login is not enabled in your ${planLabel} plan (max ${maxPerBranch} user per branch). Please upgrade to Premium or Enterprise plan.`
-        : `Per-branch active user limit reached for ${formData.branchCode} (${selectedBranchActiveUsers}/${maxPerBranch}). Choose another branch or upgrade your plan.`;
+      bannerReason = `You have ${activeTotalUsers} active users, which exceeds your ${planLabel} plan limit of ${maxTotalUsers}. Deactivate extra users or upgrade your plan.`;
     }
+
+    const submitLimitReason = totalFull
+      ? !allowMultiUser
+        ? `Multi-user login is not enabled in your ${planLabel} plan (max ${maxTotalUsers} total user). Please upgrade to Premium or Enterprise plan.`
+        : `Total active user limit reached for your ${planLabel} plan (${activeTotalUsers}/${maxTotalUsers}). Upgrade your plan to add more users.`
+      : branchFull
+      ? !allowMultiUser
+        ? `Multi-user login is not enabled in your ${planLabel} plan (max ${maxPerBranch} user per branch). Please upgrade to Premium or Enterprise plan.`
+        : `Per-branch active user limit reached for ${formData.branchCode} (${selectedBranchActiveUsers}/${maxPerBranch}). Choose another branch or upgrade your plan.`
+      : "";
 
     const isTargetActive = Number(formData.status) === 1;
     let submitBlocked = false;
@@ -214,10 +218,10 @@ const AddSubUser = () => {
         submitReason = noSubMsg;
       } else if (isTargetActive && branchFull) {
         submitBlocked = true;
-        submitReason = bannerReason;
+        submitReason = submitLimitReason;
       } else if (isTargetActive && totalFull) {
         submitBlocked = true;
-        submitReason = bannerReason;
+        submitReason = submitLimitReason;
       }
     } else {
       const editingUser = users[editIndex];
@@ -259,11 +263,11 @@ const AddSubUser = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!validate()) return;
     if (isSubmitBlocked) {
       fail(submitBlockReason);
       return;
     }
-    if (!validate()) return;
     API.addUser(dispatch, formData)
       .then((res) => {
         const code = String(res?.payload?.code || res?.code);
@@ -563,17 +567,11 @@ const AddSubUser = () => {
                   <div className="d-flex gap-2">
                     <button
                       type="submit"
-                      disabled={isSubmitBlocked}
-                      title={isSubmitBlocked ? submitBlockReason : undefined}
                       className={`btn w-100 rounded-3 py-2 fw-semibold ${
                         editIndex !== null ? "btn-primary" : "btn-success"
                       }`}
                     >
-                      {editIndex !== null
-                        ? t("update_user", "Update User")
-                        : isSubmitBlocked
-                        ? "Upgrade Plan to Add User"
-                        : t("create_user", "Create User")}
+                      {editIndex !== null ? t("update_user", "Update User") : t("create_user", "Create User")}
                     </button>
                   </div>
                 </form>

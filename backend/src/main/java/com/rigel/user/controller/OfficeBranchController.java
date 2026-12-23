@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -74,6 +75,26 @@ public class OfficeBranchController {
 				if (existingBranch == null) {
 					throw new TaskTitleException("Office branch not found.");
 				}
+				if (!existingBranch.isStatus() && officeBranchDto.isStatus()) {
+					final String targetBranchId = existingBranch.getId();
+					UserSubscription activeSub = subscriptionPlanService.requireActiveSubscription(officeBranchDto.getOwnerId());
+					List<OfficeBranch> allBranches = rolesManagementService.searchOfficeBranch(SearchCriteria.builder().ownerId(officeBranchDto.getOwnerId()).build());
+					long otherActiveCount = allBranches == null ? 0 : allBranches.stream()
+							.filter(b -> b.isStatus() && !Objects.equals(b.getId(), targetBranchId))
+							.count();
+					int maxBranches = subscriptionPlanService.resolveMaxBranches(activeSub);
+					if (otherActiveCount >= maxBranches) {
+						if (!activeSub.isMultipleBranch()) {
+							throw new TaskTitleException("Your current " + activeSub.getSubscriptionName()
+									+ " plan allows only " + maxBranches
+									+ " active office/branch (multi-branch is not enabled). Please upgrade your subscription plan to activate more offices.");
+						} else {
+							throw new TaskTitleException("Active office/branch limit reached for your "
+									+ activeSub.getSubscriptionName() + " plan (" + otherActiveCount + "/" + maxBranches
+									+ " active branches). Please upgrade your subscription plan.");
+						}
+					}
+				}
 				existingBranch.setBranchName(officeBranchDto.getBranchName());
 				existingBranch.setAddress(officeBranchDto.getAddress());
 				existingBranch.setAdditionalDetails(officeBranchDto.getAdditionalDetails());
@@ -106,17 +127,19 @@ public class OfficeBranchController {
 			} else {
 				UserSubscription activeSub = subscriptionPlanService.requireActiveSubscription(officeBranchDto.getOwnerId());
 				List<OfficeBranch> existingBranchList = rolesManagementService.searchOfficeBranch(SearchCriteria.builder().ownerId(officeBranchDto.getOwnerId()).build());
-				int existingCount = existingBranchList == null ? 0 : existingBranchList.size();
+				long activeBranchCount = existingBranchList == null ? 0 : existingBranchList.stream()
+						.filter(OfficeBranch::isStatus)
+						.count();
 				int maxBranches = subscriptionPlanService.resolveMaxBranches(activeSub);
-				if (existingCount >= maxBranches) {
+				if (officeBranchDto.isStatus() && activeBranchCount >= maxBranches) {
 					if (!activeSub.isMultipleBranch()) {
 						throw new TaskTitleException("Your current " + activeSub.getSubscriptionName()
 								+ " plan allows only " + maxBranches
-								+ " office/branch (multi-branch is not enabled). Please upgrade your subscription plan to add more offices.");
+								+ " active office/branch (multi-branch is not enabled). Please upgrade your subscription plan to add more offices.");
 					} else {
-						throw new TaskTitleException("Office/Branch limit reached for your "
-								+ activeSub.getSubscriptionName() + " plan (" + existingCount + "/" + maxBranches
-								+ " branches). Please upgrade your subscription plan.");
+						throw new TaskTitleException("Active office/branch limit reached for your "
+								+ activeSub.getSubscriptionName() + " plan (" + activeBranchCount + "/" + maxBranches
+								+ " active branches). Please upgrade your subscription plan.");
 					}
 				}
 				int maxNo = existingBranchList == null ? 0 : existingBranchList.stream().mapToInt(b -> {

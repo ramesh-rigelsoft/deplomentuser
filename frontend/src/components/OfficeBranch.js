@@ -148,33 +148,61 @@ const OfficeBranch = () => {
 
   const hasActiveSub = Boolean(subscription?.hasActiveSubscription);
   const maxBranches = hasActiveSub ? Number(subscription?.branchCount || 1) : 0;
-  const isAtBranchLimit = hasActiveSub && branchs.length >= maxBranches;
-  const isCreateBlocked =
-    editBranchId === null &&
-    subscription !== null &&
-    (!hasActiveSub || isAtBranchLimit);
+  const activeBranchCount = useMemo(
+    () => branchs.filter((b) => Boolean(b.status)).length,
+    [branchs]
+  );
+  const isOverBranchLimit = hasActiveSub && activeBranchCount > maxBranches;
 
-  const blockReason = useMemo(() => {
+  const bannerBlockReason = useMemo(() => {
     if (!subscription) return "";
     if (!hasActiveSub) {
       return subscription.message || "No active subscription plan found. Please subscribe to a plan first.";
     }
-    if (isAtBranchLimit) {
-      if (!subscription.multipleBranch) {
-        return `Your current ${subscription.planName || ""} plan allows only ${maxBranches} office/branch (multi-branch is not enabled). Upgrade your plan to add more offices.`;
-      }
-      return `Office/Branch limit reached for your ${subscription.planName || ""} plan (${branchs.length}/${maxBranches} branches). Upgrade your plan to add more offices.`;
+    if (isOverBranchLimit) {
+      return `You have ${activeBranchCount} active offices, which exceeds your ${subscription.planName || ""} plan limit of ${maxBranches}. Deactivate extra offices or upgrade your plan.`;
     }
     return "";
-  }, [subscription, hasActiveSub, isAtBranchLimit, maxBranches, branchs.length]);
+  }, [subscription, hasActiveSub, isOverBranchLimit, activeBranchCount, maxBranches]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (isCreateBlocked) {
-      fail(blockReason);
-      return;
-    }
     if (!validate()) return;
+
+    if (subscription) {
+      const isTargetActive = Boolean(formData.status);
+      if (editBranchId === null) {
+        if (!hasActiveSub) {
+          fail(subscription.message || "No active subscription plan found. Please subscribe to a plan first.");
+          return;
+        }
+        if (isTargetActive && activeBranchCount >= maxBranches) {
+          fail(
+            !subscription.multipleBranch
+              ? `Your current ${subscription.planName || ""} plan allows only ${maxBranches} active office/branch (multi-branch is not enabled). Please upgrade your subscription plan to add more offices.`
+              : `Active office/branch limit reached for your ${subscription.planName || ""} plan (${activeBranchCount}/${maxBranches} active branches). Please upgrade your subscription plan.`
+          );
+          return;
+        }
+      } else if (isTargetActive) {
+        const editingBranch = branchs.find((b) => b.id === editBranchId);
+        if (editingBranch && !editingBranch.status) {
+          if (!hasActiveSub) {
+            fail(subscription.message || "No active subscription plan found. Please subscribe to a plan first.");
+            return;
+          }
+          const otherActiveCount = branchs.filter((b) => Boolean(b.status) && b.id !== editBranchId).length;
+          if (otherActiveCount >= maxBranches) {
+            fail(
+              !subscription.multipleBranch
+                ? `Your current ${subscription.planName || ""} plan allows only ${maxBranches} active office/branch (multi-branch is not enabled). Please upgrade your subscription plan to activate more offices.`
+                : `Active office/branch limit reached for your ${subscription.planName || ""} plan (${otherActiveCount}/${maxBranches} active branches). Please upgrade your subscription plan.`
+            );
+            return;
+          }
+        }
+      }
+    }
 
     const data = new FormData();
     data.append("id", formData.id || "");
@@ -297,13 +325,13 @@ const OfficeBranch = () => {
     return [
       {
         label: t("Total Offices", "Total Offices"),
-        value: hasActiveSub ? `${branchs.length} / ${maxBranches}` : branchs.length,
+        value: branchs.length,
         icon: FiMapPin,
         badgeClass: "bg-primary bg-opacity-10 text-primary",
       },
       {
         label: t("active", "Active"),
-        value: activeCount,
+        value: hasActiveSub ? `${activeBranchCount} / ${maxBranches}` : activeCount,
         valueClass: "text-success",
         icon: FiCheckCircle,
         badgeClass: "bg-success bg-opacity-10 text-success",
@@ -322,7 +350,7 @@ const OfficeBranch = () => {
         badgeClass: "bg-info bg-opacity-10 text-info",
       },
     ];
-  }, [branchs, hasActiveSub, maxBranches, t]);
+  }, [branchs, hasActiveSub, activeBranchCount, maxBranches, t]);
 
   const filteredBranches = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -351,11 +379,11 @@ const OfficeBranch = () => {
           subscription={subscription}
           usageText={
             hasActiveSub
-              ? `Branches Used: ${branchs.length} / ${maxBranches} · Multi-Branch: ${subscription?.multipleBranch ? "Yes" : "No"}`
+              ? `Active Branches: ${activeBranchCount} / ${maxBranches} · Multi-Branch: ${subscription?.multipleBranch ? "Yes" : "No"}`
               : ""
           }
-          isBlocked={subscription !== null && (!hasActiveSub || isAtBranchLimit)}
-          blockReason={blockReason}
+          isBlocked={subscription !== null && (!hasActiveSub || isOverBranchLimit)}
+          blockReason={bannerBlockReason}
         />
 
         <div className="row g-3 align-items-start">
@@ -638,17 +666,11 @@ const OfficeBranch = () => {
                   <div className="d-flex gap-2">
                     <button
                       type="submit"
-                      disabled={isCreateBlocked}
-                      title={isCreateBlocked ? blockReason : undefined}
                       className={`btn w-100 rounded-3 py-2 fw-semibold ${
                         editBranchId !== null ? "btn-primary" : "btn-success"
                       }`}
                     >
-                      {editBranchId !== null
-                        ? t("Update Branch", "Update Branch")
-                        : isCreateBlocked
-                        ? "Upgrade Plan to Add Branch"
-                        : t("Create Branch", "Create Branch")}
+                      {editBranchId !== null ? t("Update Branch", "Update Branch") : t("Create Branch", "Create Branch")}
                     </button>
                   </div>
                 </form>
@@ -701,22 +723,21 @@ const OfficeBranch = () => {
 
               <div className="card-body p-0">
                 {/* Desktop & Tablet Table */}
-                <div className="table-responsive d-none d-md-block">
-                  <table className="table table-hover align-middle mb-0">
-                    <thead className="table-light text-nowrap small text-uppercase text-muted">
+                <div className="d-none d-md-block overflow-hidden">
+                  <table className="table table-hover align-middle mb-0 w-100" style={{ tableLayout: "fixed" }}>
+                    <thead className="table-light small text-uppercase text-muted">
                       <tr>
-                        <th className="ps-4">{t("branch_code", "Branch Code")}</th>
-                        <th>{t("branch_name", "Branch Name")}</th>
-                        <th>{t("Shop Type", "Shop Type")}</th>
-                        <th>{t("address", "Location & Address")}</th>
-                        <th>{t("status", "Status")}</th>
-                        <th className="text-end pe-4">{t("action", "Action")}</th>
+                        <th className="ps-3" style={{ width: "26%" }}>{t("branch_name", "Branch")}</th>
+                        <th style={{ width: "18%" }}>{t("Shop Type", "Shop Type")}</th>
+                        <th style={{ width: "31%" }}>{t("address", "Address")}</th>
+                        <th style={{ width: "12%" }}>{t("status", "Status")}</th>
+                        <th className="text-end pe-3" style={{ width: "13%" }}>{t("action", "Action")}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {filteredBranches.length === 0 ? (
                         <tr>
-                          <td colSpan="6" className="text-center text-muted py-5">
+                          <td colSpan="5" className="text-center text-muted py-5">
                             {t("No Branch Found", "No Branch Found")}
                           </td>
                         </tr>
@@ -725,26 +746,26 @@ const OfficeBranch = () => {
                           const isEditingRow = editBranchId === branch.id;
                           return (
                             <tr key={branch.id} className={isEditingRow ? "table-primary bg-opacity-10" : ""}>
-                              <td className="ps-4 text-nowrap">
-                                <span className="badge bg-primary-subtle text-primary border border-primary-subtle fw-semibold">
-                                  {branch.branchCode || "-"}
-                                </span>
-                              </td>
-                              <td>
-                                <div className="fw-semibold text-dark">{branch.branchName}</div>
+                              <td className="ps-3">
+                                <div className="fw-semibold text-dark text-break">{branch.branchName}</div>
+                                <div className="mt-1">
+                                  <span className="badge bg-primary-subtle text-primary border border-primary-subtle fw-semibold">
+                                    {branch.branchCode || "-"}
+                                  </span>
+                                </div>
                                 {branch.gstNumber && (
-                                  <small className="text-muted">GST: {branch.gstNumber}</small>
+                                  <small className="text-muted d-block text-break mt-1">GST: {branch.gstNumber}</small>
                                 )}
                               </td>
-                              <td className="small text-secondary">
+                              <td className="small text-secondary text-break">
                                 {SHOP_TYPE_LABELS[String(branch.shopType)] || "-"}
                               </td>
-                              <td style={{ maxWidth: 260 }}>
-                                <div className="small text-dark text-truncate" title={branch.address || ""}>
+                              <td>
+                                <div className="small text-dark text-break" title={branch.address || ""}>
                                   {branch.address || "-"}
                                 </div>
                                 {(branch.city || branch.state) && (
-                                  <small className="text-muted">
+                                  <small className="text-muted d-block text-break">
                                     {[branch.city, branch.state, branch.pincode].filter(Boolean).join(", ")}
                                   </small>
                                 )}
@@ -760,10 +781,10 @@ const OfficeBranch = () => {
                                   {branch.status ? t("active", "Active") : t("inactive", "Inactive")}
                                 </span>
                               </td>
-                              <td className="text-end pe-4 text-nowrap">
+                              <td className="text-end pe-3">
                                 <button
                                   type="button"
-                                  className="btn btn-outline-primary btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                                  className="btn btn-outline-primary btn-sm rounded-pill px-2 px-xl-3 d-inline-flex align-items-center gap-1"
                                   onClick={() => handleEdit(branch.id)}
                                 >
                                   <FiEdit2 size={13} />

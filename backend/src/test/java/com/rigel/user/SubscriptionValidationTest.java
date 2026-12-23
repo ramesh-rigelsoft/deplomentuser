@@ -209,10 +209,11 @@ public class SubscriptionValidationTest {
         ResponseEntity<Map<String, Object>> res = officeBranchController.save(dto, br, null);
         assertEquals("200", res.getBody().get("code"));
 
-        // 1 existing -> blocked
+        // 1 active existing -> blocked
         OfficeBranch b1 = new OfficeBranch();
         b1.setId("branch-uuid-12345");
         b1.setBranchCode("BRT00101");
+        b1.setStatus(true);
         when(rolesManagementService.searchOfficeBranch(any())).thenReturn(List.of(b1));
         TaskTitleException ex = assertThrows(TaskTitleException.class, () -> officeBranchController.save(dto, br, null));
         assertTrue(ex.getMessage().contains("BASIC"));
@@ -224,9 +225,9 @@ public class SubscriptionValidationTest {
                 LocalDateTime.now().plusMonths(12), 3, true, 2, true, 6, List.of());
         when(rolesManagementDao.getSubscriptionPlanByOwnerId(1L)).thenReturn(ent);
 
-        OfficeBranch b1 = new OfficeBranch(); b1.setId("branch-uuid-00001"); b1.setBranchCode("BRT00101");
-        OfficeBranch b2 = new OfficeBranch(); b2.setId("branch-uuid-00002"); b2.setBranchCode("BRT00102");
-        OfficeBranch b3 = new OfficeBranch(); b3.setId("branch-uuid-00003"); b3.setBranchCode("BRT00103");
+        OfficeBranch b1 = new OfficeBranch(); b1.setId("branch-uuid-00001"); b1.setBranchCode("BRT00101"); b1.setStatus(true);
+        OfficeBranch b2 = new OfficeBranch(); b2.setId("branch-uuid-00002"); b2.setBranchCode("BRT00102"); b2.setStatus(true);
+        OfficeBranch b3 = new OfficeBranch(); b3.setId("branch-uuid-00003"); b3.setBranchCode("BRT00103"); b3.setStatus(true);
 
         // 2 existing -> allowed (3rd)
         when(rolesManagementService.searchOfficeBranch(any())).thenReturn(List.of(b1, b2));
@@ -247,6 +248,41 @@ public class SubscriptionValidationTest {
         BeanPropertyBindingResult updateBr = new BeanPropertyBindingResult(updateDto, "dto");
         when(rolesManagementService.updateOfficeBranch(any())).thenAnswer(inv -> inv.getArgument(0));
         assertEquals("200", officeBranchController.save(updateDto, updateBr, null).getBody().get("code"));
+    }
+
+    @Test
+    void addBranch_ignoresInactiveBranchesAndBlocksReactivatingBeyondLimit() {
+        UserSubscription basic = buildSub("BASIC", "RASUB01", true, true, false,
+                LocalDateTime.now().plusMonths(12), 1, false, 1, false, 1, List.of());
+        when(rolesManagementDao.getSubscriptionPlanByOwnerId(1L)).thenReturn(basic);
+        when(rolesManagementService.saveOfficeBranch(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        OfficeBranch active = new OfficeBranch(); active.setId("branch-uuid-act01"); active.setBranchCode("BRT00101"); active.setStatus(true);
+        OfficeBranch inactive1 = new OfficeBranch(); inactive1.setId("branch-uuid-ina01"); inactive1.setBranchCode("BRT00102"); inactive1.setStatus(false);
+        OfficeBranch inactive2 = new OfficeBranch(); inactive2.setId("branch-uuid-ina02"); inactive2.setBranchCode("BRT00103"); inactive2.setStatus(false);
+
+        // 2 inactive branches -> creating 1 active branch succeeds
+        when(rolesManagementService.searchOfficeBranch(any())).thenReturn(List.of(inactive1, inactive2));
+        OfficeBranchDto activeCreate = OfficeBranchDto.builder().ownerId(1L).branchName("Main").status(true).build();
+        assertEquals("200", officeBranchController.save(activeCreate, new BeanPropertyBindingResult(activeCreate, "dto"), null).getBody().get("code"));
+
+        // 1 active + 1 inactive -> creating another inactive branch succeeds
+        when(rolesManagementService.searchOfficeBranch(any())).thenReturn(List.of(active, inactive1));
+        OfficeBranchDto inactiveCreate = OfficeBranchDto.builder().ownerId(1L).branchName("Backup").status(false).build();
+        assertEquals("200", officeBranchController.save(inactiveCreate, new BeanPropertyBindingResult(inactiveCreate, "dto"), null).getBody().get("code"));
+
+        // 1 active + 1 inactive -> activating inactive1 is blocked
+        when(rolesManagementService.searchOfficeBranch(any())).thenAnswer(inv -> {
+            SearchCriteria sc = inv.getArgument(0);
+            if ("branch-uuid-ina01".equals(sc.getItemId())) {
+                return List.of(inactive1);
+            }
+            return List.of(active, inactive1);
+        });
+        OfficeBranchDto reactivate = OfficeBranchDto.builder().id("branch-uuid-ina01").ownerId(1L).branchName("Branch 2").status(true).build();
+        TaskTitleException ex = assertThrows(TaskTitleException.class,
+                () -> officeBranchController.save(reactivate, new BeanPropertyBindingResult(reactivate, "dto"), null));
+        assertTrue(ex.getMessage().contains("active office/branch"));
     }
 
     // ==================== 3. UserAccessController.subUser Tests ====================
