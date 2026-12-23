@@ -682,7 +682,7 @@ const OfficeBranch = () => {
           <div className="col-12 col-lg-7 col-xl-8">
             <div className="card border-0 shadow-sm rounded-4 overflow-hidden">
               <div className="card-header bg-white border-bottom py-3 px-3 px-md-4">
-                <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+                <div className="d-flex flex-column flex-xl-row align-items-xl-center justify-content-between gap-2">
                   <div>
                     <h6 className="mb-0 fw-bold text-dark">
                       {t("Office List", "Office List")}
@@ -693,14 +693,21 @@ const OfficeBranch = () => {
                     <small className="text-muted">All registered branches and locations</small>
                   </div>
 
-                  <div className="d-flex flex-wrap gap-2">
-                    <div className="input-group input-group-sm" style={{ maxWidth: 230 }}>
-                      <span className="input-group-text bg-light border-end-0 text-muted">
+                  <div className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2 flex-shrink-0">
+                    <div
+                      className="input-group input-group-sm flex-grow-1"
+                      style={{ minWidth: 210, maxWidth: 260 }}
+                    >
+                      <span
+                        className="input-group-text bg-white border border-end-0 rounded-start-3 text-muted"
+                        style={{ height: 36 }}
+                      >
                         <FiSearch size={14} />
                       </span>
                       <input
                         type="text"
-                        className="form-control border-start-0 bg-light"
+                        className="form-control border border-start-0 rounded-end-3 bg-white"
+                        style={{ height: 36 }}
                         placeholder="Search branch, code, city..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
@@ -708,8 +715,8 @@ const OfficeBranch = () => {
                     </div>
 
                     <select
-                      className="form-select form-select-sm bg-light"
-                      style={{ width: "auto" }}
+                      className="form-select form-select-sm rounded-3 bg-white border fw-medium"
+                      style={{ minWidth: 130, height: 36, width: "auto" }}
                       value={statusFilter}
                       onChange={(e) => setStatusFilter(e.target.value)}
                     >

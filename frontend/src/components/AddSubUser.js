@@ -58,9 +58,10 @@ const AddSubUser = () => {
           const list = res?.payload?.data?.branchList || res?.data?.branchList || [];
           setBranches(list);
           if (list.length > 0) {
+            const defaultBranch = list.find((b) => Boolean(b.status)) || list[0];
             setFormData((prev) => ({
               ...prev,
-              branchCode: prev.branchCode || list[0].branchCode,
+              branchCode: prev.branchCode || defaultBranch.branchCode,
             }));
           }
         })
@@ -351,7 +352,12 @@ const AddSubUser = () => {
   const filteredUsers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return users.filter((u) => {
-      if (roleFilter !== "all" && String(u.role || "").toLowerCase() !== roleFilter) return false;
+      if (
+        roleFilter !== "all" &&
+        String(u.role || "").trim().toLowerCase() !== String(roleFilter).trim().toLowerCase()
+      ) {
+        return false;
+      }
       if (!q) return true;
       return [u.name, u.email_id, u.mobile_no, u.branchCode, u.role, branchNameByCode.get(u.branchCode)]
         .filter(Boolean)
@@ -583,7 +589,7 @@ const AddSubUser = () => {
           <div className="col-12 col-lg-7 col-xl-8">
             <div className="card border-0 shadow-sm rounded-4 overflow-hidden">
               <div className="card-header bg-white border-bottom py-3 px-3 px-md-4">
-                <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+                <div className="d-flex flex-column flex-xl-row align-items-xl-center justify-content-between gap-2">
                   <div>
                     <h6 className="mb-0 fw-bold text-dark">
                       {t("sub_users_list", "Sub Users List")}
@@ -594,14 +600,21 @@ const AddSubUser = () => {
                     <small className="text-muted">Manage branch staff accounts & active status</small>
                   </div>
 
-                  <div className="d-flex flex-wrap gap-2">
-                    <div className="input-group input-group-sm" style={{ maxWidth: 230 }}>
-                      <span className="input-group-text bg-light border-end-0 text-muted">
+                  <div className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2 flex-shrink-0">
+                    <div
+                      className="input-group input-group-sm flex-grow-1"
+                      style={{ minWidth: 210, maxWidth: 260 }}
+                    >
+                      <span
+                        className="input-group-text bg-white border border-end-0 rounded-start-3 text-muted"
+                        style={{ height: 36 }}
+                      >
                         <FiSearch size={14} />
                       </span>
                       <input
                         type="text"
-                        className="form-control border-start-0 bg-light"
+                        className="form-control border border-start-0 rounded-end-3 bg-white"
+                        style={{ height: 36 }}
                         placeholder="Search name, email, mobile..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
@@ -609,14 +622,14 @@ const AddSubUser = () => {
                     </div>
 
                     <select
-                      className="form-select form-select-sm bg-light"
-                      style={{ width: "auto" }}
+                      className="form-select form-select-sm rounded-3 bg-white border fw-medium"
+                      style={{ minWidth: 130, height: 36, width: "auto" }}
                       value={roleFilter}
                       onChange={(e) => setRoleFilter(e.target.value)}
                     >
                       <option value="all">All Roles</option>
                       <option value="manager">Manager</option>
-                      <option value="Operator">Operator</option>
+                      <option value="operator">Operator</option>
                     </select>
                   </div>
                 </div>
