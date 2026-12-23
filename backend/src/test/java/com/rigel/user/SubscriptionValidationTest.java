@@ -601,4 +601,52 @@ public class SubscriptionValidationTest {
         assertEquals(HttpStatus.OK, lowStockAlertController.updateStatus(Map.of("id", 55L, "status", false)).getStatusCode());
         assertEquals(HttpStatus.OK, lowStockAlertController.deleteAlert(Map.of("id", 55L)).getStatusCode());
     }
+
+    // ==================== 6. Sub-User Password BCrypt & Non-Mutation Tests ====================
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void subUserUpdate_bcryptsNewPassword_keepsExistingWhenBlank_andUserListNeverMutatesEntity() {
+        String existingHash = User.PASSWORD_ENCODER.encode("oldPass123");
+        User existing = makeUser(5L, "BRT00101", 1);
+        existing.setPassword(existingHash);
+
+        UserSubscription basic = buildSub("BASIC", "RASUB01", true, true, false,
+                LocalDateTime.now().plusMonths(12), 1, false, 1, false, 1, List.of());
+        when(rolesManagementDao.getSubscriptionPlanByOwnerId(1L)).thenReturn(basic);
+        when(userService.findUserById(5L)).thenReturn(existing);
+        when(userService.findOtherUserByEmail(any(), eq(5L))).thenReturn(null);
+        when(userService.findOtherUserByMobile(any(), eq(5L))).thenReturn(null);
+        when(userService.saveSubUser(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        // 1. Updating with blank password keeps existing BCrypt hash unchanged
+        UserDto blankPwdDto = makeUserDto(5L, "uday@gmail.com", "7352000128", "BRT00101", 1);
+        blankPwdDto.setPassword("");
+        ResponseEntity<Map<String, Object>> blankRes = userAccessController.subUser(
+                blankPwdDto, new BeanPropertyBindingResult(blankPwdDto, "dto"), null);
+        assertEquals(existingHash, existing.getPassword());
+        UserDto blankRespUser = (UserDto) ((Map<String, Object>) blankRes.getBody().get("data")).get("user");
+        assertEquals("", blankRespUser.getPassword());
+
+        // 2. Updating with plain password ("813102") BCrypt-encodes and does not leak hash in response
+        UserDto newPwdDto = makeUserDto(5L, "uday@gmail.com", "7352000128", "BRT00101", 1);
+        newPwdDto.setPassword("813102");
+        ResponseEntity<Map<String, Object>> newRes = userAccessController.subUser(
+                newPwdDto, new BeanPropertyBindingResult(newPwdDto, "dto"), null);
+        String updatedHash = existing.getPassword();
+        assertTrue(updatedHash.startsWith("$2a$") && updatedHash.length() == 60);
+        assertTrue(User.PASSWORD_ENCODER.matches("813102", updatedHash));
+        UserDto newRespUser = (UserDto) ((Map<String, Object>) newRes.getBody().get("data")).get("user");
+        assertEquals("", newRespUser.getPassword());
+
+        // 3. userList never mutates the JPA-managed User entity password
+        when(userService.findUsers(any())).thenReturn(List.of(existing));
+        SearchCriteria sc = SearchCriteria.builder().ownerId(1L).build();
+        ResponseEntity<Map<String, Object>> listRes = userAccessController.userList(
+                sc, new BeanPropertyBindingResult(sc, "sc"), null);
+        assertEquals(updatedHash, existing.getPassword());
+        List<UserDto> listUsers = (List<UserDto>) ((Map<String, Object>) listRes.getBody().get("data")).get("userList");
+        assertEquals(1, listUsers.size());
+        assertEquals("", listUsers.get(0).getPassword());
+    }
 }

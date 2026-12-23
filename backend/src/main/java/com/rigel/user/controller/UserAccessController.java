@@ -333,20 +333,32 @@ public class UserAccessController {
 				user.setBranchCode(userDtoReq.getBranchCode());
 				user.setOwnerId(userDtoReq.getOwnerId());
 				// Only update password if a new plain password was provided
-				if (userDtoReq.getPassword() != null) {
-					user.setPassword(User.PASSWORD_ENCODER.encode(userDtoReq.getPassword()));
+				if (userDtoReq.getPassword() != null && !userDtoReq.getPassword().trim().isEmpty()) {
+					String rawPwd = userDtoReq.getPassword().trim();
+					if (!rawPwd.startsWith("$2a$") && !rawPwd.startsWith("$2b$") && !rawPwd.startsWith("$2y$")) {
+						user.setPassword(User.PASSWORD_ENCODER.encode(rawPwd));
+					}
 				}
 			} else {
 				user = objectMapper.convertValue(userDtoReq, User.class);
 				user.setId(null);
-				user.setPassword(User.PASSWORD_ENCODER.encode(userDtoReq.getPassword()));
+				if (userDtoReq.getPassword() != null) {
+					String rawPwd = userDtoReq.getPassword().trim();
+					if (!rawPwd.startsWith("$2a$") && !rawPwd.startsWith("$2b$") && !rawPwd.startsWith("$2y$")) {
+						user.setPassword(User.PASSWORD_ENCODER.encode(rawPwd));
+					} else {
+						user.setPassword(rawPwd);
+					}
+				}
 				user.setCreated_at(new Timestamp(new Date().getTime()));
 				user.setSoftwareKey(LicenseKeyGenerator.generateLicenseKey());
 			}
 			
 			user = userService.saveSubUser(user);
 
-			data.put("user", user);
+			UserDto savedUserDto = objectMapper.convertValue(user, UserDto.class);
+			savedUserDto.setPassword("");
+			data.put("user", savedUserDto);
 			response.put("data", data);
 			response.put("status", "OK");
 			response.put("code", "200");
@@ -368,11 +380,12 @@ public class UserAccessController {
 			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
 		} else {
 		
-			List<User> users = userService.findUsers(searchCriteria)
+			List<UserDto> users = userService.findUsers(searchCriteria)
 			        .stream()
 			        .map(u -> {
-			            u.setPassword(AppUtill.generatePassword(12));
-			            return u;
+			            UserDto dto = objectMapper.convertValue(u, UserDto.class);
+			            dto.setPassword("");
+			            return dto;
 			        })
 			        .toList();
             data.put("userList", users);
