@@ -32,6 +32,7 @@ const SubscriptionPlans = () => {
     { id: 15, label: "Approve Leave" },
     { id: 16, label: "Salary Management" },
     { id: 17, label: "Attendance" },
+    { id: 18, label: "Settings" },
   ];
 
   const [allPages, setAllPages] = useState(DEFAULT_PAGES);
