@@ -7,11 +7,22 @@ dotenv.config();
 
 module.exports = {
   entry: './src/index.js',
+  devtool: 'eval-cheap-module-source-map',
+  cache: {
+    type: 'filesystem',
+  },
   output: {
     path: path.resolve(__dirname, 'dist'),
-    filename: 'bundle.js',
+    filename: '[name].bundle.js',
+    chunkFilename: '[name].chunk.js',
     publicPath: '/',
     clean: true // cleans old build files
+  },
+  optimization: {
+    runtimeChunk: 'single',
+    splitChunks: {
+      chunks: 'all',
+    },
   },
   module: {
     rules: [
@@ -19,7 +30,10 @@ module.exports = {
         test: /\.(js|jsx)$/,
         exclude: /node_modules/,
         use: {
-          loader: 'babel-loader'
+          loader: 'babel-loader',
+          options: {
+            cacheDirectory: true,
+          },
         }
       },
       {
@@ -60,6 +74,7 @@ module.exports = {
     port: 3000,
     open: false,
     hot: true,
+    compress: false,
     historyApiFallback: true,
     static: [
       {
@@ -69,8 +84,7 @@ module.exports = {
         watch: true
       }
     ],
-    liveReload: true,
-    watchFiles: ['src/**/*'],
+    liveReload: false,
     proxy: [
       {
         context: ['/api/items', '/api/sales', '/api/dashboard', '/api/inventory', '/api/expense', '/api/garbage', '/api/repaire'],

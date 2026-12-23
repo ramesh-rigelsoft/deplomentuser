@@ -35,7 +35,8 @@ class CopyPublicStaticPlugin {
 module.exports = {
   entry: './src/index.js',
   output: {
-    filename: "bundle.[contenthash].js", // cache-busting
+    filename: "[name].[contenthash:8].bundle.js", // cache-busting
+    chunkFilename: "[name].[contenthash:8].chunk.js",
     path: path.resolve(__dirname, "build"),
     clean: true, // remove old files
     publicPath: "/", // for react-router-dom
@@ -46,7 +47,10 @@ module.exports = {
         test: /\.(js|jsx)$/,
         exclude: /node_modules/,
         use: {
-          loader: 'babel-loader'
+          loader: 'babel-loader',
+          options: {
+            cacheDirectory: true,
+          },
         }
       },
       {
@@ -80,8 +84,17 @@ module.exports = {
 
    optimization: {
     minimize: true, // enables minification
+    runtimeChunk: "single",
     splitChunks: {
       chunks: "all",
+      cacheGroups: {
+        reactVendor: {
+          test: /[\\/]node_modules[\\/](react|react-dom|react-router-dom|react-redux|redux|@reduxjs)[\\/]/,
+          name: "react-vendor",
+          chunks: "all",
+          priority: 20,
+        },
+      },
     },
   },
   

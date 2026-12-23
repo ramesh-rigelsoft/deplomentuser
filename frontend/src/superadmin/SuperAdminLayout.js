@@ -88,7 +88,7 @@ const SuperAdminLayout = ({ children }) => {
     {
       path: "/superadmin/reports",
       label: "Sales & Analytics",
-      icon: "fa-chart-line",
+      icon: "fa-line-chart",
     },
     {
       path: "/superadmin/owners",

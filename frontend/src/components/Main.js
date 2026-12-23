@@ -2,46 +2,52 @@ import React, { Suspense, lazy, useEffect } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { setNavigate } from './navigationService';
 
-import LoginForm from './LoginForm';
-import SignupForm from './SignupForm';
 import ProtectedRoute from '../security/ProtectedRoute';
 import SubscriptionFeatureRoute from '../security/SubscriptionFeatureRoute';
-import Dashboards from './Dashboards';
-import EditProfile from './EditProfile';
-import ResetPassword from './ResetPassword';
-import RolePermissionManager from './RolePermissionManager';
-import AddSubUser from './AddSubUser';
-import OfficeBranch from './OfficeBranch';
-import InventoryDashboardAdvanced from './branchLive/InventoryDashboardAdvanced';
-import LiveInventory from './branchLive/LiveInventory';
-import BranchSalesReport from './branchLive/BranchSalesReport';
-import BranchEntryReport from './branchLive/BranchEntryReport';
-import ShopExpense from './branchLive/ShopExpense';
-import GarbageList from './branchLive/GarbageList';
-import RepairDeviceList from './branchLive/RepairDeviceList';
-import BranchDashboard from '../pages/BranchDashboard';
-import LowStockAlert from '../pages/LowStockAlert';
-import SubscriptionPlanList from './SubscriptionList';
-import Home from './Home';
-import OnlineOrderPage from '../pages/OnlineOrderPage';
-import DemoBookingModal from './DemoBookingModal';
+import SuperAdminProtectedRoute from '../superadmin/SuperAdminProtectedRoute';
 import SeoHead from './SeoHead';
 import { SOLUTION_PAGES } from '../seo/seoHelpers';
 
-// Super Admin Module
-import SuperAdminLogin from '../superadmin/SuperAdminLogin';
-import SuperAdminProtectedRoute from '../superadmin/SuperAdminProtectedRoute';
-import SuperAdminDashboard from '../superadmin/SuperAdminDashboard';
-import SubscriptionPlans from '../superadmin/SubscriptionPlans';
-import DiscountCoupons from '../superadmin/DiscountCoupons';
-import CustomOffers from '../superadmin/CustomOffers';
-import SubscriptionSalesReport from '../superadmin/SubscriptionSalesReport';
-import OwnersManagement from '../superadmin/OwnersManagement';
-import SuperAdminSubscriptions from '../superadmin/SuperAdminSubscriptions';
-import SuperAdminPayments from '../superadmin/SuperAdminPayments';
-import SuperAdminInvoices from '../superadmin/SuperAdminInvoices';
-import SuperAdminLanguages from '../superadmin/SuperAdminLanguages';
-import SuperAdminOnline from '../superadmin/SuperAdminOnline';
+// Lazy-loaded Public & Auth Pages
+const Home = lazy(() => import('./Home'));
+const OnlineOrderPage = lazy(() => import('../pages/OnlineOrderPage'));
+const DemoBookingModal = lazy(() => import('./DemoBookingModal'));
+const LoginForm = lazy(() => import('./LoginForm'));
+const SignupForm = lazy(() => import('./SignupForm'));
+
+// Lazy-loaded Admin Workspace Pages
+const Dashboards = lazy(() => import('./Dashboards'));
+const EditProfile = lazy(() => import('./EditProfile'));
+const ResetPassword = lazy(() => import('./ResetPassword'));
+const RolePermissionManager = lazy(() => import('./RolePermissionManager'));
+const AddSubUser = lazy(() => import('./AddSubUser'));
+const OfficeBranch = lazy(() => import('./OfficeBranch'));
+const SubscriptionPlanList = lazy(() => import('./SubscriptionList'));
+const BranchDashboard = lazy(() => import('../pages/BranchDashboard'));
+const LowStockAlert = lazy(() => import('../pages/LowStockAlert'));
+
+// Lazy-loaded Branch Live Pages (heavy libs: chart.js, xlsx, datepicker, large JSON datasets)
+const InventoryDashboardAdvanced = lazy(() => import('./branchLive/InventoryDashboardAdvanced'));
+const LiveInventory = lazy(() => import('./branchLive/LiveInventory'));
+const BranchSalesReport = lazy(() => import('./branchLive/BranchSalesReport'));
+const BranchEntryReport = lazy(() => import('./branchLive/BranchEntryReport'));
+const ShopExpense = lazy(() => import('./branchLive/ShopExpense'));
+const GarbageList = lazy(() => import('./branchLive/GarbageList'));
+const RepairDeviceList = lazy(() => import('./branchLive/RepairDeviceList'));
+
+// Lazy-loaded Super Admin Module
+const SuperAdminLogin = lazy(() => import('../superadmin/SuperAdminLogin'));
+const SuperAdminDashboard = lazy(() => import('../superadmin/SuperAdminDashboard'));
+const SubscriptionPlans = lazy(() => import('../superadmin/SubscriptionPlans'));
+const DiscountCoupons = lazy(() => import('../superadmin/DiscountCoupons'));
+const CustomOffers = lazy(() => import('../superadmin/CustomOffers'));
+const SubscriptionSalesReport = lazy(() => import('../superadmin/SubscriptionSalesReport'));
+const OwnersManagement = lazy(() => import('../superadmin/OwnersManagement'));
+const SuperAdminSubscriptions = lazy(() => import('../superadmin/SuperAdminSubscriptions'));
+const SuperAdminPayments = lazy(() => import('../superadmin/SuperAdminPayments'));
+const SuperAdminInvoices = lazy(() => import('../superadmin/SuperAdminInvoices'));
+const SuperAdminLanguages = lazy(() => import('../superadmin/SuperAdminLanguages'));
+const SuperAdminOnline = lazy(() => import('../superadmin/SuperAdminOnline'));
 
 // Lazy-loaded Public SEO Pages for optimal Core Web Vitals & code splitting
 const SolutionLandingPage = lazy(() => import('../pages/SolutionLandingPage'));

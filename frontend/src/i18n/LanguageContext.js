@@ -1,37 +1,28 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Cookies from "js-cookie";
 import axios from "axios";
 import { BASE_URL } from "../redux/config";
 import { SUPPORTED_LANGUAGES, getLanguageMeta } from "./languages";
 
 import en from "./locales/en.json";
-import hi from "./locales/hi.json";
-import bn from "./locales/bn.json";
-import gu from "./locales/gu.json";
-import mr from "./locales/mr.json";
-import ta from "./locales/ta.json";
-import te from "./locales/te.json";
-import ml from "./locales/ml.json";
-import pa from "./locales/pa.json";
-import kn from "./locales/kn.json";
-import orLocale from "./locales/or.json";
-import as from "./locales/as.json";
-import ur from "./locales/ur.json";
 
 const TRANSLATIONS = {
   en,
-  hi,
-  bn,
-  gu,
-  mr,
-  ta,
-  te,
-  ml,
-  pa,
-  kn,
-  or: orLocale,
-  as,
-  ur,
+};
+
+const LOCALE_LOADERS = {
+  hi: () => import(/* webpackChunkName: "locale-hi" */ "./locales/hi.json"),
+  bn: () => import(/* webpackChunkName: "locale-bn" */ "./locales/bn.json"),
+  gu: () => import(/* webpackChunkName: "locale-gu" */ "./locales/gu.json"),
+  mr: () => import(/* webpackChunkName: "locale-mr" */ "./locales/mr.json"),
+  ta: () => import(/* webpackChunkName: "locale-ta" */ "./locales/ta.json"),
+  te: () => import(/* webpackChunkName: "locale-te" */ "./locales/te.json"),
+  ml: () => import(/* webpackChunkName: "locale-ml" */ "./locales/ml.json"),
+  pa: () => import(/* webpackChunkName: "locale-pa" */ "./locales/pa.json"),
+  kn: () => import(/* webpackChunkName: "locale-kn" */ "./locales/kn.json"),
+  or: () => import(/* webpackChunkName: "locale-or" */ "./locales/or.json"),
+  as: () => import(/* webpackChunkName: "locale-as" */ "./locales/as.json"),
+  ur: () => import(/* webpackChunkName: "locale-ur" */ "./locales/ur.json"),
 };
 
 // Helper to strip leading emojis/symbols and trailing punctuation (: * ?)
@@ -118,6 +109,30 @@ export const LanguageProvider = ({ children }) => {
 
   const [availableLanguages, setAvailableLanguages] = useState(SUPPORTED_LANGUAGES);
   const [loading, setLoading] = useState(false);
+  const [dictVersion, setDictVersion] = useState(0);
+  const hasTranslatedDomRef = useRef(false);
+
+  // Lazy-load non-English locale dictionary on demand
+  useEffect(() => {
+    if (!currentLanguage || currentLanguage === "en" || TRANSLATIONS[currentLanguage]) {
+      return;
+    }
+    const loader = LOCALE_LOADERS[currentLanguage];
+    if (!loader) return;
+    let cancelled = false;
+    loader()
+      .then((mod) => {
+        if (cancelled) return;
+        TRANSLATIONS[currentLanguage] = mod.default || mod;
+        setDictVersion((v) => v + 1);
+      })
+      .catch(() => {
+        // Fallback silently to English dictionary
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentLanguage]);
 
   // Apply RTL/LTR and html lang attribute whenever currentLanguage changes
   useEffect(() => {
@@ -137,6 +152,15 @@ export const LanguageProvider = ({ children }) => {
   // badges, and placeholders across all components dynamically translate into the active language
   useEffect(() => {
     if (typeof window === "undefined" || !document.body) return;
+
+    // Skip full DOM walk on initial English load when nothing was previously translated
+    if (currentLanguage === "en" && !hasTranslatedDomRef.current) {
+      return;
+    }
+    // Wait until non-English locale dictionary finishes lazy loading
+    if (currentLanguage !== "en" && !TRANSLATIONS[currentLanguage]) {
+      return;
+    }
 
     let isTranslating = false;
     let animationFrameId = null;
@@ -301,6 +325,7 @@ export const LanguageProvider = ({ children }) => {
 
       try {
         walk(document.body);
+        hasTranslatedDomRef.current = !isEn;
       } catch (e) {
         // Safe catch
       } finally {
@@ -337,7 +362,7 @@ export const LanguageProvider = ({ children }) => {
       if (animationFrameId) cancelAnimationFrame(animationFrameId);
       observer.disconnect();
     };
-  }, [currentLanguage]);
+  }, [currentLanguage, dictVersion]);
 
   // Fetch active languages from backend if available
   const fetchAvailableLanguages = useCallback(async () => {
@@ -402,7 +427,8 @@ export const LanguageProvider = ({ children }) => {
       }
       return fallback !== undefined ? fallback : key;
     },
-    [currentLanguage]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentLanguage, dictVersion]
   );
 
   // Switch language locally
@@ -486,20 +512,34 @@ export const LanguageProvider = ({ children }) => {
     changeLanguage("en");
   }, [changeLanguage]);
 
-  const value = {
-    currentLanguage,
-    currentMeta: getLanguageMeta(currentLanguage),
-    availableLanguages,
-    t,
-    changeLanguage,
-    updatePersonalLanguage,
-    resetPersonalLanguage,
-    syncLoginLanguage,
-    clearLanguageOnLogout,
-    fetchAvailableLanguages,
-    loading,
-    isRtl: getLanguageMeta(currentLanguage).isRtl,
-  };
+  const value = useMemo(
+    () => ({
+      currentLanguage,
+      currentMeta: getLanguageMeta(currentLanguage),
+      availableLanguages,
+      t,
+      changeLanguage,
+      updatePersonalLanguage,
+      resetPersonalLanguage,
+      syncLoginLanguage,
+      clearLanguageOnLogout,
+      fetchAvailableLanguages,
+      loading,
+      isRtl: getLanguageMeta(currentLanguage).isRtl,
+    }),
+    [
+      currentLanguage,
+      availableLanguages,
+      t,
+      changeLanguage,
+      updatePersonalLanguage,
+      resetPersonalLanguage,
+      syncLoginLanguage,
+      clearLanguageOnLogout,
+      fetchAvailableLanguages,
+      loading,
+    ]
+  );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 };
