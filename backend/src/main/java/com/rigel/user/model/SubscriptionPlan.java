@@ -50,9 +50,8 @@ public class SubscriptionPlan implements Serializable {
     private String proof;
 
     
-    private int branchCount;
     private boolean isMultipleBranch;
-    
+    private int branchCount;
     private int perBranchUser;
     
     @ColumnDefault("false")

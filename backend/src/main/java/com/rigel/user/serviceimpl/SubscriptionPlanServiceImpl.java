@@ -376,8 +376,8 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 	}
 
 	@Override
-	public UserSubscription getSubscriptionPlanByOwnerId(Long ownerId,String branchCode) {
-		return rolesManagementDao.getSubscriptionPlanByOwnerId(ownerId,branchCode);
+	public UserSubscription getSubscriptionPlanByOwnerId(Long ownerId) {
+		return rolesManagementDao.getSubscriptionPlanByOwnerId(ownerId);
 	}
 
 	@Override
@@ -386,8 +386,8 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 	}
 
 	@Override
-	public void deactivateSubscription(Long ownerId, String branchCode) {
-		 subscriptionPlanDao.deactivateSubscription(ownerId, branchCode);		
+	public void deactivateSubscription(Long ownerId) {
+		 subscriptionPlanDao.deactivateSubscription(ownerId);		
 	}
 
 	@Override

@@ -578,7 +578,7 @@ public class UserController {
 			Long roleId = rolesManagementService.getRoleIdByRole(user.getRole());
 			List<MenuDto> menuDto = rolesManagementService.getMenus(roleId, effectiveOwnerId, branchCode);
 			UserSubscriptionDto userSubscriptionDto = Optional.ofNullable(
-					subscriptionPlanService.getSubscriptionPlanByOwnerId(effectiveOwnerId, branchCode)
+					subscriptionPlanService.getSubscriptionPlanByOwnerId(effectiveOwnerId)
 			).map(e -> objectMapper.convertValue(e, UserSubscriptionDto.class)).orElse(null);
 
 			List<LowStockAlert> lowStockAlertList = null;
@@ -682,7 +682,7 @@ public class UserController {
 			Long roleId = rolesManagementService.getRoleIdByRole(user.getRole());
 			List<MenuDto> menuDto = rolesManagementService.getMenus(roleId, effectiveOwnerId, branchCode);
 			UserSubscriptionDto userSubscriptionDto = Optional.ofNullable(
-					subscriptionPlanService.getSubscriptionPlanByOwnerId(effectiveOwnerId, branchCode)
+					subscriptionPlanService.getSubscriptionPlanByOwnerId(effectiveOwnerId)
 			).map(e -> objectMapper.convertValue(e, UserSubscriptionDto.class)).orElse(null);
 
 			List<LowStockAlert> lowStockAlertList = null;
@@ -750,7 +750,7 @@ public class UserController {
 			Long roleId = rolesManagementService.getRoleIdByRole(user.getRole());
 			List<MenuDto> menuDto = rolesManagementService.getMenus(roleId, ownerId, branchCode);
 			UserSubscriptionDto userSubscriptionDto = Optional.ofNullable(
-					subscriptionPlanService.getSubscriptionPlanByOwnerId(ownerId, branchCode)
+					subscriptionPlanService.getSubscriptionPlanByOwnerId(ownerId)
 			).map(e -> objectMapper.convertValue(e, UserSubscriptionDto.class)).orElse(null);
 
 			List<LowStockAlert> lowStockAlertList = null;
@@ -890,7 +890,8 @@ public class UserController {
 		} else if (result.hasFieldErrors()) {
 			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
 		} else {
-			String branchCode = searchCriteria.getBranchCode();
+			String rawBranchCode = searchCriteria.getBranchCode();
+			String optionalBranchCode = (rawBranchCode != null && !rawBranchCode.trim().isEmpty()) ? rawBranchCode.trim() : null;
 			Long ownerId = searchCriteria.getOwnerId() != null ? searchCriteria.getOwnerId() : 0L;
 			String subScriptionCode = searchCriteria.getSubscriptionCode();
 
@@ -898,7 +899,7 @@ public class UserController {
 
 			// 1. Fetch all subscriptions for this owner to verify active and queued status
 			List<UserSubscription> ownerSubs = subscriptionPlanService.userSubscriptionPlanList(
-					SearchCriteria.builder().ownerId(searchCriteria.getOwnerId()).branchCode(branchCode).build()
+					SearchCriteria.builder().ownerId(searchCriteria.getOwnerId()).build()
 			);
 
 			// Check if a renewal is already queued
@@ -917,7 +918,7 @@ public class UserController {
 			}
 
 			// Check active subscription
-			UserSubscription userSubscription = subscriptionPlanService.getSubscriptionPlanByOwnerId(ownerId, branchCode);
+			UserSubscription userSubscription = subscriptionPlanService.getSubscriptionPlanByOwnerId(ownerId);
 			boolean queueNext = false;
 			LocalDateTime activeEndAt = null;
 
@@ -991,7 +992,9 @@ public class UserController {
 					&& payableAmount > 0) {
 				Map<String, String> notes = new HashMap<>();
 				notes.put("userId", String.valueOf(ownerId));
-				notes.put("branchCode", branchCode);
+				if (optionalBranchCode != null) {
+					notes.put("branchCode", optionalBranchCode);
+				}
 				notes.put("subscriptionCode", subScriptionCode);
 				notes.put("subscriptionName", subscriptionPlan.getSubscriptionName());
 				notes.put("isQueued", String.valueOf(queueNext));
@@ -1013,7 +1016,7 @@ public class UserController {
 					try {
 						superAdminDao.savePaymentTransaction(com.rigel.user.model.PaymentTransaction.builder()
 								.ownerId(ownerId)
-								.branchCode(branchCode)
+								.branchCode(optionalBranchCode)
 								.subscriptionCode(subScriptionCode)
 								.subscriptionName(subscriptionPlan.getSubscriptionName())
 								.orderId(String.valueOf(orderDetails.get("orderId")))
@@ -1091,7 +1094,6 @@ public class UserController {
 			userSubscriptionNew.setSubscriptionStartAt(startAt);
 			userSubscriptionNew.setSubscriptionEndAt(endAt);
 			userSubscriptionNew.setSubscriptionDuration(planMonths);
-			userSubscriptionNew.setBranchCode(branchCode);
 			userSubscriptionNew.setOwnerId(ownerId);
 			userSubscriptionNew.setActive(!queueNext);
 			userSubscriptionNew.setStatus(true);
@@ -1115,7 +1117,7 @@ public class UserController {
 
 			if (appliedCouponCode != null && discountCouponService != null) {
 				try {
-					discountCouponService.recordRedemption(appliedCouponCode, ownerId, branchCode,
+					discountCouponService.recordRedemption(appliedCouponCode, ownerId, optionalBranchCode,
 							userSubscriptionNew, gatewayUsed, finalPaymentId);
 				} catch (Exception ignored) {}
 			}
@@ -1141,7 +1143,7 @@ public class UserController {
 					} else {
 						savedTx = superAdminDao.savePaymentTransaction(com.rigel.user.model.PaymentTransaction.builder()
 								.ownerId(ownerId)
-								.branchCode(branchCode)
+								.branchCode(optionalBranchCode)
 								.subscriptionId(userSubscriptionNew.getId())
 								.subscriptionCode(subScriptionCode)
 								.subscriptionName(subscriptionPlan.getSubscriptionName())
@@ -1201,11 +1203,12 @@ public class UserController {
 			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
 		}
 
-		String branchCode = searchCriteria.getBranchCode();
+		String rawBranchCode = searchCriteria.getBranchCode();
+		String optionalBranchCode = (rawBranchCode != null && !rawBranchCode.trim().isEmpty()) ? rawBranchCode.trim() : null;
 		Long ownerId = searchCriteria.getOwnerId() != null ? searchCriteria.getOwnerId() : 0L;
 		String subScriptionCode = searchCriteria.getSubscriptionCode();
 
-		UserSubscription userSubscription = subscriptionPlanService.getSubscriptionPlanByOwnerId(ownerId, branchCode);
+		UserSubscription userSubscription = subscriptionPlanService.getSubscriptionPlanByOwnerId(ownerId);
 		LocalDateTime now = LocalDateTime.now();
 		boolean queueNext = false;
 		LocalDateTime activeEndAt = null;
@@ -1259,7 +1262,9 @@ public class UserController {
 
 		Map<String, String> notes = new HashMap<>();
 		notes.put("userId", String.valueOf(ownerId));
-		notes.put("branchCode", branchCode);
+		if (optionalBranchCode != null) {
+			notes.put("branchCode", optionalBranchCode);
+		}
 		notes.put("subscriptionCode", subScriptionCode);
 		notes.put("subscriptionName", subscriptionPlan.getSubscriptionName());
 		notes.put("isQueued", String.valueOf(queueNext));
@@ -1281,7 +1286,7 @@ public class UserController {
 			try {
 				superAdminDao.savePaymentTransaction(com.rigel.user.model.PaymentTransaction.builder()
 						.ownerId(ownerId)
-						.branchCode(branchCode)
+						.branchCode(optionalBranchCode)
 						.subscriptionCode(subScriptionCode)
 						.subscriptionName(subscriptionPlan.getSubscriptionName())
 						.orderId(String.valueOf(orderDetails.get("orderId")))
@@ -1463,8 +1468,7 @@ public class UserController {
 		Map<String, Object> data = new HashMap<>();
 
 		Long ownerId = searchCriteria.getOwnerId() != null ? searchCriteria.getOwnerId() : 0L;
-		String branchCode = searchCriteria.getBranchCode();
-		UserSubscription sub = subscriptionPlanService.getSubscriptionPlanByOwnerId(ownerId, branchCode);
+		UserSubscription sub = subscriptionPlanService.getSubscriptionPlanByOwnerId(ownerId);
 		LocalDateTime now = LocalDateTime.now();
 
 		if (sub != null && sub.isStatus() && sub.isActive() && !sub.isQueued()) {

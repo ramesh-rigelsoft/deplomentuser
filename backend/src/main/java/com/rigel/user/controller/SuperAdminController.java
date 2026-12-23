@@ -341,10 +341,10 @@ public class SuperAdminController {
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/owners/{id}/branches/{branchCode}/cash-subscription")
+    @PostMapping({"/owners/{id}/cash-subscription", "/owners/{id}/branches/{branchCode}/cash-subscription"})
     public ResponseEntity<Map<String, Object>> processBranchCashSubscription(
             @PathVariable Long id,
-            @PathVariable String branchCode,
+            @PathVariable(required = false) String branchCode,
             @RequestBody Map<String, Object> body,
             HttpServletRequest request) {
 

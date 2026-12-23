@@ -35,7 +35,7 @@ public interface IRolesManagementDao {
 	public SubscriptionPlan saveSubscriptionPlan(SubscriptionPlan subscription);
 	public SubscriptionPlan findBySubscriptionCode(String code);
 	
-	public UserSubscription getSubscriptionPlanByOwnerId(Long ownerId,String branchCode);
+	public UserSubscription getSubscriptionPlanByOwnerId(Long ownerId);
 
 
 }

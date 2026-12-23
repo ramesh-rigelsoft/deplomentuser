@@ -15,11 +15,11 @@ public interface ISubscriptionPlanService {
   
   public List<UserSubscription> userSubscriptionPlanList(SearchCriteria searchCriteria);  
   
-  public UserSubscription getSubscriptionPlanByOwnerId(Long ownerId,String branchCode);
+  public UserSubscription getSubscriptionPlanByOwnerId(Long ownerId);
   
   public UserSubscription saveUserSubscriptionPlan(UserSubscription userSubscriptionPlan);
   public UserSubscriptionLog saveUserSubscriptionLogPlan(UserSubscriptionLog userSubscriptionPlan);
   
-  public void deactivateSubscription(Long ownerId, String branchCode);
+  public void deactivateSubscription(Long ownerId);
 
 }

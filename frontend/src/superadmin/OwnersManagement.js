@@ -187,7 +187,7 @@ const OwnersManagement = () => {
     }
   };
 
-  const openCashSubscriptionModal = (branch) => {
+  const openCashSubscriptionModal = (branch = null) => {
     if (activePlans.length === 0) {
       fetchActivePlans();
     }
@@ -195,10 +195,18 @@ const OwnersManagement = () => {
       fetchActiveCoupons();
     }
     const defaultPlanCode =
+      ownerDetail?.currentSubscription?.planCode ||
+      ownerDetail?.latestSubscription?.planCode ||
       branch?.activeSubscription?.planCode ||
       branch?.latestSubscription?.planCode ||
       (activePlans[0] ? activePlans[0].subscriptionCode : "");
-    setCashSubBranch(branch);
+    setCashSubBranch(
+      branch || {
+        ownerLevel: true,
+        activeSubscription: ownerDetail?.currentSubscription || null,
+        queuedSubscription: ownerDetail?.queuedSubscription || null,
+      }
+    );
     setCashPlanCode(defaultPlanCode);
     setCashReceiptNo("");
     setCashRemarks("");
@@ -278,8 +286,11 @@ const OwnersManagement = () => {
     }
     setCashSubmitting(true);
     try {
+      const cashUrl = cashSubBranch?.branchCode
+        ? `/owners/${selectedOwnerId}/branches/${encodeURIComponent(cashSubBranch.branchCode)}/cash-subscription`
+        : `/owners/${selectedOwnerId}/cash-subscription`;
       const res = await superadminApi.post(
-        `/owners/${selectedOwnerId}/branches/${encodeURIComponent(cashSubBranch.branchCode)}/cash-subscription`,
+        cashUrl,
         {
           subscriptionCode: cashPlanCode,
           cashReceiptNo: cashReceiptNo.trim() || null,
@@ -287,7 +298,7 @@ const OwnersManagement = () => {
           couponCode: cashCouponApplied?.couponCode || null,
         }
       );
-      toast.success(res?.data?.message || "Branch cash subscription completed!");
+      toast.success(res?.data?.message || "Cash subscription completed!");
       setCashSubBranch(null);
       setCashCouponApplied(null);
       setCashCouponInput("");
@@ -885,10 +896,43 @@ const OwnersManagement = () => {
                       marginBottom: "1.5rem",
                     }}
                   >
-                    <h4 style={{ margin: "0 0 0.85rem", fontSize: "1rem", color: "#1e40af", fontWeight: 700 }}>
-                      <i className="fa fa-shield" style={{ marginRight: "0.4rem" }} />
-                      Current Active Subscription
-                    </h4>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", flexWrap: "wrap", marginBottom: "0.85rem" }}>
+                      <h4 style={{ margin: 0, fontSize: "1rem", color: "#1e40af", fontWeight: 700 }}>
+                        <i className="fa fa-shield" style={{ marginRight: "0.4rem" }} />
+                        Current Active Subscription (Owner Level)
+                      </h4>
+                      <button
+                        type="button"
+                        disabled={Boolean(ownerDetail.queuedSubscription)}
+                        onClick={() => openCashSubscriptionModal(null)}
+                        style={{
+                          backgroundColor: ownerDetail.queuedSubscription
+                            ? "#94a3b8"
+                            : ownerDetail.currentSubscription
+                            ? "#d97706"
+                            : "#059669",
+                          color: "#ffffff",
+                          border: "none",
+                          borderRadius: "6px",
+                          padding: "0.35rem 0.85rem",
+                          fontSize: "0.78rem",
+                          fontWeight: 600,
+                          cursor: ownerDetail.queuedSubscription ? "not-allowed" : "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "0.35rem",
+                        }}
+                      >
+                        <i className="fa fa-money" />
+                        <span>
+                          {ownerDetail.queuedSubscription
+                            ? "Renewal Queued"
+                            : ownerDetail.currentSubscription
+                            ? "Renew (Cash)"
+                            : "Subscribe (Cash)"}
+                        </span>
+                      </button>
+                    </div>
                     {ownerDetail.currentSubscription ? (
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", fontSize: "0.85rem" }}>
                         <div><strong>Plan Name:</strong> {ownerDetail.currentSubscription.planName} ({ownerDetail.currentSubscription.planCode})</div>
@@ -1336,11 +1380,12 @@ const OwnersManagement = () => {
               <div>
                 <h5 style={{ margin: 0, fontWeight: 700, fontSize: "1.05rem" }}>
                   {cashSubBranch.activeSubscription
-                    ? "Branch Cash Renewal"
-                    : "Branch Cash Subscription"}
+                    ? "Owner Cash Renewal"
+                    : "Owner Cash Subscription"}
                 </h5>
                 <small style={{ opacity: 0.9 }}>
-                  {cashSubBranch.branchName} ({cashSubBranch.branchCode})
+                  {ownerDetail?.owner?.name || `Owner #${selectedOwnerId}`} (ID: #{selectedOwnerId})
+                  {cashSubBranch.branchCode ? ` · ${cashSubBranch.branchCode}` : ""}
                 </small>
               </div>
               <button

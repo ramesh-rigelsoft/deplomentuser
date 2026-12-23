@@ -79,7 +79,7 @@ const SuperAdminSubscriptions = () => {
         <form onSubmit={handleSearchSubmit} style={{ display: "flex", gap: "0.5rem", flex: 1, minWidth: "260px" }}>
           <input
             type="text"
-            placeholder="Search by owner name, plan name, or branch..."
+            placeholder="Search by owner name or plan name/code..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{

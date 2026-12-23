@@ -33,15 +33,13 @@ public class SubscriptionPlanDaoImpl implements ISubscriptionPlanDao {
 	}
 	
 	@Override
-	public void deactivateSubscription(Long ownerId, String branchCode) {
+	public void deactivateSubscription(Long ownerId) {
 
 	    entityManager.createQuery(
 	            "UPDATE UserSubscription u " +
 	            "SET u.status = false " +
-	            "WHERE u.ownerId = :ownerId " +
-	            "AND u.branchCode = :branchCode")
+	            "WHERE u.ownerId = :ownerId")
 	        .setParameter("ownerId", ownerId)
-	        .setParameter("branchCode", branchCode)
 	        .executeUpdate();
 	}
 
@@ -70,15 +68,9 @@ public class SubscriptionPlanDaoImpl implements ISubscriptionPlanDao {
 //		System.out.println("searchCriteria.getUserId()----"+searchCriteria.getUserId());
 		StringBuilder jpql = new StringBuilder();
 		jpql.append("SELECT us FROM UserSubscription us WHERE us.ownerId = :ownerId ");
-		if (searchCriteria.getBranchCode() != null && !searchCriteria.getBranchCode().strip().isEmpty()) {
-			jpql.append("AND us.branchCode = :branchCode ");
-		}
 		jpql.append("ORDER BY us.createdAt DESC");
 		TypedQuery<UserSubscription> query = entityManager.createQuery(jpql.toString(), UserSubscription.class);
 		query.setParameter("ownerId", searchCriteria.getOwnerId() != null ? searchCriteria.getOwnerId() : 0L);
-		if (searchCriteria.getBranchCode() != null && !searchCriteria.getBranchCode().strip().isEmpty()) {
-			query.setParameter("branchCode", searchCriteria.getBranchCode());
-		}
 
 		return query.getResultList();
 	}

@@ -223,7 +223,7 @@ public class SuperAdminDaoImpl implements ISuperAdminDao {
         }
 
         if (search != null && !search.trim().isEmpty()) {
-            jpql.append("AND (LOWER(us.subscriptionName) LIKE :search OR LOWER(us.subscriptionCode) LIKE :search OR us.branchCode LIKE :search) ");
+            jpql.append("AND (LOWER(us.subscriptionName) LIKE :search OR LOWER(us.subscriptionCode) LIKE :search) ");
             params.put("search", "%" + search.trim().toLowerCase() + "%");
         }
 

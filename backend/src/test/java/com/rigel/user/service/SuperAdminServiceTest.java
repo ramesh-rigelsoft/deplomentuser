@@ -179,13 +179,13 @@ public class SuperAdminServiceTest {
         // 2. Renewal on active branch via Cash -> QUEUED starting at current expiry
         LocalDateTime exp = LocalDateTime.now().plusDays(15);
         UserSubscription existingActive = UserSubscription.builder()
-                .id("sub-101").ownerId(2L).branchCode("BR001").subscriptionName("BASIC")
+                .id("sub-101").ownerId(2L).subscriptionName("BASIC")
                 .status(true).active(true).isQueued(false)
                 .subscriptionStartAt(LocalDateTime.now().minusMonths(11)).subscriptionEndAt(exp).month(12)
                 .build();
         when(superAdminDao.getSubscriptionsByOwnerId(2L)).thenReturn(Collections.singletonList(existingActive));
         Map<String, Object> queuedRes = superAdminService.processBranchCashSubscription(
-                2L, "BR001", "RASUB01", "RCPT-002", "Early renewal cash", "superadmin", null);
+                2L, null, "RASUB01", "RCPT-002", "Early renewal cash", "superadmin", null);
         assertEquals("QUEUED", queuedRes.get("status"));
         assertEquals(true, queuedRes.get("isQueued"));
         assertEquals(exp, queuedRes.get("startDate"));
@@ -614,7 +614,7 @@ public class SuperAdminServiceTest {
             return us;
         });
 
-        superAdminService.processBranchCashSubscription(5L, "BR005", "ENT55", "RCPT-55", "Cash", "superadmin", null);
+        superAdminService.processBranchCashSubscription(5L, null, "ENT55", "RCPT-55", "Cash", "superadmin", null);
 
         UserSubscription sub = captured[0];
         assertNotNull(sub);

@@ -204,7 +204,7 @@ public class UserAccessController {
 			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
 		} else {
 			
-			UserSubscription subscription = subscriptionPlanService.getSubscriptionPlanByOwnerId(userDtoReq.getOwnerId(), userDtoReq.getBranchCode());
+			UserSubscription subscription = subscriptionPlanService.getSubscriptionPlanByOwnerId(userDtoReq.getOwnerId());
 			UserSubscriptionDto userSubscriptionDto = null;
 			int userCount=0;
 			if (subscription == null) {

@@ -12,7 +12,7 @@ import com.rigel.user.model.dto.SearchCriteria;
 public interface ISubscriptionPlanDao {
 	
     public UserSubscription saveUserSubscription(UserSubscription userSubscription);
-    public void deactivateSubscription(Long ownerId, String branchCode);
+    public void deactivateSubscription(Long ownerId);
     public UserSubscriptionLog saveUserSubscriptionLogPlan(UserSubscriptionLog userSubscriptionPlan);
     public List<SubscriptionPlan> subscriptionPlanList();
     public List<UserSubscription> userSubscriptionPlanList(SearchCriteria searchCriteria);  

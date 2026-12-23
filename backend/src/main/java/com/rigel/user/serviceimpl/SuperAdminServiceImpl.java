@@ -750,7 +750,6 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             subMap.put("couponCode", s.getCouponCode());
             subMap.put("amountPerMonth", s.getAmountPerMonth());
             subMap.put("duration", s.getSubscriptionDuration() > 0 ? s.getSubscriptionDuration() : s.getMonth());
-            subMap.put("branchCode", s.getBranchCode());
             subMap.put("startDate", s.getSubscriptionStartAt());
             subMap.put("expiryDate", s.getSubscriptionEndAt());
             subMap.put("orderId", s.getRazorpayOrderId());
@@ -773,10 +772,48 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         }
         details.put("subscriptionHistory", subHistory);
 
-        // 4. Branches & Language / Subscription Configuration
+        // 4. Branches & Language / Owner-level Subscription Configuration
         List<OfficeBranch> branches = superAdminDao.getBranchesByOwnerId(ownerId);
         List<Map<String, Object>> branchList = new ArrayList<>();
         LocalDateTime now = LocalDateTime.now();
+
+        Map<String, Object> ownerActiveSub = null;
+        Map<String, Object> ownerQueuedSub = null;
+        Map<String, Object> ownerLatestSub = subHistory.isEmpty() ? null : subHistory.get(0);
+
+        for (Map<String, Object> subMap : subHistory) {
+            String subStatus = String.valueOf(subMap.get("status"));
+            if ("ACTIVE".equalsIgnoreCase(subStatus) && ownerActiveSub == null) {
+                Object expObj = subMap.get("expiryDate");
+                boolean stillValid = true;
+                if (expObj instanceof LocalDateTime && now.isAfter((LocalDateTime) expObj)) {
+                    stillValid = false;
+                }
+                if (stillValid) {
+                    ownerActiveSub = subMap;
+                }
+            } else if ("QUEUED".equalsIgnoreCase(subStatus) && ownerQueuedSub == null) {
+                ownerQueuedSub = subMap;
+            }
+        }
+
+        String ownerSubscriptionStatus;
+        if (ownerQueuedSub != null && ownerActiveSub != null) {
+            ownerSubscriptionStatus = "ACTIVE_WITH_QUEUED_RENEWAL";
+        } else if (ownerQueuedSub != null) {
+            ownerSubscriptionStatus = "QUEUED";
+        } else if (ownerActiveSub != null) {
+            ownerSubscriptionStatus = "ACTIVE";
+        } else if (ownerLatestSub != null) {
+            ownerSubscriptionStatus = "EXPIRED";
+        } else {
+            ownerSubscriptionStatus = "NO_SUBSCRIPTION";
+        }
+
+        details.put("queuedSubscription", ownerQueuedSub);
+        details.put("latestSubscription", ownerLatestSub);
+        details.put("subscriptionStatus", ownerSubscriptionStatus);
+
         for (OfficeBranch b : branches) {
             Map<String, Object> bm = new HashMap<>();
             bm.put("id", b.getId());
@@ -794,48 +831,10 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             bm.put("shopType", b.getShopType());
             bm.put("createdAt", b.getCreatedAt());
 
-            Map<String, Object> branchActiveSub = null;
-            Map<String, Object> branchQueuedSub = null;
-            Map<String, Object> branchLatestSub = null;
-
-            for (Map<String, Object> subMap : subHistory) {
-                Object subBranchObj = subMap.get("branchCode");
-                String subBranch = subBranchObj != null ? String.valueOf(subBranchObj) : "";
-                if (!subBranch.equalsIgnoreCase(b.getBranchCode())) {
-                    continue;
-                }
-                if (branchLatestSub == null) {
-                    branchLatestSub = subMap;
-                }
-                String subStatus = String.valueOf(subMap.get("status"));
-                if ("ACTIVE".equalsIgnoreCase(subStatus) && branchActiveSub == null) {
-                    Object expObj = subMap.get("expiryDate");
-                    boolean stillValid = true;
-                    if (expObj instanceof LocalDateTime && now.isAfter((LocalDateTime) expObj)) {
-                        stillValid = false;
-                    }
-                    if (stillValid) {
-                        branchActiveSub = subMap;
-                    }
-                } else if ("QUEUED".equalsIgnoreCase(subStatus) && branchQueuedSub == null) {
-                    branchQueuedSub = subMap;
-                }
-            }
-
-            bm.put("activeSubscription", branchActiveSub);
-            bm.put("queuedSubscription", branchQueuedSub);
-            bm.put("latestSubscription", branchLatestSub);
-            if (branchQueuedSub != null && branchActiveSub != null) {
-                bm.put("subscriptionStatus", "ACTIVE_WITH_QUEUED_RENEWAL");
-            } else if (branchQueuedSub != null) {
-                bm.put("subscriptionStatus", "QUEUED");
-            } else if (branchActiveSub != null) {
-                bm.put("subscriptionStatus", "ACTIVE");
-            } else if (branchLatestSub != null) {
-                bm.put("subscriptionStatus", "EXPIRED");
-            } else {
-                bm.put("subscriptionStatus", "NO_SUBSCRIPTION");
-            }
+            bm.put("activeSubscription", ownerActiveSub);
+            bm.put("queuedSubscription", ownerQueuedSub);
+            bm.put("latestSubscription", ownerLatestSub);
+            bm.put("subscriptionStatus", ownerSubscriptionStatus);
 
             branchList.add(bm);
         }
@@ -873,25 +872,24 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             throw new TaskTitleNotFound("Owner not found with ID: " + ownerId);
         }
 
-        if (branchCode == null || branchCode.trim().isEmpty()) {
-            throw new BadGatewayRequest("Branch code is required.");
-        }
         if (subscriptionCode == null || subscriptionCode.trim().isEmpty()) {
             throw new BadGatewayRequest("Subscription plan selection is required.");
         }
 
         List<OfficeBranch> ownerBranches = superAdminDao.getBranchesByOwnerId(ownerId);
         OfficeBranch targetBranch = null;
-        if (ownerBranches != null) {
+        if (branchCode != null && !branchCode.trim().isEmpty() && ownerBranches != null) {
             for (OfficeBranch b : ownerBranches) {
                 if (b.getBranchCode() != null && b.getBranchCode().equalsIgnoreCase(branchCode.trim())) {
                     targetBranch = b;
                     break;
                 }
             }
-        }
-        if (targetBranch == null) {
-            throw new TaskTitleNotFound("Branch '" + branchCode + "' not found for owner ID: " + ownerId);
+            if (targetBranch == null) {
+                throw new TaskTitleNotFound("Branch '" + branchCode + "' not found for owner ID: " + ownerId);
+            }
+        } else if (ownerBranches != null && !ownerBranches.isEmpty()) {
+            targetBranch = ownerBranches.get(0);
         }
 
         SubscriptionPlan plan = superAdminDao.getPlanByCode(subscriptionCode.trim());
@@ -903,7 +901,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         }
 
         LocalDateTime now = LocalDateTime.now();
-        String canonicalBranchCode = targetBranch.getBranchCode();
+        String canonicalBranchCode = targetBranch != null ? targetBranch.getBranchCode() : null;
         List<UserSubscription> existingSubs = superAdminDao.getSubscriptionsByOwnerId(ownerId);
 
         UserSubscription alreadyQueued = null;
@@ -911,9 +909,6 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
 
         if (existingSubs != null) {
             for (UserSubscription s : existingSubs) {
-                if (s.getBranchCode() == null || !s.getBranchCode().equalsIgnoreCase(canonicalBranchCode)) {
-                    continue;
-                }
                 if (s.isStatus() && (s.isQueued() || "QUEUED".equalsIgnoreCase(s.getQueueStatus()))) {
                     if (alreadyQueued == null) {
                         alreadyQueued = s;
@@ -930,7 +925,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             String startStr = alreadyQueued.getSubscriptionStartAt() != null
                     ? alreadyQueued.getSubscriptionStartAt().toLocalDate().toString()
                     : "next cycle";
-            throw new BadGatewayRequest("Branch '" + canonicalBranchCode + "' already has a queued renewal ("
+            throw new BadGatewayRequest("Owner #" + ownerId + " already has a queued renewal ("
                     + alreadyQueued.getSubscriptionName() + ") starting on " + startStr + ".");
         }
 
@@ -983,7 +978,6 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
 
         UserSubscription newSub = UserSubscription.builder()
                 .ownerId(ownerId)
-                .branchCode(canonicalBranchCode)
                 .status(true)
                 .active(!queueNext)
                 .subscriptionName(plan.getSubscriptionName())
@@ -1043,7 +1037,6 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             try {
                 UserSubscriptionLog log = UserSubscriptionLog.builder()
                         .ownerId(ownerId)
-                        .branchCode(canonicalBranchCode)
                         .status(true)
                         .active(!queueNext)
                         .subscriptionName(plan.getSubscriptionName())
@@ -1121,10 +1114,12 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         try {
             superAdminDao.saveAuditLog(SuperAdminAuditLog.builder()
                     .adminUsername(adminUsername)
-                    .action(queueNext ? "CASH_BRANCH_RENEWAL" : "CASH_BRANCH_SUBSCRIPTION")
+                    .action(queueNext ? "CASH_RENEWAL" : "CASH_SUBSCRIPTION")
                     .entityType("USER_SUBSCRIPTION")
                     .entityId(String.valueOf(newSub.getId()))
-                    .details("Owner #" + ownerId + " | Branch: " + canonicalBranchCode + " | Plan: "
+                    .details("Owner #" + ownerId
+                            + (canonicalBranchCode != null ? (" | Branch: " + canonicalBranchCode) : "")
+                            + " | Plan: "
                             + plan.getSubscriptionName() + " (" + plan.getSubscriptionCode() + ") | Cash: Rs."
                             + finalAmount
                             + (appliedCouponCode != null ? (" | Coupon: " + appliedCouponCode + " (-Rs." + discountAmount + ")") : "")
@@ -1139,10 +1134,13 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         if (emailService != null && ownerEmail != null && !ownerEmail.isEmpty() && !"-".equals(ownerEmail)) {
             try {
                 String actionLabel = queueNext ? "Queued Renewal" : "Activated";
+                String branchLine = targetBranch != null
+                        ? ("<b>Primary Branch:</b> " + targetBranch.getBranchName() + " (" + canonicalBranchCode + ")<br/>")
+                        : "";
                 String bodyHtml = "<p>Hello <b>" + owner.getName() + "</b>,</p>"
-                        + "<p>Your branch subscription has been <b>" + actionLabel + "</b> via <b>Cash Payment</b>.</p>"
+                        + "<p>Your account subscription has been <b>" + actionLabel + "</b> via <b>Cash Payment</b>.</p>"
                         + "<p style='background:#f0fdf4;padding:12px 16px;border-radius:8px;border-left:4px solid #16a34a;'>"
-                        + "<b>Branch:</b> " + targetBranch.getBranchName() + " (" + canonicalBranchCode + ")<br/>"
+                        + branchLine
                         + "<b>Plan:</b> " + plan.getSubscriptionName() + " (" + plan.getSubscriptionCode() + ")<br/>"
                         + "<b>Duration:</b> " + planMonths + " Month(s)<br/>"
                         + (appliedCouponCode != null
@@ -1155,9 +1153,9 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                         + "<b>Expiry Date:</b> " + endAt.toLocalDate() + "</p>";
                 emailService.sendGenericHtmlEmailAsync(
                         ownerEmail,
-                        "Branch Subscription " + actionLabel + " (" + canonicalBranchCode + ") | QunicApp",
-                        emailService.wrapBrandedEmail("Branch Cash Subscription " + actionLabel,
-                                "Branch Code: " + canonicalBranchCode, bodyHtml)
+                        "Subscription " + actionLabel + " | QunicApp",
+                        emailService.wrapBrandedEmail("Cash Subscription " + actionLabel,
+                                "Owner ID: #" + ownerId, bodyHtml)
                 );
             } catch (Exception e) {
                 logger.warn("Could not queue cash subscription email for ownerId={}: {}", ownerId, e.getMessage());
@@ -1165,16 +1163,16 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         }
 
         String msg = queueNext
-                ? "Branch '" + canonicalBranchCode + "' renewal (" + plan.getSubscriptionName()
+                ? "Owner #" + ownerId + " renewal (" + plan.getSubscriptionName()
                     + ") paid via Cash and queued to start on " + startAt.toLocalDate() + "."
-                : "Branch '" + canonicalBranchCode + "' subscribed to " + plan.getSubscriptionName()
+                : "Owner #" + ownerId + " subscribed to " + plan.getSubscriptionName()
                     + " via Cash until " + endAt.toLocalDate() + ".";
 
         Map<String, Object> result = new HashMap<>();
         result.put("subscriptionId", newSub.getId());
         result.put("ownerId", ownerId);
         result.put("branchCode", canonicalBranchCode);
-        result.put("branchName", targetBranch.getBranchName());
+        result.put("branchName", targetBranch != null ? targetBranch.getBranchName() : null);
         result.put("planName", plan.getSubscriptionName());
         result.put("planCode", plan.getSubscriptionCode());
         result.put("amount", finalAmount);
@@ -1232,7 +1230,6 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             map.put("discountAmount", s.getDiscountAmount() != null ? s.getDiscountAmount() : 0.0);
             map.put("couponCode", s.getCouponCode());
             map.put("duration", s.getSubscriptionDuration() > 0 ? s.getSubscriptionDuration() : s.getMonth());
-            map.put("branchCode", s.getBranchCode());
             map.put("startDate", s.getSubscriptionStartAt());
             map.put("expiryDate", s.getSubscriptionEndAt());
             map.put("orderId", s.getRazorpayOrderId());
@@ -1411,6 +1408,13 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                     branchCache.put(bcKey, superAdminDao.getBranchByCode(tx.getBranchCode().trim()));
                 }
                 branch = branchCache.get(bcKey);
+            } else if (tx.getOwnerId() != null && tx.getOwnerId() > 0L) {
+                String ownerKey = "__OWNER__" + tx.getOwnerId();
+                if (!branchCache.containsKey(ownerKey)) {
+                    List<OfficeBranch> ownerBranches = superAdminDao.getBranchesByOwnerId(tx.getOwnerId());
+                    branchCache.put(ownerKey, (ownerBranches != null && !ownerBranches.isEmpty()) ? ownerBranches.get(0) : null);
+                }
+                branch = branchCache.get(ownerKey);
             }
 
             OnlineOrder onlineOrder = null;

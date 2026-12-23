@@ -338,8 +338,9 @@ const SubscriptionPlanList = () => {
 
   const buildSubscriptionSlip = (sub, extra = {}) => {
     const { ownerName, ownerEmail, ownerMobile } = getOwnerDisplayInfo();
-    const bCode = sub?.branchCode || extra.branchCode || "-";
-    const br = getBranchByCode(bCode);
+    const bCode = sub?.branchCode || extra.branchCode || "";
+    const br = getBranchByCode(bCode) || branches[0] || null;
+    const displayBranchCode = bCode || br?.branchCode || "-";
     const months = sub?.subscriptionDuration || sub?.month || extra.month || 1;
     const startDt = sub?.subscriptionStartAt || extra.startDate || new Date().toISOString();
     const expDt = getSubscriptionExpiryDate({ ...sub, subscriptionStartAt: startDt, month: months }) || extra.expiryDate;
@@ -370,7 +371,7 @@ const SubscriptionPlanList = () => {
       ownerName,
       ownerEmail,
       ownerMobile,
-      branchCode: bCode,
+      branchCode: displayBranchCode,
       branchName: br?.branchName || "",
       customer: {
         name: ownerName,
@@ -430,7 +431,7 @@ const SubscriptionPlanList = () => {
       ownerName,
       ownerEmail,
       ownerMobile,
-      branchCode: bCode,
+      branchCode: displayBranchCode,
       branchName: br?.branchName || "",
       customer: {
         name: ownerName,
@@ -814,14 +815,8 @@ const SubscriptionPlanList = () => {
       return;
     }
 
-    if (!branchCode) {
-      fail("Please select a branch.");
-      return;
-    }
-
     const paymentData = {
       ownerId,
-      branchCode: branchCode,
       subscriptionCode: subscriptionCode,
       isQueued: isQueueSelected,
       ...(appliedCoupon?.couponCode ? { couponCode: appliedCoupon.couponCode } : {}),
@@ -830,7 +825,7 @@ const SubscriptionPlanList = () => {
     const planSnapshot = {
       subscriptionName: selectedPlan.subscriptionName,
       subscriptionCode: subscriptionCode,
-      branchCode: branchCode,
+      branchCode: branches[0]?.branchCode || "",
       month: selectedPlan.month,
       amountPerMonth: selectedPlan.amountPerMonth,
       gst: selectedPlan.gst,
@@ -1274,8 +1269,9 @@ const SubscriptionPlanList = () => {
               </span>
               <h2 className="sp-current__name">{activeSub.subscriptionName}</h2>
               <p className="sp-current__meta">
-                {activeSub.subscriptionType || "Subscription"} · Branch{" "}
-                {activeSub.branchCode || "Primary"}
+                {activeSub.subscriptionType || "Subscription"} ·{" "}
+                {activeSub.branchCount || 1}{" "}
+                {(activeSub.branchCount || 1) === 1 ? "Branch" : "Branches"}
               </p>
               {activeExpiringSoon && (
                 <div style={{ marginTop: 16 }}>
@@ -1413,27 +1409,6 @@ const SubscriptionPlanList = () => {
 
           <div className="sp-checkout">
             <div className="sp-checkout__main">
-              <div className="sp-field">
-                <label htmlFor="sp-branch">Branch</label>
-                <select
-                  id="sp-branch"
-                  className="sp-select"
-                  value={branchCode}
-                  onChange={(e) => setBranchCode(e.target.value)}
-                >
-                  <option value="">Select a branch</option>
-                  {branchLoading ? (
-                    <option disabled>Loading branches...</option>
-                  ) : (
-                    branches.map((branch) => (
-                      <option key={branch.id} value={branch.branchCode}>
-                        {branch.branchCode} - {branch.branchName}
-                      </option>
-                    ))
-                  )}
-                </select>
-              </div>
-
               <div className="sp-field">
                 <label htmlFor="sp-coupon">Discount coupon</label>
                 <div className="sp-inline">
@@ -1583,8 +1558,8 @@ const SubscriptionPlanList = () => {
               <dd>{viewSubscription.subscriptionType || "-"}</dd>
             </div>
             <div>
-              <dt>Branch</dt>
-              <dd>{viewSubscription.branchCode || "-"}</dd>
+              <dt>Max branches</dt>
+              <dd>{viewSubscription.branchCount || 1}</dd>
             </div>
             <div>
               <dt>Duration</dt>
@@ -1623,10 +1598,6 @@ const SubscriptionPlanList = () => {
             <div>
               <dt>Multi user login</dt>
               <dd>{isMultipleUser(viewSubscription) ? "Yes" : "No"}</dd>
-            </div>
-            <div>
-              <dt>Total user count</dt>
-              <dd>{viewSubscription.totalUserCount ?? viewSubscription.userCount ?? 0}</dd>
             </div>
             <div className="sp-detail__wide">
               <dt>Permissions</dt>
@@ -1887,7 +1858,7 @@ const SubscriptionPlanList = () => {
               <tr>
                 <th>#</th>
                 <th>Plan</th>
-                <th>Branch</th>
+                <th>Branches</th>
                 <th>Amount</th>
                 <th>Validity</th>
                 <th>Days left</th>
@@ -1933,7 +1904,7 @@ const SubscriptionPlanList = () => {
                         </span>
                       </td>
 
-                      <td>{subscription.branchCode || "-"}</td>
+                      <td>{subscription.branchCount || 1}</td>
 
                       <td>
                         {money(subscription.totalAmount)}
@@ -2088,8 +2059,8 @@ const SubscriptionPlanList = () => {
                       <span>{isMultipleUser(plan) ? "Yes" : "No"}</span>
                     </li>
                     <li>
-                      <span>Total user count</span>
-                      <span>{plan.totalUserCount ?? plan.userCount ?? 0}</span>
+                      <span>Per branch user</span>
+                      <span>{plan.perBranchUser ?? 1}</span>
                     </li>
                   </ul>
 

@@ -33,7 +33,6 @@ public class UserSubscriptionLog implements Serializable {
 	private String id;
     
     private Long ownerId;
-    private String branchCode;
     
     private boolean status;
     

@@ -27,7 +27,6 @@ public class SubscriptionPlanDto{
     private String subscriptionName;
     
     private Long ownerId;
-    private String branchCode;
     
     private String subscriptionCode;   // Travel, Food, Salary etc.
 
