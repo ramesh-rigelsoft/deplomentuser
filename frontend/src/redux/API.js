@@ -52,6 +52,9 @@ const API = {
   paySubscription(dispatch, requestData) {
     return callAPI(dispatch, ENDPOINT.SAVE_USER_SUBSCRIPTION, requestData);
   },
+  subscriptionEligibility(dispatch, requestData) {
+    return callAPI(dispatch, ENDPOINT.SUBSCRIPTION_ELIGIBILITY, requestData);
+  },
   fetchAvailableCoupons(dispatch, requestData) {
     return callAPI(dispatch, ENDPOINT.AVAILABLE_COUPONS, requestData);
   },
@@ -112,18 +115,6 @@ const API = {
   },
   deleteLowStockAlert(dispatch, requestData) {
     return callAPI(dispatch, ENDPOINT.LOW_STOCK_ALERT_DELETE, requestData);
-  },
-  saveBranchCategory(dispatch, requestData) {
-    return callAPI(dispatch, ENDPOINT.BRANCH_CATEGORY_SAVE, requestData);
-  },
-  fetchBranchCategories(dispatch, requestData) {
-    return callAPI(dispatch, ENDPOINT.BRANCH_CATEGORY_LIST, requestData);
-  },
-  deleteBranchCategory(dispatch, requestData) {
-    return callAPI(dispatch, ENDPOINT.BRANCH_CATEGORY_DELETE, requestData);
-  },
-  clearBranchCategories(dispatch, requestData) {
-    return callAPI(dispatch, ENDPOINT.BRANCH_CATEGORY_CLEAR_BRANCH, requestData);
   },
 };
 

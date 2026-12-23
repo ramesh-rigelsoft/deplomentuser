@@ -16,29 +16,34 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.validation.BeanPropertyBindingResult;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.rigel.user.controller.LowStockAlertController;
 import com.rigel.user.controller.OfficeBranchController;
 import com.rigel.user.controller.UserAccessController;
 import com.rigel.user.dao.IRolesManagementDao;
 import com.rigel.user.dao.ISubscriptionPlanDao;
 import com.rigel.user.exception.TaskTitleException;
+import com.rigel.user.model.LowStockAlert;
 import com.rigel.user.model.OfficeBranch;
 import com.rigel.user.model.Pages;
 import com.rigel.user.model.RolesPagePermision;
 import com.rigel.user.model.SubscriptionPlan;
 import com.rigel.user.model.User;
 import com.rigel.user.model.UserSubscription;
+import com.rigel.user.model.dto.LowStockAlertDto;
 import com.rigel.user.model.dto.OfficeBranchDto;
 import com.rigel.user.model.dto.PagesDto;
 import com.rigel.user.model.dto.RolesDto;
 import com.rigel.user.model.dto.RolesPagePermisionDto;
 import com.rigel.user.model.dto.SearchCriteria;
 import com.rigel.user.model.dto.UserDto;
+import com.rigel.user.service.ILowStockAlertService;
 import com.rigel.user.service.IRolesManagementService;
 import com.rigel.user.service.IUserService;
 import com.rigel.user.serviceimpl.SubscriptionPlanServiceImpl;
@@ -58,12 +63,16 @@ public class SubscriptionValidationTest {
     @Mock
     private IUserService userService;
 
+    @Mock
+    private ILowStockAlertService lowStockAlertService;
+
     @Spy
     @InjectMocks
     private SubscriptionPlanServiceImpl subscriptionPlanService;
 
     private OfficeBranchController officeBranchController;
     private UserAccessController userAccessController;
+    private LowStockAlertController lowStockAlertController;
     private ObjectMapper objectMapper;
 
     @BeforeEach
@@ -83,6 +92,10 @@ public class SubscriptionValidationTest {
         ReflectionTestUtils.setField(userAccessController, "rolesManagementService", rolesManagementService);
         ReflectionTestUtils.setField(userAccessController, "userService", userService);
         ReflectionTestUtils.setField(userAccessController, "subscriptionPlanService", subscriptionPlanService);
+
+        lowStockAlertController = new LowStockAlertController();
+        ReflectionTestUtils.setField(lowStockAlertController, "lowStockAlertService", lowStockAlertService);
+        ReflectionTestUtils.setField(lowStockAlertController, "subscriptionPlanService", subscriptionPlanService);
     }
 
     private UserSubscription buildSub(String name, String code, boolean active, boolean status, boolean queued,
@@ -500,5 +513,92 @@ public class SubscriptionValidationTest {
         BeanPropertyBindingResult brDisallowed = new BeanPropertyBindingResult(disallowedDto, "dto");
         assertThrows(TaskTitleException.class,
                 () -> userAccessController.rolePermission(disallowedDto, brDisallowed, null));
+    }
+
+    // ==================== 5. Multi-Branch & Low Stock Alert Feature Gating Tests ====================
+
+    @Test
+    void multiBranchAccess_allowsOnlyWhenLivePlanHasMultipleBranchTrue() {
+        // BASIC (isMultipleBranch=false) -> denied
+        UserSubscription basicSub = buildSub("BASIC", "RASUB01", true, true, false,
+                LocalDateTime.now().plusMonths(12), 1, false, 1, false, 1, List.of());
+        SubscriptionPlan basicPlan = SubscriptionPlan.builder()
+                .subscriptionCode("RASUB01").isMultipleBranch(false).isAllowLowStockAlert(false).build();
+        when(rolesManagementDao.getSubscriptionPlanByOwnerId(1L)).thenReturn(basicSub);
+        when(rolesManagementDao.findBySubscriptionCode("RASUB01")).thenReturn(basicPlan);
+
+        assertFalse(subscriptionPlanService.isMultipleBranchAllowed(basicSub));
+        assertThrows(TaskTitleException.class, () -> subscriptionPlanService.requireMultipleBranchAccess(1L));
+        assertThrows(TaskTitleException.class,
+                () -> officeBranchController.checkMultiBranch(SearchCriteria.builder().ownerId(1L).build()));
+
+        // ENTERPRISE (isMultipleBranch=true) -> allowed
+        UserSubscription entSub = buildSub("ENTERPRISE", "RASUB05", true, true, false,
+                LocalDateTime.now().plusMonths(12), 3, true, 2, true, 6, List.of());
+        SubscriptionPlan entPlan = SubscriptionPlan.builder()
+                .subscriptionCode("RASUB05").isMultipleBranch(true).isAllowLowStockAlert(true).build();
+        when(rolesManagementDao.getSubscriptionPlanByOwnerId(1L)).thenReturn(entSub);
+        when(rolesManagementDao.findBySubscriptionCode("RASUB05")).thenReturn(entPlan);
+
+        assertTrue(subscriptionPlanService.isMultipleBranchAllowed(entSub));
+        ResponseEntity<Map<String, Object>> res = officeBranchController
+                .checkMultiBranch(SearchCriteria.builder().ownerId(1L).build());
+        assertEquals(HttpStatus.OK, res.getStatusCode());
+        assertEquals("200", res.getBody().get("code"));
+
+        // No subscription -> denied
+        when(rolesManagementDao.getSubscriptionPlanByOwnerId(1L)).thenReturn(null);
+        assertThrows(TaskTitleException.class, () -> subscriptionPlanService.requireMultipleBranchAccess(1L));
+
+        // Expired subscription -> denied
+        UserSubscription expired = buildSub("ENTERPRISE", "RASUB05", true, true, false,
+                LocalDateTime.now().minusDays(2), 3, true, 2, true, 6, List.of());
+        when(rolesManagementDao.getSubscriptionPlanByOwnerId(1L)).thenReturn(expired);
+        assertThrows(TaskTitleException.class, () -> subscriptionPlanService.requireMultipleBranchAccess(1L));
+    }
+
+    @Test
+    void lowStockAlertAccess_prefersLivePlanFlagAndGatesAllEndpoints() {
+        // Stale snapshot has true, live BASIC plan has false -> denied with 403
+        UserSubscription staleSub = buildSub("BASIC", "RASUB01", true, true, false,
+                LocalDateTime.now().plusMonths(12), 1, false, 1, false, 1, List.of());
+        staleSub.setAllowLowStockAlert(true);
+        SubscriptionPlan liveBasic = SubscriptionPlan.builder()
+                .subscriptionCode("RASUB01").isMultipleBranch(false).isAllowLowStockAlert(false).build();
+        when(rolesManagementDao.getSubscriptionPlanByOwnerId(1L)).thenReturn(staleSub);
+        when(rolesManagementDao.findBySubscriptionCode("RASUB01")).thenReturn(liveBasic);
+
+        assertFalse(subscriptionPlanService.isLowStockAlertAllowed(staleSub));
+        assertThrows(TaskTitleException.class, () -> subscriptionPlanService.requireLowStockAlertAccess(1L));
+
+        LowStockAlert existingAlert = new LowStockAlert();
+        existingAlert.setId(55L);
+        existingAlert.setOwnerId(1L);
+        when(lowStockAlertService.findById(55L)).thenReturn(existingAlert);
+
+        LowStockAlertDto dto = new LowStockAlertDto();
+        dto.setOwnerId(1L);
+        assertEquals(HttpStatus.FORBIDDEN, lowStockAlertController.saveAlert(dto).getStatusCode());
+        assertEquals(HttpStatus.FORBIDDEN, lowStockAlertController.getAlerts(Map.of("ownerId", 1L)).getStatusCode());
+        assertEquals(HttpStatus.FORBIDDEN, lowStockAlertController.updateStatus(Map.of("id", 55L, "status", true)).getStatusCode());
+        assertEquals(HttpStatus.FORBIDDEN, lowStockAlertController.deleteAlert(Map.of("id", 55L)).getStatusCode());
+
+        // PRO plan (isAllowLowStockAlert=true) -> all 4 endpoints return 200 OK
+        UserSubscription proSub = buildSub("PRO", "RASUB02", true, true, false,
+                LocalDateTime.now().plusMonths(12), 1, false, 1, false, 1, List.of());
+        proSub.setAllowLowStockAlert(true);
+        SubscriptionPlan livePro = SubscriptionPlan.builder()
+                .subscriptionCode("RASUB02").isMultipleBranch(false).isAllowLowStockAlert(true).build();
+        when(rolesManagementDao.getSubscriptionPlanByOwnerId(1L)).thenReturn(proSub);
+        when(rolesManagementDao.findBySubscriptionCode("RASUB02")).thenReturn(livePro);
+        when(lowStockAlertService.saveAlert(any())).thenReturn(existingAlert);
+        when(lowStockAlertService.getAlerts(1L, null)).thenReturn(List.of(existingAlert));
+        when(lowStockAlertService.updateStatus(55L, false)).thenReturn(true);
+        when(lowStockAlertService.deleteAlert(55L)).thenReturn(true);
+
+        assertEquals(HttpStatus.OK, lowStockAlertController.saveAlert(dto).getStatusCode());
+        assertEquals(HttpStatus.OK, lowStockAlertController.getAlerts(Map.of("ownerId", 1L)).getStatusCode());
+        assertEquals(HttpStatus.OK, lowStockAlertController.updateStatus(Map.of("id", 55L, "status", false)).getStatusCode());
+        assertEquals(HttpStatus.OK, lowStockAlertController.deleteAlert(Map.of("id", 55L)).getStatusCode());
     }
 }

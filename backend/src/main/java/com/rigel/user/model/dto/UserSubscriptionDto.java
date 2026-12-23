@@ -74,6 +74,8 @@ public class UserSubscriptionDto{
     private boolean isAllowToPrintBarcode;
     
     private boolean isAllowToViewTransitionHistory;
+
+    private boolean isAllowLowStockAlert;
     
     private boolean isAllowToDownloadCAReport;
     private boolean isAllowToDownloadSalesReport;

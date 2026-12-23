@@ -38,6 +38,7 @@ export const ENDPOINT = {
    SUBSCRIPTION_LIST: `${BASE_URL}/access/subscriptionList`,
    USER_SUBSCRIPTION_LIST: `${BASE_URL}/access/userSubscriptionList`,
    SAVE_USER_SUBSCRIPTION: `${BASE_URL}/user/userSubscription`,
+   SUBSCRIPTION_ELIGIBILITY: `${BASE_URL}/user/subscriptionEligibility`,
    AVAILABLE_COUPONS: `${BASE_URL}/user/coupons/available`,
    VALIDATE_COUPON: `${BASE_URL}/user/coupons/validate`,
    CUSTOM_OFFERS_LIST: `${BASE_URL}/user/custom-offers/list`,
@@ -47,6 +48,7 @@ export const ENDPOINT = {
 
    BRANCH_ADD: `${BASE_URL}/branch/save`,
    BRANCH_LIST: `${BASE_URL}/branch/search`,
+   CHECK_MULTI_BRANCH: `${BASE_URL}/branch/check-multi-branch`,
 
    ///branch
    SEARCH_ITEMS: `${BASE_URL}/items/search`,
@@ -61,11 +63,6 @@ export const ENDPOINT = {
    LOW_STOCK_ALERT_LIST: `${BASE_URL}/user/low-stock-alert/list`,
    LOW_STOCK_ALERT_STATUS: `${BASE_URL}/user/low-stock-alert/status`,
    LOW_STOCK_ALERT_DELETE: `${BASE_URL}/user/low-stock-alert/delete`,
-
-   BRANCH_CATEGORY_SAVE: `${BASE_URL}/user/branch-category/save`,
-   BRANCH_CATEGORY_LIST: `${BASE_URL}/user/branch-category/list`,
-   BRANCH_CATEGORY_DELETE: `${BASE_URL}/user/branch-category/delete`,
-   BRANCH_CATEGORY_CLEAR_BRANCH: `${BASE_URL}/user/branch-category/delete-branch`,
 
    // Online Orders & Demo Booking
    ONLINE_PRODUCTS: `${BASE_URL}/online/products`,

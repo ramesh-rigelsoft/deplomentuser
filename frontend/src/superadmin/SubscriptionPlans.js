@@ -102,6 +102,7 @@ const SubscriptionPlans = () => {
     allowToShareInvoiceOnWhatsApps: true,
     allowToPrintBarcode: true,
     allowToViewTransitionHistory: true,
+    allowLowStockAlert: true,
     allowToDownloadCAReport: true,
     allowToDownloadSalesReport: true,
     allowToDownloadEntryReport: true,
@@ -120,6 +121,7 @@ const SubscriptionPlans = () => {
     { key: "allowToEmployeeManagement", label: "Employee Management" },
     { key: "allowToCreateCatalog", label: "Create Catalog" },
     { key: "allowToViewDashboard", label: "View Dashboard" },
+    { key: "allowLowStockAlert", label: "Low Stock Alert" },
   ];
 
   const BILLING_FLAGS = [
@@ -217,6 +219,7 @@ const SubscriptionPlans = () => {
       allowToShareInvoiceOnWhatsApps: Boolean(plan.allowToShareInvoiceOnWhatsApps ?? plan.isAllowToShareInvoiceOnWhatsApps ?? false),
       allowToPrintBarcode: Boolean(plan.allowToPrintBarcode ?? plan.isAllowToPrintBarcode ?? false),
       allowToViewTransitionHistory: Boolean(plan.allowToViewTransitionHistory ?? plan.isAllowToViewTransitionHistory ?? false),
+      allowLowStockAlert: Boolean(plan.allowLowStockAlert ?? plan.isAllowLowStockAlert ?? false),
       allowToDownloadCAReport: Boolean(plan.allowToDownloadCAReport ?? plan.isAllowToDownloadCAReport ?? false),
       allowToDownloadSalesReport: Boolean(plan.allowToDownloadSalesReport ?? plan.isAllowToDownloadSalesReport ?? false),
       allowToDownloadEntryReport: Boolean(plan.allowToDownloadEntryReport ?? plan.isAllowToDownloadEntryReport ?? false),

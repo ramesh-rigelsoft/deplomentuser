@@ -140,6 +140,7 @@ export default function LowStockAlert() {
     API.fetchLowStockAlerts(dispatch, reqData)
       .then((res) => {
         setLoading(false);
+        if (res?.payload?.type === "API_ERROR") return;
         const list = res?.payload?.data?.alerts || res?.data?.alerts || [];
         setAlerts(list);
       })
@@ -269,7 +270,7 @@ export default function LowStockAlert() {
           success(modalMode === "add" ? "Alert created" : "Alert updated");
           closeModal();
           loadAlerts(selectedBranchFilter);
-        } else {
+        } else if (res?.payload?.type !== "API_ERROR") {
           fail(res?.payload?.message || res?.message || "Could not save the alert");
         }
       })
@@ -281,7 +282,7 @@ export default function LowStockAlert() {
 
   const handleToggleStatus = (alert) => {
     const newStatus = !alert.status;
-    API.updateLowStockAlertStatus(dispatch, { id: alert.id, status: newStatus })
+    API.updateLowStockAlertStatus(dispatch, { id: alert.id, ownerId, status: newStatus })
       .then((res) => {
         const code = res?.payload?.code || res?.code;
         if (code === "200" || res?.payload?.status === "OK") {
@@ -289,7 +290,7 @@ export default function LowStockAlert() {
           setAlerts((prev) =>
             prev.map((item) => (item.id === alert.id ? { ...item, status: newStatus } : item))
           );
-        } else {
+        } else if (res?.payload?.type !== "API_ERROR") {
           fail(res?.payload?.message || res?.message || "Could not update status");
         }
       })
@@ -300,13 +301,13 @@ export default function LowStockAlert() {
 
   const handleDeleteAlert = (alert) => {
     if (window.confirm(`Delete the low stock alert for ${alert.brand} ${alert.model}?`)) {
-      API.deleteLowStockAlert(dispatch, { id: alert.id })
+      API.deleteLowStockAlert(dispatch, { id: alert.id, ownerId })
         .then((res) => {
           const code = res?.payload?.code || res?.code;
           if (code === "200" || res?.payload?.status === "OK") {
             success("Alert deleted");
             setAlerts((prev) => prev.filter((item) => item.id !== alert.id));
-          } else {
+          } else if (res?.payload?.type !== "API_ERROR") {
             fail(res?.payload?.message || res?.message || "Could not delete the alert");
           }
         })

@@ -1,5 +1,8 @@
-import React from "react";
-import { FaUser, FaEdit, FaFileInvoice, FaCreditCard, FaCogs, FaSignOutAlt, FaUserFriends, FaExclamationTriangle, FaTags } from "react-icons/fa";
+import React, { useEffect, useState } from "react";
+import axios from "axios";
+import Cookies from "js-cookie";
+import { FaUser, FaEdit, FaFileInvoice, FaCreditCard, FaCogs, FaSignOutAlt, FaUserFriends, FaExclamationTriangle } from "react-icons/fa";
+import { ENDPOINT } from "../redux/config";
 import { success, fail } from "../redux/WebTostar";
 import { navigateTo } from "../components/navigationService";
 import { Link } from "react-router-dom";
@@ -8,6 +11,42 @@ import { useTranslation } from "../i18n";
 
 export default function Dashboards() {
   const { t } = useTranslation();
+  const [subFlags, setSubFlags] = useState({
+    multipleBranch: false,
+    allowLowStockAlert: false,
+  });
+
+  useEffect(() => {
+    const ownerId = parseInt(Cookies.get("secretCode"), 10);
+    const token = Cookies.get("token");
+    if (!ownerId) return;
+
+    axios
+      .post(
+        ENDPOINT.SUBSCRIPTION_ELIGIBILITY,
+        { ownerId },
+        {
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        }
+      )
+      .then((res) => {
+        const d = res?.data?.data || {};
+        const hasActive = Boolean(d.hasActiveSubscription);
+        const multipleBranch = hasActive && Boolean(d.multipleBranch);
+        const allowLowStockAlert = hasActive && Boolean(d.allowLowStockAlert);
+        Cookies.set("multipleBranch", String(multipleBranch), { expires: 1 });
+        Cookies.set("allowLowStockAlert", String(allowLowStockAlert), { expires: 1 });
+        setSubFlags({ multipleBranch, allowLowStockAlert });
+      })
+      .catch(() => {
+        Cookies.set("multipleBranch", "false", { expires: 1 });
+        Cookies.set("allowLowStockAlert", "false", { expires: 1 });
+        setSubFlags({ multipleBranch: false, allowLowStockAlert: false });
+      });
+  }, []);
 
   const clickedCards = (name) => {
     localStorage.setItem("tab", name);
@@ -58,17 +97,19 @@ export default function Dashboards() {
           </div>
         </div>
 
-        <div className="col-12 col-sm-6 col-lg-4 col-xl-4 col-xxl-3" onClick={() => clickedCards("branchManagement")}>
-          <div className="card shadow-sm border-0 text-center p-3 p-md-4 h-100 hover-card">
-            <FaCogs size={30} className="text-info mb-2 mx-auto" />
-            <h5 className="fw-bold mb-2">{t("branch_management", "Branch Management")}</h5>
-            <div className="mt-auto">
-              <Link to="/branchs" className="btn btn-info btn-sm text-white px-3 py-1">
-                {t("view", "View")}
-              </Link>
+        {subFlags.multipleBranch && (
+          <div className="col-12 col-sm-6 col-lg-4 col-xl-4 col-xxl-3" onClick={() => clickedCards("branchManagement")}>
+            <div className="card shadow-sm border-0 text-center p-3 p-md-4 h-100 hover-card">
+              <FaCogs size={30} className="text-info mb-2 mx-auto" />
+              <h5 className="fw-bold mb-2">{t("branch_management", "Branch Management")}</h5>
+              <div className="mt-auto">
+                <Link to="/branchs" className="btn btn-info btn-sm text-white px-3 py-1">
+                  {t("view", "View")}
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         <div className="col-12 col-sm-6 col-lg-4 col-xl-4 col-xxl-3" onClick={() => clickedCards("rolePermission")}>
           <div className="card shadow-sm border-0 text-center p-3 p-md-4 h-100 hover-card">
@@ -106,29 +147,20 @@ export default function Dashboards() {
           </div>
         </div>
 
-        <div className="col-12 col-sm-6 col-lg-4 col-xl-4 col-xxl-3" onClick={() => clickedCards("lowStockAlert")}>
-          <div className="card shadow-sm border-0 text-center p-3 p-md-4 h-100 hover-card">
-            <FaExclamationTriangle size={30} className="text-danger mb-2 mx-auto" />
-            <h5 className="fw-bold mb-2">{t("low_stock_alert", "Low Stock Alert")}</h5>
-            <div className="mt-auto">
-              <Link to="/lowStockAlert" className="btn btn-danger btn-sm text-white px-3 py-1">
-                {t("manage", "Manage")}
-              </Link>
+        {subFlags.allowLowStockAlert && (
+          <div className="col-12 col-sm-6 col-lg-4 col-xl-4 col-xxl-3" onClick={() => clickedCards("lowStockAlert")}>
+            <div className="card shadow-sm border-0 text-center p-3 p-md-4 h-100 hover-card">
+              <FaExclamationTriangle size={30} className="text-danger mb-2 mx-auto" />
+              <h5 className="fw-bold mb-2">{t("low_stock_alert", "Low Stock Alert")}</h5>
+              <div className="mt-auto">
+                <Link to="/lowStockAlert" className="btn btn-danger btn-sm text-white px-3 py-1">
+                  {t("manage", "Manage")}
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
-        <div className="col-12 col-sm-6 col-lg-4 col-xl-4 col-xxl-3" onClick={() => clickedCards("branchCategory")}>
-          <div className="card shadow-sm border-0 text-center p-3 p-md-4 h-100 hover-card">
-            <FaTags size={30} className="text-purple mb-2 mx-auto" style={{ color: "#6f42c1" }} />
-            <h5 className="fw-bold mb-2">{t("branch_category", "Branch Category")}</h5>
-            <div className="mt-auto">
-              <Link to="/branchCategory" className="btn btn-sm text-white px-3 py-1" style={{ backgroundColor: "#6f42c1" }}>
-                {t("manage", "Manage")}
-              </Link>
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* Bottom Section */}

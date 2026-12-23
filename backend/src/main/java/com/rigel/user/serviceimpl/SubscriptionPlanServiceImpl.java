@@ -84,6 +84,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.isAllowToShareInvoiceOnWhatsApps(false)
 						.isAllowToPrintBarcode(false)
 						.isAllowToViewTransitionHistory(false)
+						.isAllowLowStockAlert(false)
 						.isAllowToDownloadCAReport(false)
 						.isAllowToDownloadSalesReport(false)
 						.isAllowToDownloadEntryReport(false)
@@ -144,6 +145,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.isAllowToShareInvoiceOnWhatsApps(true)
 						.isAllowToPrintBarcode(true)
 						.isAllowToViewTransitionHistory(true)
+						.isAllowLowStockAlert(true)
 						.isAllowToDownloadCAReport(false)
 						.isAllowToDownloadSalesReport(false)
 						.isAllowToDownloadEntryReport(false)
@@ -212,6 +214,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.isAllowToShareInvoiceOnWhatsApps(true)
 						.isAllowToPrintBarcode(true)
 						.isAllowToViewTransitionHistory(true)
+						.isAllowLowStockAlert(true)
 						.isAllowToDownloadCAReport(true)
 						.isAllowToDownloadSalesReport(true)
 						.isAllowToDownloadEntryReport(true)
@@ -293,6 +296,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.isAllowToShareInvoiceOnWhatsApps(true)
 						.isAllowToPrintBarcode(true)
 						.isAllowToViewTransitionHistory(true)
+						.isAllowLowStockAlert(true)
 						.isAllowToDownloadCAReport(true)
 						.isAllowToDownloadSalesReport(true)
 						.isAllowToDownloadEntryReport(true)
@@ -373,6 +377,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.isAllowToShareInvoiceOnWhatsApps(true)
 						.isAllowToPrintBarcode(true)
 						.isAllowToViewTransitionHistory(true)
+						.isAllowLowStockAlert(true)
 						.isAllowToDownloadCAReport(true)
 						.isAllowToDownloadSalesReport(true)
 						.isAllowToDownloadEntryReport(true)
@@ -539,6 +544,57 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 	}
 
 	@Override
+	public boolean isMultipleBranchAllowed(UserSubscription subscription) {
+		if (subscription == null) {
+			return false;
+		}
+		if (subscription.getSubscriptionCode() != null && !subscription.getSubscriptionCode().isBlank()) {
+			SubscriptionPlan plan = rolesManagementDao.findBySubscriptionCode(subscription.getSubscriptionCode());
+			if (plan != null) {
+				return plan.isMultipleBranch();
+			}
+		}
+		return subscription.isMultipleBranch();
+	}
+
+	@Override
+	public boolean isLowStockAlertAllowed(UserSubscription subscription) {
+		if (subscription == null) {
+			return false;
+		}
+		if (subscription.getSubscriptionCode() != null && !subscription.getSubscriptionCode().isBlank()) {
+			SubscriptionPlan plan = rolesManagementDao.findBySubscriptionCode(subscription.getSubscriptionCode());
+			if (plan != null) {
+				return plan.isAllowLowStockAlert();
+			}
+		}
+		return subscription.isAllowLowStockAlert();
+	}
+
+	@Override
+	public UserSubscription requireMultipleBranchAccess(Long ownerId) {
+		UserSubscription activeSub = requireActiveSubscription(ownerId);
+		if (!isMultipleBranchAllowed(activeSub)) {
+			throw new TaskTitleException(
+					"Branch Management is only available on multi-branch subscription plans. Your current "
+							+ activeSub.getSubscriptionName()
+							+ " plan does not include multi-branch access. Please upgrade to Enterprise plan.");
+		}
+		return activeSub;
+	}
+
+	@Override
+	public UserSubscription requireLowStockAlertAccess(Long ownerId) {
+		UserSubscription activeSub = requireActiveSubscription(ownerId);
+		if (!isLowStockAlertAllowed(activeSub)) {
+			throw new TaskTitleException("Low Stock Alert is not included in your current "
+					+ activeSub.getSubscriptionName()
+					+ " subscription plan. Please upgrade to Pro or higher plan.");
+		}
+		return activeSub;
+	}
+
+	@Override
 	public Map<String, Object> buildSubscriptionSummary(Long ownerId) {
 		UserSubscription sub = (ownerId != null && ownerId > 0L)
 				? rolesManagementDao.getSubscriptionPlanByOwnerId(ownerId)
@@ -547,6 +603,8 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 		boolean expired = sub != null && endAt != null && LocalDateTime.now().isAfter(endAt);
 		boolean hasActive = sub != null && sub.isActive() && sub.isStatus() && !sub.isQueued() && !expired;
 		Set<Long> allowedPageIds = hasActive ? resolveAllowedPageIds(sub) : Collections.emptySet();
+		boolean multiBranch = hasActive && isMultipleBranchAllowed(sub);
+		boolean lowStockAlert = hasActive && isLowStockAlertAllowed(sub);
 
 		Map<String, Object> summary = new LinkedHashMap<>();
 		summary.put("hasActiveSubscription", hasActive);
@@ -554,7 +612,8 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 		summary.put("planName", sub != null ? sub.getSubscriptionName() : null);
 		summary.put("planCode", sub != null ? sub.getSubscriptionCode() : null);
 		summary.put("branchCount", hasActive ? resolveMaxBranches(sub) : 0);
-		summary.put("multipleBranch", hasActive && sub.isMultipleBranch());
+		summary.put("multipleBranch", multiBranch);
+		summary.put("allowLowStockAlert", lowStockAlert);
 		summary.put("perBranchUser", hasActive ? resolveMaxPerBranchUsers(sub) : 0);
 		summary.put("allowMultiUserLogin", hasActive && sub.isAllowMultiUserLogin());
 		summary.put("totalUserCount", hasActive ? resolveMaxTotalUsers(sub) : 0);

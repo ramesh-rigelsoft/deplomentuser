@@ -1468,10 +1468,22 @@ public class UserController {
 		Map<String, Object> data = new HashMap<>();
 
 		Long ownerId = searchCriteria.getOwnerId() != null ? searchCriteria.getOwnerId() : 0L;
+		Map<String, Object> summary = subscriptionPlanService.buildSubscriptionSummary(ownerId);
+		boolean hasActive = Boolean.TRUE.equals(summary.get("hasActiveSubscription"));
 		UserSubscription sub = subscriptionPlanService.getSubscriptionPlanByOwnerId(ownerId);
 		LocalDateTime now = LocalDateTime.now();
 
-		if (sub != null && sub.isStatus() && sub.isActive() && !sub.isQueued()) {
+		data.put("multipleBranch", Boolean.TRUE.equals(summary.get("multipleBranch")));
+		data.put("allowLowStockAlert", Boolean.TRUE.equals(summary.get("allowLowStockAlert")));
+		data.put("branchCount", summary.get("branchCount"));
+		data.put("perBranchUser", summary.get("perBranchUser"));
+		data.put("allowMultiUserLogin", summary.get("allowMultiUserLogin"));
+		data.put("totalUserCount", summary.get("totalUserCount"));
+		data.put("allowedPageCount", summary.get("allowedPageCount"));
+		data.put("expired", summary.get("expired"));
+		data.put("message", summary.get("message"));
+
+		if (hasActive && sub != null) {
 			LocalDateTime endAt = sub.getSubscriptionEndAt();
 			if (endAt == null && sub.getSubscriptionStartAt() != null) {
 				int m = sub.getMonth() > 0 ? sub.getMonth() : (sub.getSubscriptionDuration() > 0 ? sub.getSubscriptionDuration() : 1);

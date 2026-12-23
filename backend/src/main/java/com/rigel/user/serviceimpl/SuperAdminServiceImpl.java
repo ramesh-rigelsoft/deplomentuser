@@ -487,6 +487,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         existing.setAllowToShareInvoiceOnWhatsApps(updatedPlan.isAllowToShareInvoiceOnWhatsApps());
         existing.setAllowToPrintBarcode(updatedPlan.isAllowToPrintBarcode());
         existing.setAllowToViewTransitionHistory(updatedPlan.isAllowToViewTransitionHistory());
+        existing.setAllowLowStockAlert(updatedPlan.isAllowLowStockAlert());
         existing.setAllowToDownloadCAReport(updatedPlan.isAllowToDownloadCAReport());
         existing.setAllowToDownloadSalesReport(updatedPlan.isAllowToDownloadSalesReport());
         existing.setAllowToDownloadEntryReport(updatedPlan.isAllowToDownloadEntryReport());
@@ -1011,6 +1012,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                 .isAllowToShareInvoiceOnWhatsApps(plan.isAllowToShareInvoiceOnWhatsApps())
                 .isAllowToPrintBarcode(plan.isAllowToPrintBarcode())
                 .isAllowToViewTransitionHistory(plan.isAllowToViewTransitionHistory())
+                .isAllowLowStockAlert(plan.isAllowLowStockAlert())
                 .isAllowToDownloadCAReport(plan.isAllowToDownloadCAReport())
                 .isAllowToDownloadSalesReport(plan.isAllowToDownloadSalesReport())
                 .isAllowToDownloadEntryReport(plan.isAllowToDownloadEntryReport())
@@ -1070,6 +1072,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                         .isAllowToShareInvoiceOnWhatsApps(plan.isAllowToShareInvoiceOnWhatsApps())
                         .isAllowToPrintBarcode(plan.isAllowToPrintBarcode())
                         .isAllowToViewTransitionHistory(plan.isAllowToViewTransitionHistory())
+                        .isAllowLowStockAlert(plan.isAllowLowStockAlert())
                         .isAllowToDownloadCAReport(plan.isAllowToDownloadCAReport())
                         .isAllowToDownloadSalesReport(plan.isAllowToDownloadSalesReport())
                         .isAllowToDownloadEntryReport(plan.isAllowToDownloadEntryReport())

@@ -36,6 +36,14 @@ public interface ISubscriptionPlanService {
 
   public int resolveMaxTotalUsers(UserSubscription subscription);
 
+  public boolean isMultipleBranchAllowed(UserSubscription subscription);
+
+  public boolean isLowStockAlertAllowed(UserSubscription subscription);
+
+  public UserSubscription requireMultipleBranchAccess(Long ownerId);
+
+  public UserSubscription requireLowStockAlertAccess(Long ownerId);
+
   public Map<String, Object> buildSubscriptionSummary(Long ownerId);
 
 }

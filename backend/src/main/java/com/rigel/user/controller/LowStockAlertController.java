@@ -15,9 +15,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.rigel.user.exception.TaskTitleException;
 import com.rigel.user.model.LowStockAlert;
 import com.rigel.user.model.dto.LowStockAlertDto;
 import com.rigel.user.service.ILowStockAlertService;
+import com.rigel.user.service.ISubscriptionPlanService;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 
@@ -31,11 +33,40 @@ public class LowStockAlertController {
     @Autowired
     private ILowStockAlertService lowStockAlertService;
 
+    @Autowired
+    private ISubscriptionPlanService subscriptionPlanService;
+
+    private Long parseOptionalOwnerId(Object rawOwnerId) {
+        if (rawOwnerId == null) {
+            return null;
+        }
+        String trimmed = rawOwnerId.toString().trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        return Long.parseLong(trimmed);
+    }
+
+    private ResponseEntity<Map<String, Object>> forbiddenResponse(String message) {
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "ERROR");
+        response.put("code", "403");
+        response.put("message", message);
+        return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
+    }
+
     @PostMapping("/save")
     public ResponseEntity<Map<String, Object>> saveAlert(@RequestBody LowStockAlertDto dto) {
         Map<String, Object> response = new HashMap<>();
         Map<String, Object> data = new HashMap<>();
         try {
+            if (dto == null || dto.getOwnerId() == null) {
+                response.put("status", "ERROR");
+                response.put("code", "400");
+                response.put("message", "ownerId is required");
+                return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+            }
+            subscriptionPlanService.requireLowStockAlertAccess(dto.getOwnerId());
             LowStockAlert saved = lowStockAlertService.saveAlert(dto);
             data.put("alert", saved);
             response.put("status", "OK");
@@ -43,6 +74,8 @@ public class LowStockAlertController {
             response.put("message", dto.getId() != null && dto.getId() > 0 ? "Low stock alert updated successfully." : "Low stock alert created successfully.");
             response.put("data", data);
             return new ResponseEntity<>(response, HttpStatus.OK);
+        } catch (TaskTitleException e) {
+            return forbiddenResponse(e.getMessage());
         } catch (Exception e) {
             logger.error("Error saving low stock alert", e);
             response.put("status", "ERROR");
@@ -66,6 +99,7 @@ public class LowStockAlertController {
             }
 
             Long ownerId = Long.parseLong(ownerIdObj.toString().trim());
+            subscriptionPlanService.requireLowStockAlertAccess(ownerId);
             String branchCode = request.get("branchCode") != null ? request.get("branchCode").toString() : null;
 
             List<LowStockAlert> alerts = lowStockAlertService.getAlerts(ownerId, branchCode);
@@ -75,6 +109,8 @@ public class LowStockAlertController {
             response.put("message", "Low stock alerts fetched successfully.");
             response.put("data", data);
             return new ResponseEntity<>(response, HttpStatus.OK);
+        } catch (TaskTitleException e) {
+            return forbiddenResponse(e.getMessage());
         } catch (Exception e) {
             logger.error("Error fetching low stock alerts", e);
             response.put("status", "ERROR");
@@ -101,6 +137,9 @@ public class LowStockAlertController {
 
             Long id = Long.parseLong(idObj.toString());
             boolean status = Boolean.parseBoolean(statusObj.toString());
+            LowStockAlert existing = lowStockAlertService.findById(id);
+            Long ownerId = existing != null ? existing.getOwnerId() : parseOptionalOwnerId(request.get("ownerId"));
+            subscriptionPlanService.requireLowStockAlertAccess(ownerId);
 
             boolean updated = lowStockAlertService.updateStatus(id, status);
             data.put("updated", updated);
@@ -109,6 +148,8 @@ public class LowStockAlertController {
             response.put("message", status ? "Low stock alert activated successfully." : "Low stock alert deactivated successfully.");
             response.put("data", data);
             return new ResponseEntity<>(response, HttpStatus.OK);
+        } catch (TaskTitleException e) {
+            return forbiddenResponse(e.getMessage());
         } catch (Exception e) {
             logger.error("Error updating low stock alert status", e);
             response.put("status", "ERROR");
@@ -132,6 +173,10 @@ public class LowStockAlertController {
             }
 
             Long id = Long.parseLong(idObj.toString());
+            LowStockAlert existing = lowStockAlertService.findById(id);
+            Long ownerId = existing != null ? existing.getOwnerId() : parseOptionalOwnerId(request.get("ownerId"));
+            subscriptionPlanService.requireLowStockAlertAccess(ownerId);
+
             boolean deleted = lowStockAlertService.deleteAlert(id);
             data.put("deleted", deleted);
             response.put("status", "OK");
@@ -139,6 +184,8 @@ public class LowStockAlertController {
             response.put("message", "Low stock alert deleted successfully.");
             response.put("data", data);
             return new ResponseEntity<>(response, HttpStatus.OK);
+        } catch (TaskTitleException e) {
+            return forbiddenResponse(e.getMessage());
         } catch (Exception e) {
             logger.error("Error deleting low stock alert", e);
             response.put("status", "ERROR");

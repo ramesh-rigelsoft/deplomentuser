@@ -193,4 +193,23 @@ public class OfficeBranchController {
 		}
 	}
 
+	@PostMapping(value = "check-multi-branch")
+	public ResponseEntity<Map<String, Object>> checkMultiBranch(
+			@RequestBody(required = false) SearchCriteria searchCriteria) {
+		Long ownerId = searchCriteria != null ? searchCriteria.getOwnerId() : null;
+		UserSubscription activeSub = subscriptionPlanService.requireMultipleBranchAccess(ownerId);
+
+		Map<String, Object> data = new HashMap<>();
+		data.put("allowed", true);
+		data.put("multipleBranch", true);
+		data.put("planName", activeSub.getSubscriptionName());
+
+		Map<String, Object> response = new HashMap<>();
+		response.put("data", data);
+		response.put("status", "OK");
+		response.put("code", "200");
+		response.put("message", "Multi-branch access allowed.");
+		return new ResponseEntity<>(response, HttpStatus.OK);
+	}
+
 }

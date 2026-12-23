@@ -1,6 +1,8 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import axios from "axios";
 import Cookies from "js-cookie";
+import { ENDPOINT } from "./config";
+import { fail } from "./WebTostar";
 
 const sanitizeBranchCode = (rawValue) => {
   if (!rawValue) return null;
@@ -15,13 +17,38 @@ export const branchApiRequest = createAsyncThunk(
     try {
       const finalUrl = endpoint.replace(":8089", ":8078");
       const token = Cookies.get("token");
-      const multipleBranch = Cookies.get("multipleBranch") ?? "false";
+      const ownerId = parseInt(Cookies.get("secretCode"), 10);
       const branchCode = sanitizeBranchCode(Cookies.get("branchCode"));
 
+      try {
+        await axios.post(
+          ENDPOINT.CHECK_MULTI_BRANCH,
+          { ownerId: ownerId || null },
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+          }
+        );
+      } catch (checkErr) {
+        const msg =
+          checkErr?.response?.data?.message ||
+          "Branch Management requires an active multi-branch subscription plan.";
+        fail(msg);
+        Cookies.set("multipleBranch", "false", { expires: 1 });
+        return rejectWithValue({
+          status: checkErr?.response?.status || 403,
+          data: checkErr?.response?.data || { message: msg },
+          type: "API_ERROR",
+        });
+      }
+
+      Cookies.set("multipleBranch", "true", { expires: 1 });
       const headers = {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
-        multipleBranch,
+        multipleBranch: "true",
       };
       if (branchCode) {
         headers.branchCode = branchCode;

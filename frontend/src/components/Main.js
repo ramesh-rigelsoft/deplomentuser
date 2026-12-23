@@ -5,6 +5,7 @@ import { setNavigate } from './navigationService';
 import LoginForm from './LoginForm';
 import SignupForm from './SignupForm';
 import ProtectedRoute from '../security/ProtectedRoute';
+import SubscriptionFeatureRoute from '../security/SubscriptionFeatureRoute';
 import Dashboards from './Dashboards';
 import EditProfile from './EditProfile';
 import ResetPassword from './ResetPassword';
@@ -20,7 +21,6 @@ import GarbageList from './branchLive/GarbageList';
 import RepairDeviceList from './branchLive/RepairDeviceList';
 import BranchDashboard from '../pages/BranchDashboard';
 import LowStockAlert from '../pages/LowStockAlert';
-import BranchCategoryManager from '../pages/BranchCategoryManager';
 import SubscriptionPlanList from './SubscriptionList';
 import Home from './Home';
 import OnlineOrderPage from '../pages/OnlineOrderPage';
@@ -129,19 +129,99 @@ export default function Main() {
           <Route path="/rolesPermission" element={<ProtectedRoute><RolePermissionManager /></ProtectedRoute>} />
           <Route path="/addSubUser" element={<ProtectedRoute><AddSubUser /></ProtectedRoute>} />
           <Route path="/officeLocation" element={<ProtectedRoute><OfficeBranch /></ProtectedRoute>} />
-          <Route path="/branchs" element={<ProtectedRoute><BranchDashboard /></ProtectedRoute>} />
+          <Route
+            path="/branchs"
+            element={
+              <ProtectedRoute>
+                <SubscriptionFeatureRoute feature="multipleBranch" featureLabel="Branch Management" requiredPlanHint="Enterprise">
+                  <BranchDashboard />
+                </SubscriptionFeatureRoute>
+              </ProtectedRoute>
+            }
+          />
           <Route path="/subscriptionPlanList" element={<ProtectedRoute><SubscriptionPlanList /></ProtectedRoute>} />
-          <Route path="/lowStockAlert" element={<ProtectedRoute><LowStockAlert /></ProtectedRoute>} />
-          <Route path="/branchCategory" element={<ProtectedRoute><BranchCategoryManager /></ProtectedRoute>} />
+          <Route
+            path="/lowStockAlert"
+            element={
+              <ProtectedRoute>
+                <SubscriptionFeatureRoute feature="allowLowStockAlert" featureLabel="Low Stock Alert" requiredPlanHint="Pro or higher">
+                  <LowStockAlert />
+                </SubscriptionFeatureRoute>
+              </ProtectedRoute>
+            }
+          />
 
           {/* Branch Routes */}
-          <Route path="/branchDashboard" element={<ProtectedRoute><InventoryDashboardAdvanced /></ProtectedRoute>} />
-          <Route path="/branchInventory" element={<ProtectedRoute><LiveInventory /></ProtectedRoute>} />
-          <Route path="/branchSalesReport" element={<ProtectedRoute><BranchSalesReport /></ProtectedRoute>} />
-          <Route path="/branchEntryReport" element={<ProtectedRoute><BranchEntryReport /></ProtectedRoute>} />
-          <Route path="/branchExpense" element={<ProtectedRoute><ShopExpense /></ProtectedRoute>} />
-          <Route path="/branchGarbage" element={<ProtectedRoute><GarbageList /></ProtectedRoute>} />
-          <Route path="/branchRepair" element={<ProtectedRoute><RepairDeviceList /></ProtectedRoute>} />
+          <Route
+            path="/branchDashboard"
+            element={
+              <ProtectedRoute>
+                <SubscriptionFeatureRoute feature="multipleBranch" featureLabel="Branch Management" requiredPlanHint="Enterprise">
+                  <InventoryDashboardAdvanced />
+                </SubscriptionFeatureRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/branchInventory"
+            element={
+              <ProtectedRoute>
+                <SubscriptionFeatureRoute feature="multipleBranch" featureLabel="Branch Management" requiredPlanHint="Enterprise">
+                  <LiveInventory />
+                </SubscriptionFeatureRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/branchSalesReport"
+            element={
+              <ProtectedRoute>
+                <SubscriptionFeatureRoute feature="multipleBranch" featureLabel="Branch Management" requiredPlanHint="Enterprise">
+                  <BranchSalesReport />
+                </SubscriptionFeatureRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/branchEntryReport"
+            element={
+              <ProtectedRoute>
+                <SubscriptionFeatureRoute feature="multipleBranch" featureLabel="Branch Management" requiredPlanHint="Enterprise">
+                  <BranchEntryReport />
+                </SubscriptionFeatureRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/branchExpense"
+            element={
+              <ProtectedRoute>
+                <SubscriptionFeatureRoute feature="multipleBranch" featureLabel="Branch Management" requiredPlanHint="Enterprise">
+                  <ShopExpense />
+                </SubscriptionFeatureRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/branchGarbage"
+            element={
+              <ProtectedRoute>
+                <SubscriptionFeatureRoute feature="multipleBranch" featureLabel="Branch Management" requiredPlanHint="Enterprise">
+                  <GarbageList />
+                </SubscriptionFeatureRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/branchRepair"
+            element={
+              <ProtectedRoute>
+                <SubscriptionFeatureRoute feature="multipleBranch" featureLabel="Branch Management" requiredPlanHint="Enterprise">
+                  <RepairDeviceList />
+                </SubscriptionFeatureRoute>
+              </ProtectedRoute>
+            }
+          />
 
           {/* Super Admin Routes */}
           <Route path="/superadmin/login" element={<SuperAdminLogin />} />

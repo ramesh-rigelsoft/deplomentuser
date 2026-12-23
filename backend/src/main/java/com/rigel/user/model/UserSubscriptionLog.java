@@ -97,6 +97,9 @@ public class UserSubscriptionLog implements Serializable {
     
     @ColumnDefault("false")
     private boolean isAllowToViewTransitionHistory;
+
+    @ColumnDefault("false")
+    private boolean isAllowLowStockAlert;
     
     @ColumnDefault("false")
     private boolean isAllowToDownloadCAReport;

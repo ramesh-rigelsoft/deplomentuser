@@ -77,6 +77,16 @@ const HomePage = () => {
         Cookies.set("secretCode", data.user.ownerId, { expires: 1 });
         Cookies.set("secret", JSON.stringify(data.secret), { expires: 1 });
         Cookies.set("token", data.access_token, { expires: 1 });
+        Cookies.set(
+          "multipleBranch",
+          String(Boolean(data?.subscription_plan?.multipleBranch ?? data?.subscription_plan?.isMultipleBranch ?? false)),
+          { expires: 1 }
+        );
+        Cookies.set(
+          "allowLowStockAlert",
+          String(Boolean(data?.subscription_plan?.allowLowStockAlert ?? data?.subscription_plan?.isAllowLowStockAlert ?? false)),
+          { expires: 1 }
+        );
 
         let userLang = (data.branch && data.branch.language) || "en";
         if (data.access_token) {
