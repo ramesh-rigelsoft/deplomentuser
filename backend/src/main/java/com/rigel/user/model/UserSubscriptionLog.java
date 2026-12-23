@@ -79,6 +79,7 @@ public class UserSubscriptionLog implements Serializable {
     private LocalDateTime subscriptionStartAt;
     private int subscriptionDuration;
    
+    @Column(length = 2000)
     private String permissions;
     
     @ColumnDefault("false")

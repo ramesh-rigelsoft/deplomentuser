@@ -72,7 +72,7 @@ public class SubscriptionPlan implements Serializable {
     
     private boolean status;
    
-    @Column(name = "permissions")
+    @Column(name = "permissions", length = 2000)
     private String permissions;
 
     private String description;

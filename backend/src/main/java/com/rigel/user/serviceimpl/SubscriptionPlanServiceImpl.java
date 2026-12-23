@@ -27,149 +27,312 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 
 	@Override
 	public SubscriptionPlan saveSubscriptionPlan() {
-		
+
+		LocalDateTime baseTime = LocalDateTime.now();
+
 		List<SubscriptionPlan> plans = List.of(
 
-			    // STANDER PLAN
-			    SubscriptionPlan.builder()
-			            .subscriptionName("BASIC")
-			            .subscriptionCode("RASUB01")
-			            .subscriptionType("YEARILY")
-			            .amountPerMonth(899.0)
-			            .branchCount(1)
-			            .month(12)
-			            .gst(1941.84)
-			            .totalAmount(12729.84)
-			            .permissions(Set.of(
-			                    PagePermission.DASHBOARD_VIEW,
-			                    PagePermission.INBOUND_VIEW,
-			                    PagePermission.INVENTORY_VIEW,
-			                    PagePermission.OUTBOUND_VIEW,
-			                    PagePermission.VENDOR_ADD,
-			                    PagePermission.VENDOR_LIST,
-			                    PagePermission.EXPENSE_VIEW,
-			                    PagePermission.ACCOUNT_SETTING,
-			                    PagePermission.SUMMARY_REPORT,
-			                    PagePermission.REPAIR_CREATE,
-			                    PagePermission.REPAIR_LIST,
-			                    PagePermission.REPAIR_VIEW,
-			                    PagePermission.GARBAGE_LIST,
-			                    PagePermission.TRANSACTION_VIEW
-			            ).stream().collect(java.util.stream.Collectors.joining(",")))
-			            .isMultipleBranch(false)
-			            .perBranchUser(1)
-			            .isAllowMultiUserLogin(true)
-			            .totalUserCount(1)
-			            .status(true)
-			            .isAllowToRepaireManagement(true)
-			            .isAllowToEmployeeManagement(true)
-			            .isAllowToCreateCatalog(true)
-			            .isAllowToViewDashboard(true)
-			            .isAllowToDownloadInvoice(true)
-			            .isAllowToShareInvoiceOnWhatsApps(true)
-			            .isAllowToPrintBarcode(true)
-			            .isAllowToViewTransitionHistory(true)
-			            .isAllowToDownloadCAReport(true)
-			            .isAllowToDownloadSalesReport(true)
-			            .isAllowToDownloadEntryReport(true)
-			            .isAllowToDownloadExpenseReport(true)
-			            .isAllowToDownloadRepaireReport(true)
-			            .isAllowToDownloadStockReport(true)
-			            .createdAt(LocalDateTime.now())
-			            .build(),
+				// 1. BASIC PLAN - ₹399/month
+				SubscriptionPlan.builder()
+						.subscriptionName("BASIC")
+						.subscriptionCode("RASUB01")
+						.subscriptionType("YEARLY")
+						.amountPerMonth(399.0)
+						.month(12)
+						.gst(861.84)
+						.totalAmount(5649.84)
+						.currency("INR")
+						.durationUnit("MONTH")
+						.durationValue(12)
+						.branchCount(1)
+						.isMultipleBranch(false)
+						.perBranchUser(1)
+						.isAllowMultiUserLogin(false)
+						.totalUserCount(1)
+						.status(true)
+						.description("Ideal for single shops starting with billing, inventory, IMEI/Serial tracking, stock report & E-NoteBook.")
+						.features("Admin Login, Role Assign & Change, Entry, Inventory, IMEI/Serial/Mobile Tracking, Stock Report, Bulk Import, Entry Item Tracking, Return/Replace Item, Garbage Item, Print/View Invoice (All Printers), GST & Non-GST Billing, E-NoteBook")
+						.permissions(String.join(",",
+								//1
+								PagePermission.INBOUND_VIEW,
+								PagePermission.INVENTORY_VIEW,
+								PagePermission.OUTBOUND_VIEW,
+								PagePermission.SUMMARY_REPORT,
+								PagePermission.PARTY,
+								PagePermission.PARTY_LIST,
+								PagePermission.ACCOUNT_SETTING))
+						.isAllowToRepaireManagement(false)
+						.isAllowToEmployeeManagement(false)
+						.isAllowToCreateCatalog(false)
+						.isAllowToViewDashboard(false)
+						.isAllowToDownloadInvoice(true)
+						.isAllowToShareInvoiceOnWhatsApps(false)
+						.isAllowToPrintBarcode(false)
+						.isAllowToViewTransitionHistory(false)
+						.isAllowToDownloadCAReport(false)
+						.isAllowToDownloadSalesReport(false)
+						.isAllowToDownloadEntryReport(false)
+						.isAllowToDownloadExpenseReport(false)
+						.isAllowToDownloadRepaireReport(false)
+						.isAllowToDownloadStockReport(true)
+						.createdAt(baseTime.plusSeconds(1))
+						.updatedAt(baseTime.plusSeconds(1))
+						.build(),
 
-			    // POOER PLAN
-			    SubscriptionPlan.builder()
-			            .subscriptionCode("POOER01")
-			            .subscriptionType("YEARLY")
-			            .amountPerMonth(499.0)
-			            .month(12)
-			            .gst(1077.84)
-			            .totalAmount(7065.84)
-			            .permissions(Set.of(
-			                    PagePermission.DASHBOARD_VIEW,
-			                    PagePermission.INBOUND_VIEW,
-			                    PagePermission.INVENTORY_VIEW,
-			                    PagePermission.OUTBOUND_VIEW,
-			                    PagePermission.VENDOR_ADD,
-			                    PagePermission.VENDOR_LIST,
-			                    PagePermission.EXPENSE_VIEW
-			            ).stream().collect(java.util.stream.Collectors.joining(",")))
-			            .isMultipleBranch(true)
-			            .perBranchUser(1)
-			            .branchCount(1)
-			            .isAllowMultiUserLogin(true)
-			            .totalUserCount(1)
-			            .status(true)
-			            .isAllowToRepaireManagement(true)
-			            .isAllowToEmployeeManagement(true)
-			            .isAllowToCreateCatalog(false)
-			            .isAllowToViewDashboard(true)
-			            .isAllowToDownloadInvoice(true)
-			            .isAllowToShareInvoiceOnWhatsApps(false)
-			            .isAllowToPrintBarcode(false)
-			            .isAllowToViewTransitionHistory(false)
-			            .isAllowToDownloadCAReport(false)
-			            .isAllowToDownloadSalesReport(true)
-			            .isAllowToDownloadEntryReport(false)
-			            .isAllowToDownloadExpenseReport(false)
-			            .isAllowToDownloadRepaireReport(false)
-			            .isAllowToDownloadStockReport(false)
-			            .createdAt(LocalDateTime.now())
-			            .build(),
+				// 2. PRO PLAN - ₹799/month
+				SubscriptionPlan.builder()
+						.subscriptionName("PRO")
+						.subscriptionCode("RASUB02")
+						.subscriptionType("YEARLY")
+						.amountPerMonth(799.0)
+						.month(12)
+						.gst(1725.84)
+						.totalAmount(11313.84)
+						.currency("INR")
+						.durationUnit("MONTH")
+						.durationValue(12)
+						.branchCount(1)
+						.isMultipleBranch(false)
+						.perBranchUser(1)
+						.isAllowMultiUserLogin(false)
+						.totalUserCount(1)
+						.status(true)
+						.description("Complete shop operations with Analytics Dashboard, Barcode Print, Expense Tracking, Stock Alerts & Payment History.")
+						.features("All Basic Features, Barcode Print, Complete Analytics Dashboard, Low Stock Alert, Dead Stock Alert, Fast Selling Alert, Expense Management, Vendor & Customer Payment History & Tracking")
+						.permissions(String.join(",",
+								//1
+								PagePermission.INBOUND_VIEW,
+								PagePermission.INVENTORY_VIEW,
+								PagePermission.OUTBOUND_VIEW,
+								PagePermission.SUMMARY_REPORT,
+								PagePermission.PARTY,
+								PagePermission.PARTY_LIST,
+								PagePermission.ACCOUNT_SETTING,						
+						        //2
+								PagePermission.DASHBOARD_VIEW,
+								PagePermission.EXPENSE_VIEW,
+								PagePermission.GARBAGE_LIST,
+								PagePermission.TRANSACTION_VIEW))
+						.isAllowToRepaireManagement(false)
+						.isAllowToEmployeeManagement(false)
+						.isAllowToCreateCatalog(false)
+						.isAllowToViewDashboard(true)
+						.isAllowToDownloadInvoice(true)
+						.isAllowToShareInvoiceOnWhatsApps(true)
+						.isAllowToPrintBarcode(true)
+						.isAllowToViewTransitionHistory(true)
+						.isAllowToDownloadCAReport(false)
+						.isAllowToDownloadSalesReport(false)
+						.isAllowToDownloadEntryReport(false)
+						.isAllowToDownloadExpenseReport(false)
+						.isAllowToDownloadRepaireReport(false)
+						.isAllowToDownloadStockReport(true)
+						.createdAt(baseTime.plusSeconds(2))
+						.updatedAt(baseTime.plusSeconds(2))
+						.build(),
 
-			    // PREMIUM PLAN
-			            SubscriptionPlan.builder()
-			            .subscriptionName("PREMIUM")
-			            .subscriptionCode("RASUB03")
-			            .subscriptionType("YEARILY")
-			            .amountPerMonth(899.0)
-			            .month(12)
-			            .gst(1941.84)
-			            .totalAmount(12729.84)
-			            .permissions(Set.of(
-			                    PagePermission.DASHBOARD_VIEW,
-			                    PagePermission.INBOUND_VIEW,
-			                    PagePermission.INVENTORY_VIEW,
-			                    PagePermission.OUTBOUND_VIEW,
-			                    PagePermission.VENDOR_ADD,
-			                    PagePermission.VENDOR_LIST,
-			                    PagePermission.EXPENSE_VIEW,
-			                    PagePermission.ACCOUNT_SETTING,
-			                    PagePermission.SUMMARY_REPORT,
-			                    PagePermission.REPAIR_CREATE,
-			                    PagePermission.REPAIR_LIST,
-			                    PagePermission.REPAIR_VIEW,
-			                    PagePermission.GARBAGE_LIST,
-			                    PagePermission.TRANSACTION_VIEW
-			            ).stream().collect(java.util.stream.Collectors.joining(",")))
-			            .isMultipleBranch(false)
-			            .perBranchUser(1)
-			            .branchCount(1)
-			            .isAllowMultiUserLogin(true)
-			            .totalUserCount(1)
-			            .status(true)
-			            .isAllowToRepaireManagement(true)
-			            .isAllowToEmployeeManagement(true)
-			            .isAllowToCreateCatalog(true)
-			            .isAllowToViewDashboard(true)
-			            .isAllowToDownloadInvoice(true)
-			            .isAllowToShareInvoiceOnWhatsApps(true)
-			            .isAllowToPrintBarcode(true)
-			            .isAllowToViewTransitionHistory(true)
-			            .isAllowToDownloadCAReport(true)
-			            .isAllowToDownloadSalesReport(true)
-			            .isAllowToDownloadEntryReport(true)
-			            .isAllowToDownloadExpenseReport(true)
-			            .isAllowToDownloadRepaireReport(true)
-			            .isAllowToDownloadStockReport(true)
-			            .createdAt(LocalDateTime.now())
-			            .build()
-			);
-			plans.stream().forEach(sp->{
-			    rolesManagementDao.saveSubscriptionPlan(sp);
-			});
-		
+				// 3. PRO MAX PLAN - ₹999/month
+				SubscriptionPlan.builder()
+						.subscriptionName("PRO MAX")
+						.subscriptionCode("RASUB04")
+						.subscriptionType("YEARLY")
+						.amountPerMonth(999.0)
+						.month(12)
+						.gst(2157.84)
+						.totalAmount(14145.84)
+						.currency("INR")
+						.durationUnit("MONTH")
+						.durationValue(12)
+						.branchCount(1)
+						.isMultipleBranch(false)
+						.perBranchUser(1)
+						.isAllowMultiUserLogin(false)
+						.totalUserCount(1)
+						.status(true)
+						.description("All Pro features plus Repair Management and full downloadable Sales, Entry, Expense, Repair & CA Reports.")
+						.features("All Pro Features, Repair Management, Sales Report, Entry Report, Expense Report, Repair Report, CA Report")
+						.permissions(String.join(",",
+								//1
+								PagePermission.INBOUND_VIEW,
+								PagePermission.INVENTORY_VIEW,
+								PagePermission.OUTBOUND_VIEW,
+								PagePermission.SUMMARY_REPORT,
+								PagePermission.PARTY,
+								PagePermission.PARTY_LIST,
+								PagePermission.ACCOUNT_SETTING,						
+						        //2
+								PagePermission.DASHBOARD_VIEW,
+								PagePermission.EXPENSE_VIEW,
+								PagePermission.GARBAGE_LIST,
+								PagePermission.TRANSACTION_VIEW,
+								//3
+								PagePermission.REPAIR_CREATE,
+								PagePermission.REPAIR_LIST,
+								PagePermission.REPAIR_VIEW))
+						.isAllowToRepaireManagement(true)
+						.isAllowToEmployeeManagement(false)
+						.isAllowToCreateCatalog(false)
+						.isAllowToViewDashboard(true)
+						.isAllowToDownloadInvoice(true)
+						.isAllowToShareInvoiceOnWhatsApps(true)
+						.isAllowToPrintBarcode(true)
+						.isAllowToViewTransitionHistory(true)
+						.isAllowToDownloadCAReport(true)
+						.isAllowToDownloadSalesReport(true)
+						.isAllowToDownloadEntryReport(true)
+						.isAllowToDownloadExpenseReport(true)
+						.isAllowToDownloadRepaireReport(true)
+						.isAllowToDownloadStockReport(true)
+						.createdAt(baseTime.plusSeconds(3))
+						.updatedAt(baseTime.plusSeconds(3))
+						.build(),
+
+				// 4. PREMIUM PLAN - ₹1500/month
+				SubscriptionPlan.builder()
+						.subscriptionName("PREMIUM")
+						.subscriptionCode("RASUB03")
+						.subscriptionType("YEARLY")
+						.amountPerMonth(1500.0)
+						.month(12)
+						.gst(3240.0)
+						.totalAmount(21240.0)
+						.currency("INR")
+						.durationUnit("MONTH")
+						.durationValue(12)
+						.branchCount(1)
+						.isMultipleBranch(false)
+						.perBranchUser(2)
+						.isAllowMultiUserLogin(true)
+						.totalUserCount(2)
+						.status(true)
+						.description("All Pro Max features plus full Employee Management (Attendance, Salary, Profile, Leave Approve/Reject) with up to 10 Staff Logins on Employee Portal App.")
+						.features("All Pro Max Features, Employee Management, Attendance, Salary, Employee Profile, Leave Approve/Reject, Max 10 Staff Login (Employee Portal App), Online Catalog")
+						.permissions(String.join(",",
+								//1
+								PagePermission.INBOUND_VIEW,
+								PagePermission.INVENTORY_VIEW,
+								PagePermission.OUTBOUND_VIEW,
+								PagePermission.SUMMARY_REPORT,
+								PagePermission.PARTY,
+								PagePermission.PARTY_LIST,
+								PagePermission.ACCOUNT_SETTING,						
+						        //2
+								PagePermission.DASHBOARD_VIEW,
+								PagePermission.EXPENSE_VIEW,
+								PagePermission.GARBAGE_LIST,
+								PagePermission.TRANSACTION_VIEW,
+								//3
+								PagePermission.REPAIR_CREATE,
+								PagePermission.REPAIR_LIST,
+								PagePermission.REPAIR_VIEW,
+								//4 employee
+								PagePermission.EMPLOYEE_VIEW,
+								PagePermission.EMPLOYEE_SAVE,
+								PagePermission.EMPLOYEE_LEAVE_VIEW,
+								PagePermission.EMPLOYEE_LEAVE_SAVE,
+								PagePermission.SALARY_VIEW,
+								PagePermission.SALARY_SAVE,
+								PagePermission.SALARY_HISTORY_VIEW,
+								PagePermission.ATTENDANCE_VIEW,
+								PagePermission.ATTENDANCE_SAVE,
+								PagePermission.EMPLOYEE_DOC_UPLOAD,
+								PagePermission.EMPLOYEE_DOC_VIEW
+								// all report
+								 // Invoice Share, Preview & Download
+								// Catalog Management
+								))
+						.isAllowToRepaireManagement(true)
+						.isAllowToEmployeeManagement(true)
+						.isAllowToCreateCatalog(false)
+						.isAllowToViewDashboard(true)
+						.isAllowToDownloadInvoice(true)
+						.isAllowToShareInvoiceOnWhatsApps(true)
+						.isAllowToPrintBarcode(true)
+						.isAllowToViewTransitionHistory(true)
+						.isAllowToDownloadCAReport(true)
+						.isAllowToDownloadSalesReport(true)
+						.isAllowToDownloadEntryReport(true)
+						.isAllowToDownloadExpenseReport(true)
+						.isAllowToDownloadRepaireReport(true)
+						.isAllowToDownloadStockReport(true)
+						.createdAt(baseTime.plusSeconds(4))
+						.updatedAt(baseTime.plusSeconds(4))
+						.build(),
+
+				// 5. ENTERPRISE PLAN - ₹3000/month
+				SubscriptionPlan.builder()
+						.subscriptionName("ENTERPRISE")
+						.subscriptionCode("RASUB05")
+						.subscriptionType("YEARLY")
+						.amountPerMonth(3000.0)
+						.month(12)
+						.gst(6480.0)
+						.totalAmount(42480.0)
+						.currency("INR")
+						.durationUnit("MONTH")
+						.durationValue(12)
+						.branchCount(3)
+						.isMultipleBranch(true)
+						.perBranchUser(2)
+						.isAllowMultiUserLogin(true)
+						.totalUserCount(6)
+						.status(true)
+						.description("Multi-branch Enterprise plan with 3 Branches, 6 Login Users, all Premium features & Employee Management (up to 10 Staff Logins on Employee Portal App).")
+						.features("3 Branches, 6 Login Users, All Premium Features, Employee Management, Attendance, Salary, Employee Profile, Leave Approve/Reject, Max 10 Staff Login (Employee Portal App), Online Catalog")
+						.permissions(String.join(",",
+								//1
+								PagePermission.INBOUND_VIEW,
+								PagePermission.INVENTORY_VIEW,
+								PagePermission.OUTBOUND_VIEW,
+								PagePermission.SUMMARY_REPORT,
+								PagePermission.PARTY,
+								PagePermission.PARTY_LIST,
+								PagePermission.ACCOUNT_SETTING,						
+						        //2
+								PagePermission.DASHBOARD_VIEW,
+								PagePermission.EXPENSE_VIEW,
+								PagePermission.GARBAGE_LIST,
+								PagePermission.TRANSACTION_VIEW,
+								//3
+								PagePermission.REPAIR_CREATE,
+								PagePermission.REPAIR_LIST,
+								PagePermission.REPAIR_VIEW,
+								//4 employee
+								PagePermission.EMPLOYEE_VIEW,
+								PagePermission.EMPLOYEE_SAVE,
+								PagePermission.EMPLOYEE_LEAVE_VIEW,
+								PagePermission.EMPLOYEE_LEAVE_SAVE,
+								PagePermission.SALARY_VIEW,
+								PagePermission.SALARY_SAVE,
+								PagePermission.SALARY_HISTORY_VIEW,
+								PagePermission.ATTENDANCE_VIEW,
+								PagePermission.ATTENDANCE_SAVE,
+								PagePermission.EMPLOYEE_DOC_UPLOAD,
+								PagePermission.EMPLOYEE_DOC_VIEW
+								// all report
+								 // Invoice Share, Preview & Download
+								// Catalog Management
+								))
+						.isAllowToRepaireManagement(true)
+						.isAllowToEmployeeManagement(true)
+						.isAllowToCreateCatalog(false)
+						.isAllowToViewDashboard(true)
+						.isAllowToDownloadInvoice(true)
+						.isAllowToShareInvoiceOnWhatsApps(true)
+						.isAllowToPrintBarcode(true)
+						.isAllowToViewTransitionHistory(true)
+						.isAllowToDownloadCAReport(true)
+						.isAllowToDownloadSalesReport(true)
+						.isAllowToDownloadEntryReport(true)
+						.isAllowToDownloadExpenseReport(true)
+						.isAllowToDownloadRepaireReport(true)
+						.isAllowToDownloadStockReport(true)
+						.createdAt(baseTime.plusSeconds(5))
+						.updatedAt(baseTime.plusSeconds(5))
+						.build()
+		);
+		plans.forEach(sp -> rolesManagementDao.saveSubscriptionPlan(sp));
+
 		return null;
 	}
 

@@ -2080,6 +2080,10 @@ const SubscriptionPlanList = () => {
                       <span>{money(plan.totalAmount)}</span>
                     </li>
                     <li>
+                      <span>Branches</span>
+                      <span>{plan.branchCount ?? 1}</span>
+                    </li>
+                    <li>
                       <span>Multi user login</span>
                       <span>{isMultipleUser(plan) ? "Yes" : "No"}</span>
                     </li>
@@ -2088,6 +2092,19 @@ const SubscriptionPlanList = () => {
                       <span>{plan.totalUserCount ?? plan.userCount ?? 0}</span>
                     </li>
                   </ul>
+
+                  {plan.features && (
+                    <p
+                      style={{
+                        fontSize: "0.78rem",
+                        color: "var(--sp-ink-2)",
+                        margin: "0 0 14px",
+                        lineHeight: 1.45,
+                      }}
+                    >
+                      {plan.features}
+                    </p>
+                  )}
 
                   {renderPlanAction(plan)}
                 </article>
