@@ -33,7 +33,6 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 import com.rigel.user.util.AppUtill;
-import com.rigel.user.util.TokenSecure;
 
 @Component
 public class JwtTokenUtil implements Serializable {

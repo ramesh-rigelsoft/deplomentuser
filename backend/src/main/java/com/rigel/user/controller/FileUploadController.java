@@ -1,25 +1,20 @@
 package com.rigel.user.controller;
 
-import org.springframework.beans.factory.annotation.Value;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.UrlResource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import java.net.MalformedURLException;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-
-import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.MalformedURLException;
 import java.nio.file.*;
 import java.util.UUID;
 
@@ -27,9 +22,8 @@ import java.util.UUID;
 @RequestMapping("/api/files")
 public class FileUploadController {
 
-//    @Value("${file.upload-dir}")
-//    private String uploadDir;
-    
+    private static final Logger logger = LoggerFactory.getLogger(FileUploadController.class);
+
     private final Path uploadDir = Paths.get("uploads");
 
 
@@ -56,16 +50,18 @@ public class FileUploadController {
                 Files.createDirectories(uploadPath);
             }
 
-            // Save file to disk
+            // Save file to disk safely with try-with-resources
             Path filePath = uploadPath.resolve(filename);
-            Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
+            try (InputStream in = file.getInputStream()) {
+                Files.copy(in, filePath, StandardCopyOption.REPLACE_EXISTING);
+            }
 
             // Return file URL or path
             String fileUrl = "/files/" + filename;
             return ResponseEntity.ok().body(fileUrl);
 
         } catch (IOException e) {
-            e.printStackTrace();
+            logger.error("Could not upload file", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Could not upload file: " + e.getMessage());
         }
@@ -74,7 +70,11 @@ public class FileUploadController {
     @GetMapping("/view/{filename:.+}")
     public ResponseEntity<Resource> viewFile(@PathVariable String filename) {
         try {
-            Path filePath = uploadDir.resolve(filename).normalize();
+            Path normalizedDir = uploadDir.toAbsolutePath().normalize();
+            Path filePath = normalizedDir.resolve(filename).normalize();
+            if (!filePath.startsWith(normalizedDir)) {
+                return ResponseEntity.badRequest().build();
+            }
             Resource resource = new UrlResource(filePath.toUri());
 
             if (!resource.exists()) {

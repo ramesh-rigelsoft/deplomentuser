@@ -1734,6 +1734,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
     }
 
     @Scheduled(fixedRate = 3600000) // Every hour
+    @Transactional
     @Override
     public void processSubscriptionLifecycle() {
         LocalDateTime now = LocalDateTime.now();
@@ -1744,7 +1745,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             s.setActive(false);
             s.setStatus(false);
             s.setQueueStatus("EXPIRED");
-            // Check if there is a queued subscription for this owner & branch
+            superAdminDao.saveUserSubscription(s);
             logger.info("Marked subscription id={} as expired for ownerId={}", s.getId(), s.getOwnerId());
         }
 
@@ -1755,6 +1756,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             q.setActive(true);
             q.setStatus(true);
             q.setQueueStatus("ACTIVE");
+            superAdminDao.saveUserSubscription(q);
             logger.info("Activated queued subscription id={} for ownerId={}", q.getId(), q.getOwnerId());
         }
     }

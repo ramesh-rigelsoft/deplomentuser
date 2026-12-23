@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import API from "../redux/API";
 import { success, fail } from "../redux/WebTostar";
 import Cookies from "js-cookie";
@@ -31,7 +31,21 @@ const OfficeBranch = () => {
   const ownerId = parseInt(Cookies.get("secretCode"), 10);
   const dispatch = useDispatch();
   const [logoPreview, setLogoPreview] = useState(null);
+  const logoBlobUrlRef = useRef(null);
   const [selectedLocation, setSelectedLocation] = useState(null);
+
+  const revokeLogoBlobUrl = () => {
+    if (logoBlobUrlRef.current) {
+      URL.revokeObjectURL(logoBlobUrlRef.current);
+      logoBlobUrlRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      revokeLogoBlobUrl();
+    };
+  }, []);
 
   const [formData, setFormData] = useState({
     id: "",
@@ -313,6 +327,7 @@ const OfficeBranch = () => {
       address: "",
       logo: null,
     });
+    revokeLogoBlobUrl();
     setLogoPreview(null);
     setEditBranchId(null);
     setErrors({});
@@ -641,7 +656,10 @@ const OfficeBranch = () => {
                             const file = e.target.files[0];
                             if (!file) return;
                             setFormData((prev) => ({ ...prev, logo: file }));
-                            setLogoPreview(URL.createObjectURL(file));
+                            revokeLogoBlobUrl();
+                            const nextBlobUrl = URL.createObjectURL(file);
+                            logoBlobUrlRef.current = nextBlobUrl;
+                            setLogoPreview(nextBlobUrl);
                           }}
                         />
 

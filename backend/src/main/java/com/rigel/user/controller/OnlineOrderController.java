@@ -1,6 +1,7 @@
 package com.rigel.user.controller;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -421,8 +422,8 @@ public class OnlineOrderController {
             if (!targetPath.startsWith(uploadRoot)) {
                 throw new TaskTitleException("Invalid file path.");
             }
-            try {
-                Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
+            try (InputStream in = file.getInputStream()) {
+                Files.copy(in, targetPath, StandardCopyOption.REPLACE_EXISTING);
             } catch (IOException e) {
                 logger.error("Failed to store product photo {}", storedName, e);
                 throw new TaskTitleException("Failed to save uploaded photo.");

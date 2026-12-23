@@ -40,6 +40,7 @@ import com.rigel.user.model.dto.RolesPermittedPagesList;
 import com.rigel.user.model.dto.SearchCriteria;
 import com.rigel.user.model.dto.UserDto;
 import com.rigel.user.model.dto.UserSubscriptionDto;
+import com.rigel.user.security.UserDetailService;
 import com.rigel.user.service.IRolesManagementService;
 import com.rigel.user.service.ISubscriptionPlanService;
 import com.rigel.user.service.IUserService;
@@ -64,6 +65,9 @@ public class UserAccessController {
 	
 	@Autowired
 	ISubscriptionPlanService subscriptionPlanService;
+
+	@Autowired(required = false)
+	UserDetailService userDetailService;
 
 	@PostMapping(value = "saveRolePermission")
 	public ResponseEntity<Map<String, Object>> rolePermission(
@@ -322,9 +326,11 @@ public class UserAccessController {
 				throw new TaskTitleException("Mobile Number already registered with us.");
 			}
 			
+			String previousEmail = null;
 			User user;
 			if (isUpdate) {
 				user = existingUser;
+				previousEmail = existingUser.getEmail_id();
 				user.setName(userDtoReq.getName());
 				user.setEmail_id(userDtoReq.getEmail_id());
 				user.setMobile_no(userDtoReq.getMobile_no());
@@ -355,6 +361,10 @@ public class UserAccessController {
 			}
 			
 			user = userService.saveSubUser(user);
+			if (isUpdate && userDetailService != null) {
+				userDetailService.evictUserFromCache(previousEmail);
+				userDetailService.evictUserFromCache(user.getEmail_id());
+			}
 
 			UserDto savedUserDto = objectMapper.convertValue(user, UserDto.class);
 			savedUserDto.setPassword("");

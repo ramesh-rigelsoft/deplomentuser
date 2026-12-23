@@ -5,10 +5,10 @@
 
     <cache-template name="default-template">
         <expiry>
-            <ttl unit="seconds">300</ttl>
+            <ttl unit="seconds">120</ttl>
         </expiry>
         <resources>
-            <heap unit="entries">100</heap>
+            <heap unit="entries">1000</heap>
         </resources>
     </cache-template>
 

@@ -14,6 +14,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.io.*;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -23,6 +25,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -70,6 +75,7 @@ import com.rigel.user.security.CaptchaService;
 import com.rigel.user.security.CredentialCryptoUtil;
 import com.rigel.user.security.JwtTokenUtil;
 import com.rigel.user.security.JwtUser;
+import com.rigel.user.security.UserDetailService;
 import com.rigel.user.security.UserPayload;
 import com.rigel.user.service.ICustomPaymentOfferService;
 import com.rigel.user.service.IDiscountCouponService;
@@ -112,6 +118,9 @@ public class UserController {
 
 	@Autowired
 	private UserDetailsService userDetailsService;
+
+	@Autowired(required = false)
+	private UserDetailService userDetailService;
 
 	@Autowired
 	private JwtTokenUtil jwtTokenUtil;
@@ -199,6 +208,9 @@ public class UserController {
 					if (LocalDateTime.now().isAfter(userOtp.getCreated_at())) {
 						user.setPassword(User.PASSWORD_ENCODER.encode(user.getPassword()));
 						user = userService.saveUser(user);
+						if (userDetailService != null) {
+							userDetailService.evictUserFromCache(user.getEmail_id());
+						}
 						UserDto userDto = modelMapper.map(user, UserDto.class);
 						final JwtUser userDetails = (JwtUser) userDetailsService.loadUserByUsername(user.getEmail_id());
 						final String token = jwtTokenUtil.generateToken(userDetails, request);
@@ -344,6 +356,9 @@ public class UserController {
 					userDtoReq.setEmail_id(adminEmail);
 					userDtoReq.setMobile_no(adminMobileNo);
 					user = userService.saveUserDto(userDtoReq);
+					if (userDetailService != null) {
+						userDetailService.evictUserFromCache(user.getEmail_id());
+					}
 					data.put("user", user);
 					response.put("data", data);
 				}
@@ -744,45 +759,30 @@ public class UserController {
 		return "abc";
 	}
 
-	@RequestMapping(value = "testapi2", method = RequestMethod.GET)
-	public String d2() {
-		return "abc";
-	}
-
-	// Deserialize byte[] back to User
-	public User deserializeUser(byte[] data) {
-		if (data == null)
-			return null;
-		try (ByteArrayInputStream bis = new ByteArrayInputStream(data);
-				ObjectInputStream ois = new ObjectInputStream(bis)) {
-
-			return (User) ois.readObject(); // cast to User
-
-		} catch (IOException | ClassNotFoundException e) {
-			e.printStackTrace();
-			return null;
-		}
-	}
-
 	@GetMapping("/view/file")
-	public ResponseEntity<byte[]> viewFile(@RequestParam String path, @RequestParam String fileName)
+	public ResponseEntity<Resource> viewFile(@RequestParam String path, @RequestParam String fileName)
 			throws IOException {
 
-		File file = new File(UploadFileUtlity.getPath(path) + fileName);
-		System.out.println("hhhhhhhhhhhh---" + file.getAbsolutePath());
-		if (!file.exists()) {
-			throw new RuntimeException("File not found");
+		Path baseDir = Paths.get(UploadFileUtlity.getPath(path)).toAbsolutePath().normalize();
+		Path filePath = baseDir.resolve(fileName).normalize();
+		if (!filePath.startsWith(baseDir)) {
+			return ResponseEntity.badRequest().build();
 		}
 
-		byte[] fileBytes = Files.readAllBytes(file.toPath());
+		Resource resource = new UrlResource(filePath.toUri());
+		if (!resource.exists() || !resource.isReadable()) {
+			return ResponseEntity.notFound().build();
+		}
 
-		String contentType = Files.probeContentType(file.toPath());
+		String contentType = Files.probeContentType(filePath);
 		if (contentType == null) {
 			contentType = "application/octet-stream";
 		}
 
-		return ResponseEntity.ok().contentType(MediaType.parseMediaType(contentType))
-				.header("Content-Disposition", "inline; filename=\"" + fileName + "\"").body(fileBytes);
+		return ResponseEntity.ok()
+				.contentType(MediaType.parseMediaType(contentType))
+				.header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")
+				.body(resource);
 	}
 	
 	@PostMapping("/checkInternet")

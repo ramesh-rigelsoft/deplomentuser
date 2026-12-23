@@ -4,6 +4,9 @@ import java.util.HashSet;
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -24,11 +27,15 @@ public class UserDetailService implements UserDetailsService {
     @Autowired(required = false)
     private ISuperAdminDao superAdminDao;
 
+    @Autowired(required = false)
+    private CacheManager cacheManager;
+
     public UserDetailService(IUserDao userDao) {
         this.userDao = userDao;
     }
 
     @Override
+    @Cacheable(cacheNames = "userCache", key = "#username", unless = "#result == null")
     public UserDetails loadUserByUsername(String username)
             throws UsernameNotFoundException {
 
@@ -99,6 +106,26 @@ public class UserDetailService implements UserDetailsService {
         }
 
         return grantedAuthorities;
+    }
+
+    public void evictUserFromCache(String email) {
+        if (cacheManager == null || email == null || email.isBlank()) {
+            return;
+        }
+        Cache cache = cacheManager.getCache("userCache");
+        if (cache == null) {
+            return;
+        }
+        String trimmed = email.trim();
+        cache.evict(trimmed);
+        if (trimmed.endsWith("|admin")) {
+            cache.evict(trimmed.substring(0, trimmed.length() - "|admin".length()));
+        } else {
+            cache.evict(trimmed + "|admin");
+        }
+        if (trimmed.contains("|")) {
+            cache.evict(trimmed.split("\\|", 2)[0]);
+        }
     }
 }
 
