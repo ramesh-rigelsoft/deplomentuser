@@ -2,6 +2,7 @@ package com.rigel.user.serviceimpl;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,9 +25,14 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 	
 	@Autowired
 	ISubscriptionPlanDao subscriptionPlanDao;
+	
+	@Autowired
+	PageService pageService;
 
 	@Override
 	public SubscriptionPlan saveSubscriptionPlan() {
+		
+		
 
 		LocalDateTime baseTime = LocalDateTime.now();
 
@@ -82,6 +88,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.isAllowToDownloadStockReport(true)
 						.createdAt(baseTime.plusSeconds(1))
 						.updatedAt(baseTime.plusSeconds(1))
+						.pagesId(pageService.getPagesByIds(2, 3, 4, 5, 7, 8))
 						.build(),
 
 				// 2. PRO PLAN - ₹799/month
@@ -141,8 +148,8 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.isAllowToDownloadStockReport(true)
 						.createdAt(baseTime.plusSeconds(2))
 						.updatedAt(baseTime.plusSeconds(2))
+						.pagesId(pageService.getPagesByIds(1,2, 3, 4, 5,6, 7, 8,11,12))
 						.build(),
-
 				// 3. PRO MAX PLAN - ₹999/month
 				SubscriptionPlan.builder()
 						.subscriptionName("PRO MAX")
@@ -209,6 +216,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.isAllowToDownloadStockReport(true)
 						.createdAt(baseTime.plusSeconds(3))
 						.updatedAt(baseTime.plusSeconds(3))
+						.pagesId(pageService.getPagesByIds(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17))
 						.build(),
 
 				// 4. PREMIUM PLAN - ₹1500/month
@@ -289,6 +297,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.isAllowToDownloadStockReport(true)
 						.createdAt(baseTime.plusSeconds(4))
 						.updatedAt(baseTime.plusSeconds(4))
+						.pagesId(pageService.getPagesByIds(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17))
 						.build(),
 
 				// 5. ENTERPRISE PLAN - ₹3000/month
@@ -368,6 +377,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.isAllowToDownloadStockReport(true)
 						.createdAt(baseTime.plusSeconds(5))
 						.updatedAt(baseTime.plusSeconds(5))
+						.pagesId(pageService.getPagesByIds(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17))
 						.build()
 		);
 		plans.forEach(sp -> rolesManagementDao.saveSubscriptionPlan(sp));

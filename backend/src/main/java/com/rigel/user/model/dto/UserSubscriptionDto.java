@@ -9,6 +9,8 @@ import lombok.Builder.Default;
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -88,4 +90,6 @@ public class UserSubscriptionDto{
     private String razorpayPaymentId;
     private String invoiceNumber;
     private LocalDateTime invoiceDate;
+
+    private List<Map<Integer, String>> pagesId;
 }

@@ -14,6 +14,63 @@ const SubscriptionPlans = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [viewPlan, setViewPlan] = useState(null);
 
+  const DEFAULT_PAGES = [
+    { id: 1, label: "Dashboard" },
+    { id: 2, label: "Inventory" },
+    { id: 3, label: "Entry" },
+    { id: 4, label: "Sales" },
+    { id: 5, label: "Party" },
+    { id: 6, label: "Expense" },
+    { id: 7, label: "Summary" },
+    { id: 8, label: "Transaction" },
+    { id: 9, label: "Add Device" },
+    { id: 10, label: "Device List" },
+    { id: 11, label: "Garbage Device" },
+    { id: 12, label: "Reports" },
+    { id: 13, label: "Catalog" },
+    { id: 14, label: "Employee List" },
+    { id: 15, label: "Approve Leave" },
+    { id: 16, label: "Salary Management" },
+    { id: 17, label: "Attendance" },
+  ];
+
+  const [allPages, setAllPages] = useState(DEFAULT_PAGES);
+
+  const normalizePagesList = (raw) => {
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .map((item) => {
+        if (!item || typeof item !== "object") return null;
+        const [k, v] = Object.entries(item)[0] || [];
+        if (k === undefined) return null;
+        return { id: Number(k), label: String(v) };
+      })
+      .filter(Boolean);
+  };
+
+  const getSelectedPageIds = (pagesIdArr) =>
+    new Set(
+      (Array.isArray(pagesIdArr) ? pagesIdArr : [])
+        .map((item) => {
+          if (!item || typeof item !== "object") return null;
+          const k = Object.keys(item)[0];
+          return k !== undefined ? Number(k) : null;
+        })
+        .filter((x) => x !== null)
+    );
+
+  const togglePageSelection = (pageObj) => {
+    const current = Array.isArray(formData.pagesId) ? formData.pagesId : [];
+    const selectedSet = getSelectedPageIds(current);
+    let next;
+    if (selectedSet.has(pageObj.id)) {
+      next = current.filter((item) => Number(Object.keys(item)[0]) !== pageObj.id);
+    } else {
+      next = [...current, { [pageObj.id]: pageObj.label }];
+    }
+    setFormData({ ...formData, pagesId: next });
+  };
+
   // Form State (matches standard Jackson JSON names for SubscriptionPlan)
   const initialForm = {
     id: null,
@@ -31,6 +88,7 @@ const SubscriptionPlans = () => {
     allowMultiUserLogin: true,
     totalUserCount: 1,
     permissions: "",
+    pagesId: [],
     description: "",
     currency: "INR",
     durationUnit: "MONTH",
@@ -88,6 +146,16 @@ const SubscriptionPlans = () => {
     fetchPlans();
   }, [statusFilter]);
 
+  useEffect(() => {
+    superadminApi
+      .get("/pages")
+      .then((res) => {
+        const list = normalizePagesList(res?.data?.data);
+        if (list.length > 0) setAllPages(list);
+      })
+      .catch(() => {});
+  }, []);
+
   const fetchPlans = async () => {
     setLoading(true);
     try {
@@ -135,6 +203,7 @@ const SubscriptionPlans = () => {
       allowMultiUserLogin: Boolean(plan.allowMultiUserLogin ?? plan.isAllowMultiUserLogin ?? false),
       totalUserCount: plan.totalUserCount ?? 1,
       permissions: plan.permissions || "",
+      pagesId: Array.isArray(plan.pagesId) ? plan.pagesId : [],
       description: plan.description || "",
       currency: plan.currency || "INR",
       durationUnit: plan.durationUnit || "MONTH",
@@ -929,7 +998,7 @@ const SubscriptionPlans = () => {
                 <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.5rem" }}>
                   Reports
                 </label>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "0.5rem", fontSize: "0.8rem" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "0.5rem", fontSize: "0.8rem", marginBottom: "1rem" }}>
                   {REPORT_FLAGS.map(({ key, label }) => (
                     <label key={key} style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
                       <input
@@ -940,6 +1009,68 @@ const SubscriptionPlans = () => {
                       <span>{label}</span>
                     </label>
                   ))}
+                </div>
+
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
+                  <label style={{ fontSize: "0.85rem", fontWeight: 600, color: "#334155", margin: 0 }}>
+                    Allowed Pages ({getSelectedPageIds(formData.pagesId).size} / {allPages.length})
+                  </label>
+                  <div style={{ display: "flex", gap: "0.4rem" }}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFormData({
+                          ...formData,
+                          pagesId: allPages.map((pg) => ({ [pg.id]: pg.label })),
+                        })
+                      }
+                      style={{
+                        backgroundColor: "#eff6ff",
+                        color: "#1d4ed8",
+                        border: "1px solid #bfdbfe",
+                        borderRadius: "4px",
+                        padding: "0.15rem 0.5rem",
+                        fontSize: "0.72rem",
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Select All
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormData({ ...formData, pagesId: [] })}
+                      style={{
+                        backgroundColor: "#f1f5f9",
+                        color: "#475569",
+                        border: "1px solid #cbd5e1",
+                        borderRadius: "4px",
+                        padding: "0.15rem 0.5rem",
+                        fontSize: "0.72rem",
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: "0.45rem", fontSize: "0.8rem", backgroundColor: "#f8fafc", padding: "0.75rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+                  {allPages.map((pg) => {
+                    const checked = getSelectedPageIds(formData.pagesId).has(pg.id);
+                    return (
+                      <label key={pg.id} style={{ display: "flex", alignItems: "center", gap: "0.35rem", cursor: "pointer" }}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => togglePageSelection(pg)}
+                        />
+                        <span>
+                          {pg.id}. {pg.label}
+                        </span>
+                      </label>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -1082,6 +1213,37 @@ const SubscriptionPlans = () => {
                   );
                 })}
               </div>
+            </div>
+
+            <div style={{ marginBottom: "1rem" }}>
+              <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.45rem" }}>
+                Allowed Pages ({Array.isArray(viewPlan.pagesId) ? viewPlan.pagesId.length : 0})
+              </div>
+              {Array.isArray(viewPlan.pagesId) && viewPlan.pagesId.length > 0 ? (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+                  {viewPlan.pagesId.map((entry, idx) => {
+                    const pair = entry && typeof entry === "object" ? Object.entries(entry)[0] : null;
+                    if (!pair) return null;
+                    return (
+                      <span
+                        key={`${pair[0]}-${idx}`}
+                        style={{
+                          padding: "0.2rem 0.55rem",
+                          borderRadius: "14px",
+                          fontSize: "0.72rem",
+                          fontWeight: 600,
+                          backgroundColor: "#e0f2fe",
+                          color: "#0369a1",
+                        }}
+                      >
+                        {pair[0]}: {pair[1]}
+                      </span>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div style={{ fontSize: "0.8rem", color: "#94a3b8" }}>No pages assigned.</div>
+              )}
             </div>
 
             <div style={{ textAlign: "right", marginTop: "1.5rem" }}>

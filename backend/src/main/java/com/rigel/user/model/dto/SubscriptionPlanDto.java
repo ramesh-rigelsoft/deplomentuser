@@ -9,6 +9,8 @@ import lombok.Builder.Default;
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
@@ -76,5 +78,7 @@ public class SubscriptionPlanDto{
     private boolean isAllowToDownloadExpenseReport;
     private boolean isAllowToDownloadRepaireReport;
     private boolean isAllowToDownloadStockReport;
+
+    private List<Map<Integer, String>> pagesId;
 }
 

@@ -10,10 +10,13 @@ import org.hibernate.annotations.ColumnDefault;
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.rigel.user.util.PagePermission;
+import com.rigel.user.util.PagesIdJsonConverter;
 
 @Builder
 @NoArgsConstructor
@@ -125,4 +128,8 @@ public class UserSubscription implements Serializable {
     private String couponCode;
     private Double originalAmount;
     private Double discountAmount;
+
+    @Convert(converter = PagesIdJsonConverter.class)
+    @Column(name = "pages_id", columnDefinition = "TEXT")
+    private List<Map<Integer, String>> pagesId;
 }

@@ -525,6 +525,7 @@ public class SuperAdminServiceTest {
                 .isAllowToDownloadExpenseReport(true)
                 .isAllowToDownloadRepaireReport(true)
                 .isAllowToDownloadStockReport(true)
+                .pagesId(List.of(Map.of(1, "Dashboard"), Map.of(2, "Inventory")))
                 .build();
 
         when(superAdminDao.getPlanById("plan-20")).thenReturn(existing);
@@ -555,6 +556,9 @@ public class SuperAdminServiceTest {
         assertTrue(saved.isAllowToDownloadExpenseReport());
         assertTrue(saved.isAllowToDownloadRepaireReport());
         assertTrue(saved.isAllowToDownloadStockReport());
+        assertNotNull(saved.getPagesId());
+        assertEquals(2, saved.getPagesId().size());
+        assertEquals("Dashboard", saved.getPagesId().get(0).get(1));
     }
 
     @Test
@@ -599,6 +603,7 @@ public class SuperAdminServiceTest {
                 .isAllowToDownloadExpenseReport(true)
                 .isAllowToDownloadRepaireReport(false)
                 .isAllowToDownloadStockReport(true)
+                .pagesId(List.of(Map.of(1, "Dashboard"), Map.of(2, "Inventory"), Map.of(3, "Entry")))
                 .status(true)
                 .build();
 
@@ -637,6 +642,8 @@ public class SuperAdminServiceTest {
         assertTrue(sub.isAllowToDownloadExpenseReport());
         assertFalse(sub.isAllowToDownloadRepaireReport());
         assertTrue(sub.isAllowToDownloadStockReport());
+        assertNotNull(sub.getPagesId());
+        assertEquals(3, sub.getPagesId().size());
     }
 
     @Test
@@ -680,6 +687,7 @@ public class SuperAdminServiceTest {
                 .isAllowToDownloadExpenseReport(true)
                 .isAllowToDownloadRepaireReport(true)
                 .isAllowToDownloadStockReport(true)
+                .pagesId(List.of(Map.of(1, "Dashboard"), Map.of(2, "Inventory")))
                 .build();
 
         String json = mapper.writeValueAsString(plan);
@@ -753,5 +761,28 @@ public class SuperAdminServiceTest {
         assertTrue(log.isAllowToCreateCatalog());
         assertTrue(log.isAllowToDownloadExpenseReport());
         assertTrue(log.isAllowToDownloadStockReport());
+        assertEquals(2, us.getPagesId().size());
+        assertEquals(2, usDto.getPagesId().size());
+        assertEquals(2, log.getPagesId().size());
+        assertEquals("Dashboard", log.getPagesId().get(0).get(1));
+    }
+
+    @Test
+    public void testPagesIdJsonConverterRoundTripAndNullHandling() {
+        com.rigel.user.util.PagesIdJsonConverter converter = new com.rigel.user.util.PagesIdJsonConverter();
+        assertEquals(null, converter.convertToDatabaseColumn(null));
+        assertTrue(converter.convertToEntityAttribute(null).isEmpty());
+        assertTrue(converter.convertToEntityAttribute("   ").isEmpty());
+
+        List<Map<Integer, String>> input = List.of(Map.of(1, "Dashboard"), Map.of(12, "Reports"));
+        String json = converter.convertToDatabaseColumn(input);
+        assertNotNull(json);
+        assertTrue(json.contains("\"1\":\"Dashboard\""));
+        assertTrue(json.contains("\"12\":\"Reports\""));
+
+        List<Map<Integer, String>> parsed = converter.convertToEntityAttribute(json);
+        assertEquals(2, parsed.size());
+        assertEquals("Dashboard", parsed.get(0).get(1));
+        assertEquals("Reports", parsed.get(1).get(12));
     }
 }

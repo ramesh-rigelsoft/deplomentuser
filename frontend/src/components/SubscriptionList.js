@@ -1603,6 +1603,25 @@ const SubscriptionPlanList = () => {
               <dt>Permissions</dt>
               <dd className="sp-detail__perm">{viewSubscription.permissions || "-"}</dd>
             </div>
+            {Array.isArray(viewSubscription.pagesId) && viewSubscription.pagesId.length > 0 && (
+              <div className="sp-detail__wide">
+                <dt>Allowed Pages</dt>
+                <dd style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "6px" }}>
+                  {viewSubscription.pagesId.map((entry, idx) => {
+                    const pair = entry && typeof entry === "object" ? Object.entries(entry)[0] : null;
+                    if (!pair) return null;
+                    return (
+                      <span
+                        key={`${pair[0]}-${idx}`}
+                        className="sp-chip sp-chip--info"
+                      >
+                        {pair[1]}
+                      </span>
+                    );
+                  })}
+                </dd>
+              </div>
+            )}
           </dl>
         </section>
       )}

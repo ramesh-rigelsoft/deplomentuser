@@ -39,6 +39,7 @@ import com.rigel.user.service.ICustomPaymentOfferService;
 import com.rigel.user.service.IDiscountCouponService;
 import com.rigel.user.service.ILanguageService;
 import com.rigel.user.service.ISuperAdminService;
+import com.rigel.user.serviceimpl.PageService;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -72,6 +73,9 @@ public class SuperAdminController {
 
     @Autowired(required = false)
     private CaptchaService captchaService;
+
+    @Autowired
+    private PageService pageService;
 
     /**
      * Helper to validate super admin authentication from Bearer token
@@ -209,6 +213,16 @@ public class SuperAdminController {
     // ========================================================
     // 3. SUBSCRIPTION PLANS MANAGEMENT
     // ========================================================
+
+    @GetMapping("/pages")
+    public ResponseEntity<Map<String, Object>> getAllPages(HttpServletRequest request) {
+        authenticateSuperAdmin(request);
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "OK");
+        response.put("code", 200);
+        response.put("data", pageService.getAllPages());
+        return ResponseEntity.ok(response);
+    }
 
     @GetMapping("/plans")
     public ResponseEntity<Map<String, Object>> getPlans(

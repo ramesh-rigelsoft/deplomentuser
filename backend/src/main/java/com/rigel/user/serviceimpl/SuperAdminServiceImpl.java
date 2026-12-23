@@ -475,6 +475,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         if (updatedPlan.getDurationValue() != null) existing.setDurationValue(updatedPlan.getDurationValue());
         if (updatedPlan.getFeatures() != null) existing.setFeatures(updatedPlan.getFeatures());
         if (updatedPlan.getPermissions() != null) existing.setPermissions(updatedPlan.getPermissions());
+        if (updatedPlan.getPagesId() != null) existing.setPagesId(updatedPlan.getPagesId());
 
         existing.setMultipleBranch(updatedPlan.isMultipleBranch());
         existing.setAllowMultiUserLogin(updatedPlan.isAllowMultiUserLogin());
@@ -757,6 +758,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             subMap.put("paymentStatus", s.getPaymentStatus());
             subMap.put("status", s.isQueued() ? "QUEUED" : (s.isActive() ? "ACTIVE" : "EXPIRED"));
             subMap.put("isQueued", s.isQueued());
+            subMap.put("pagesId", s.getPagesId());
             subMap.put("createdAt", s.getCreatedAt());
 
             if (currentActive == null && s.isActive() && s.isStatus() && !s.isQueued()) {
@@ -1015,6 +1017,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                 .isAllowToDownloadExpenseReport(plan.isAllowToDownloadExpenseReport())
                 .isAllowToDownloadRepaireReport(plan.isAllowToDownloadRepaireReport())
                 .isAllowToDownloadStockReport(plan.isAllowToDownloadStockReport())
+                .pagesId(plan.getPagesId())
                 .razorpayOrderId(cashOrderId)
                 .razorpayPaymentId(cleanReceipt)
                 .razorpaySignature("CASH_PAYMENT")
@@ -1073,6 +1076,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                         .isAllowToDownloadExpenseReport(plan.isAllowToDownloadExpenseReport())
                         .isAllowToDownloadRepaireReport(plan.isAllowToDownloadRepaireReport())
                         .isAllowToDownloadStockReport(plan.isAllowToDownloadStockReport())
+                        .pagesId(plan.getPagesId())
                         .build();
                 subscriptionPlanService.saveUserSubscriptionLogPlan(log);
             } catch (Exception e) {
@@ -1237,6 +1241,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             map.put("paymentStatus", s.getPaymentStatus());
             map.put("status", s.isQueued() ? "QUEUED" : (s.isActive() ? "ACTIVE" : "EXPIRED"));
             map.put("isQueued", s.isQueued());
+            map.put("pagesId", s.getPagesId());
             map.put("createdAt", s.getCreatedAt());
             result.add(map);
         }
