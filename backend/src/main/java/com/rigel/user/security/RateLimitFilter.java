@@ -78,8 +78,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     private String resolveClientKey(Tier tier, HttpServletRequest request) {
-        // Login & OTP strict tiers are always IP-scoped to prevent unauthenticated brute force
-        if (tier == Tier.AUTH_STRICT || tier == Tier.LOGIN) {
+        // Login, OTP strict, and actuator tiers are always IP-scoped
+        if (tier == Tier.AUTH_STRICT
+                || tier == Tier.LOGIN
+                || tier == Tier.ACTUATOR_HEALTH
+                || tier == Tier.ACTUATOR) {
             return "ip:" + extractClientIp(request);
         }
 

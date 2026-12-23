@@ -70,7 +70,9 @@ public class RateLimitService {
         LOGIN,
         SENSITIVE,
         UPLOAD,
-        GENERAL
+        GENERAL,
+        ACTUATOR_HEALTH,
+        ACTUATOR
     }
 
     public record RateLimitResult(boolean allowed, int limit, int remaining, long retryAfterSeconds) {
@@ -138,6 +140,12 @@ public class RateLimitService {
     @Value("${rate.limit.general-per-minute:180}")
     private int generalPerMinute = 180;
 
+    @Value("${rate.limit.actuator-health-per-minute:60}")
+    private int actuatorHealthPerMinute = 60;
+
+    @Value("${rate.limit.actuator-per-minute:20}")
+    private int actuatorPerMinute = 20;
+
     @Value("${rate.limit.max-buckets:50000}")
     private int maxBuckets = 50_000;
 
@@ -155,12 +163,28 @@ public class RateLimitService {
             int uploadPerMinute,
             int generalPerMinute,
             int maxBuckets) {
+        this(enabled, authStrictPerMinute, loginPerMinute, sensitivePerMinute,
+            uploadPerMinute, generalPerMinute, 60, 20, maxBuckets);
+    }
+
+    public RateLimitService(
+            boolean enabled,
+            int authStrictPerMinute,
+            int loginPerMinute,
+            int sensitivePerMinute,
+            int uploadPerMinute,
+            int generalPerMinute,
+            int actuatorHealthPerMinute,
+            int actuatorPerMinute,
+            int maxBuckets) {
         this.enabled = enabled;
         this.authStrictPerMinute = authStrictPerMinute;
         this.loginPerMinute = loginPerMinute;
         this.sensitivePerMinute = sensitivePerMinute;
         this.uploadPerMinute = uploadPerMinute;
         this.generalPerMinute = generalPerMinute;
+        this.actuatorHealthPerMinute = actuatorHealthPerMinute;
+        this.actuatorPerMinute = actuatorPerMinute;
         this.maxBuckets = maxBuckets;
     }
 
@@ -178,14 +202,25 @@ public class RateLimitService {
         }
 
         String path = normalizePath(rawPath);
-        if (path.isEmpty() || !path.startsWith("/api/")) {
+        if (path.isEmpty()) {
+            return Tier.EXEMPT;
+        }
+
+        if ("/actuator/health".equals(path) || path.startsWith("/actuator/health/")) {
+            return Tier.ACTUATOR_HEALTH;
+        }
+
+        if ("/actuator".equals(path) || path.startsWith("/actuator/")) {
+            return Tier.ACTUATOR;
+        }
+
+        if (!path.startsWith("/api/")) {
             return Tier.EXEMPT;
         }
 
         if (EXEMPT_EXACT_PATHS.contains(path)
                 || path.startsWith("/api/files/view/")
                 || path.startsWith("/api/online/products/photos/")
-                || path.startsWith("/actuator/")
                 || path.startsWith("/swagger-ui/")
                 || path.startsWith("/v3/api-docs/")) {
             return Tier.EXEMPT;
@@ -218,6 +253,8 @@ public class RateLimitService {
             case SENSITIVE -> Math.max(1, sensitivePerMinute);
             case UPLOAD -> Math.max(1, uploadPerMinute);
             case GENERAL -> Math.max(1, generalPerMinute);
+            case ACTUATOR_HEALTH -> Math.max(1, actuatorHealthPerMinute);
+            case ACTUATOR -> Math.max(1, actuatorPerMinute);
             case EXEMPT -> 0;
         };
     }

@@ -118,7 +118,6 @@ class RateLimitFilterTest {
         String[][] cases = {
             { "POST", "/api/payment/razorpay/webhook" },
             { "POST", "/api/user/razorpay/webhook" },
-            { "GET", "/actuator/health" },
             { "GET", "/api/files/view/logo.png" },
             { "OPTIONS", "/api/user/login" },
         };
@@ -160,6 +159,39 @@ class RateLimitFilterTest {
         MockHttpServletResponse res2 = new MockHttpServletResponse();
         filter.doFilter(req2, res2, new MockFilterChain());
         assertEquals(200, res2.getStatus());
+    }
+
+    @Test
+    void actuatorHealthAndOtherActuatorEndpointsAreRateLimitedPerIp() throws Exception {
+        RateLimitFilter filter = new RateLimitFilter(defaultService());
+
+        for (int i = 1; i <= 60; i++) {
+            MockHttpServletRequest req = new MockHttpServletRequest("GET", "/actuator/health");
+            req.setRemoteAddr("10.2.0.1");
+            MockHttpServletResponse res = new MockHttpServletResponse();
+            filter.doFilter(req, res, new MockFilterChain());
+            assertEquals(200, res.getStatus(), "Health request " + i + " should be allowed");
+        }
+        MockHttpServletRequest blockedHealth = new MockHttpServletRequest("GET", "/actuator/health");
+        blockedHealth.setRemoteAddr("10.2.0.1");
+        MockHttpServletResponse blockedHealthRes = new MockHttpServletResponse();
+        filter.doFilter(blockedHealth, blockedHealthRes, new MockFilterChain());
+        assertEquals(429, blockedHealthRes.getStatus());
+        assertEquals("60", blockedHealthRes.getHeader("X-RateLimit-Limit"));
+
+        for (int i = 1; i <= 20; i++) {
+            MockHttpServletRequest req = new MockHttpServletRequest("GET", "/actuator/serverStatus");
+            req.setRemoteAddr("10.2.0.2");
+            MockHttpServletResponse res = new MockHttpServletResponse();
+            filter.doFilter(req, res, new MockFilterChain());
+            assertEquals(200, res.getStatus(), "serverStatus request " + i + " should be allowed");
+        }
+        MockHttpServletRequest blockedStatus = new MockHttpServletRequest("GET", "/actuator/serverStatus");
+        blockedStatus.setRemoteAddr("10.2.0.2");
+        MockHttpServletResponse blockedStatusRes = new MockHttpServletResponse();
+        filter.doFilter(blockedStatus, blockedStatusRes, new MockFilterChain());
+        assertEquals(429, blockedStatusRes.getStatus());
+        assertEquals("20", blockedStatusRes.getHeader("X-RateLimit-Limit"));
     }
 
     @Test
