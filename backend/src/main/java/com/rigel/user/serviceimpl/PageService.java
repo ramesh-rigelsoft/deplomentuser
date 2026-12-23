@@ -25,7 +25,8 @@ public class PageService {
             Map.of(14, "Employee List"),
             Map.of(15, "Approve Leave"),
             Map.of(16, "Salary Management"),
-            Map.of(17, "Attendance")
+            Map.of(17, "Attendance"),
+            Map.of(18, "Settings")
     );
 
     public List<Map<Integer, String>> getAllPages() {
