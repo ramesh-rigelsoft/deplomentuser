@@ -33,6 +33,9 @@ public class SecurityTokenConfig1 {
     @Autowired
     private UserDetailService userDetailService;
 
+    @Autowired
+    private RateLimitService rateLimitService;
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
@@ -93,6 +96,12 @@ public class SecurityTokenConfig1 {
                 UsernamePasswordAuthenticationFilter.class
             )
 
+            // ✅ RATE LIMIT FILTER (after JWT so authenticated users get per-user quotas)
+            .addFilterAfter(
+                new RateLimitFilter(rateLimitService),
+                JwtTokenAuthenticationFilter.class
+            )
+
             // ✅ CORS
             .cors(Customizer.withDefaults())
 
@@ -125,7 +134,8 @@ public class SecurityTokenConfig1 {
         ));
 
         config.setExposedHeaders(Arrays.asList(
-                "Authorization", "Content-Type", "multipleBranch", "branchCode"
+                "Authorization", "Content-Type", "multipleBranch", "branchCode",
+                "X-RateLimit-Limit", "X-RateLimit-Remaining", "Retry-After"
         ));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
