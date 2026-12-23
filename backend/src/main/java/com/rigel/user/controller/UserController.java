@@ -624,9 +624,12 @@ public class UserController {
 			    	        .collect(Collectors.toList());
 			      
 			      Long roleId = rolesManagementService.getRoleIdByRole(user.getRole());
+			      System.out.println(menuDto+"user--111111111111111111111111111--"+roleId);
 				  menuDto = rolesManagementService.getMenus(ids, roleId, ownerId, branchCode);
-					
+				  System.out.println(menuDto+"user--222222222222222222--"+user.getEmail_id());
 			}
+			
+			
 			data.put("access_token", token);
 			data.put("user", user);
 			data.put("branch", officeBranchDto);

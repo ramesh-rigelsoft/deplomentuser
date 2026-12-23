@@ -255,7 +255,7 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 			 rows = entityManager.createQuery("""
 		                SELECT p.id, p.tab, p.label, p.path, p.icon, p.parent
 		                FROM Pages p
-		                WHERE p.status = true AND p.id IN :ids
+		                WHERE p.status = true AND p.id IN (:ids)
 		                ORDER BY p.id
 		                """, Object[].class)
 		                .setParameter("ids", ids)
