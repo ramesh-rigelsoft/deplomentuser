@@ -1,6 +1,8 @@
 package com.rigel.user.service;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import com.rigel.user.model.SubscriptionPlan;
 import com.rigel.user.model.UserSubscription;
@@ -21,5 +23,19 @@ public interface ISubscriptionPlanService {
   public UserSubscriptionLog saveUserSubscriptionLogPlan(UserSubscriptionLog userSubscriptionPlan);
   
   public void deactivateSubscription(Long ownerId);
+
+  public UserSubscription getActiveValidSubscription(Long ownerId);
+
+  public UserSubscription requireActiveSubscription(Long ownerId);
+
+  public Set<Long> resolveAllowedPageIds(UserSubscription subscription);
+
+  public int resolveMaxBranches(UserSubscription subscription);
+
+  public int resolveMaxPerBranchUsers(UserSubscription subscription);
+
+  public int resolveMaxTotalUsers(UserSubscription subscription);
+
+  public Map<String, Object> buildSubscriptionSummary(Long ownerId);
 
 }

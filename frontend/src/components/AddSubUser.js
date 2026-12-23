@@ -5,7 +5,7 @@ import Cookies from "js-cookie";
 import { useDispatch } from "react-redux";
 import Header from "./Header";
 import { useTranslation } from "../i18n";
-import { AdminWorkspaceBar, NoBranchBanner } from "./AdminWorkspaceBar";
+import { AdminWorkspaceBar, NoBranchBanner, SubscriptionQuotaBanner } from "./AdminWorkspaceBar";
 import {
   FiUsers,
   FiUserCheck,
@@ -43,6 +43,7 @@ const AddSubUser = () => {
   });
 
   const [users, setUsers] = useState([]);
+  const [subscription, setSubscription] = useState(null);
   const [editIndex, setEditIndex] = useState(null);
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
@@ -79,6 +80,7 @@ const AddSubUser = () => {
       API.fetchSubUser(dispatch, { ownerId })
         .then((res) => {
           setUsers(res?.payload?.data?.userList || res?.data?.userList || []);
+          setSubscription(res?.payload?.data?.subscription || res?.data?.subscription || null);
         })
         .catch((err) => {
           console.error(err);
@@ -158,8 +160,109 @@ const AddSubUser = () => {
     setErrors({});
   };
 
+  const hasActiveSub = Boolean(subscription?.hasActiveSubscription);
+  const allowMultiUser = Boolean(subscription?.allowMultiUserLogin);
+  const maxPerBranch = hasActiveSub ? Number(subscription?.perBranchUser || 1) : 0;
+  const maxTotalUsers = hasActiveSub ? Number(subscription?.totalUserCount || 1) : 0;
+
+  const activeTotalUsers = useMemo(
+    () => users.filter((u) => Number(u.status) === 1).length,
+    [users]
+  );
+
+  const selectedBranchActiveUsers = useMemo(
+    () =>
+      users.filter(
+        (u) => Number(u.status) === 1 && u.branchCode === formData.branchCode
+      ).length,
+    [users, formData.branchCode]
+  );
+
+  const { isSubmitBlocked, submitBlockReason, isBannerBlocked, bannerBlockReason } = useMemo(() => {
+    if (!subscription) {
+      return { isSubmitBlocked: false, submitBlockReason: "", isBannerBlocked: false, bannerBlockReason: "" };
+    }
+    const planLabel = subscription.planName || "";
+    const noSubMsg = subscription.message || "No active subscription plan found. Please subscribe to a plan first.";
+
+    const branchFull = Boolean(formData.branchCode) && selectedBranchActiveUsers >= maxPerBranch;
+    const totalFull = activeTotalUsers >= maxTotalUsers;
+    let bannerBlocked = false;
+    let bannerReason = "";
+    if (!hasActiveSub) {
+      bannerBlocked = true;
+      bannerReason = noSubMsg;
+    } else if (totalFull) {
+      bannerBlocked = true;
+      bannerReason = !allowMultiUser
+        ? `Multi-user login is not enabled in your ${planLabel} plan (max ${maxTotalUsers} total user). Please upgrade to Premium or Enterprise plan.`
+        : `Total active user limit reached for your ${planLabel} plan (${activeTotalUsers}/${maxTotalUsers}). Upgrade your plan to add more users.`;
+    } else if (branchFull) {
+      bannerBlocked = true;
+      bannerReason = !allowMultiUser
+        ? `Multi-user login is not enabled in your ${planLabel} plan (max ${maxPerBranch} user per branch). Please upgrade to Premium or Enterprise plan.`
+        : `Per-branch active user limit reached for ${formData.branchCode} (${selectedBranchActiveUsers}/${maxPerBranch}). Choose another branch or upgrade your plan.`;
+    }
+
+    const isTargetActive = Number(formData.status) === 1;
+    let submitBlocked = false;
+    let submitReason = "";
+
+    if (editIndex === null) {
+      if (!hasActiveSub) {
+        submitBlocked = true;
+        submitReason = noSubMsg;
+      } else if (isTargetActive && branchFull) {
+        submitBlocked = true;
+        submitReason = bannerReason;
+      } else if (isTargetActive && totalFull) {
+        submitBlocked = true;
+        submitReason = bannerReason;
+      }
+    } else {
+      const editingUser = users[editIndex];
+      if (isTargetActive && !hasActiveSub) {
+        submitBlocked = true;
+        submitReason = noSubMsg;
+      } else if (isTargetActive && hasActiveSub) {
+        const wasActiveSameBranch =
+          Number(editingUser?.status) === 1 && editingUser?.branchCode === formData.branchCode;
+        const wasActiveOwner = Number(editingUser?.status) === 1;
+        const otherBranchActive = users.filter(
+          (u) => Number(u.status) === 1 && u.branchCode === formData.branchCode && u.id !== editingUser?.id
+        ).length;
+        const otherTotalActive = users.filter(
+          (u) => Number(u.status) === 1 && u.id !== editingUser?.id
+        ).length;
+
+        if (!wasActiveSameBranch && otherBranchActive >= maxPerBranch) {
+          submitBlocked = true;
+          submitReason = !allowMultiUser
+            ? `Multi-user login is not enabled in your ${planLabel} plan (max ${maxPerBranch} user per branch). Please upgrade to Premium or Enterprise plan.`
+            : `Per-branch user limit reached for ${formData.branchCode} (${otherBranchActive}/${maxPerBranch}).`;
+        } else if (!wasActiveOwner && otherTotalActive >= maxTotalUsers) {
+          submitBlocked = true;
+          submitReason = !allowMultiUser
+            ? `Multi-user login is not enabled in your ${planLabel} plan (max ${maxTotalUsers} total user). Please upgrade to Premium or Enterprise plan.`
+            : `Total user limit reached for your ${planLabel} plan (${otherTotalActive}/${maxTotalUsers}).`;
+        }
+      }
+    }
+
+    return {
+      isSubmitBlocked: submitBlocked,
+      submitBlockReason: submitReason,
+      isBannerBlocked: bannerBlocked,
+      bannerBlockReason: bannerReason,
+    };
+  }, [subscription, hasActiveSub, allowMultiUser, maxPerBranch, maxTotalUsers, activeTotalUsers, selectedBranchActiveUsers, formData.branchCode, formData.status, editIndex, users]);
+
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (isSubmitBlocked) {
+      fail(submitBlockReason);
+      return;
+    }
     if (!validate()) return;
     API.addUser(dispatch, formData)
       .then((res) => {
@@ -172,7 +275,7 @@ const AddSubUser = () => {
           );
           resetForm();
           userList();
-        } else {
+        } else if (res?.payload?.type !== "API_ERROR") {
           fail(res?.payload?.message || res?.message || "Operation failed");
         }
       })
@@ -262,6 +365,17 @@ const AddSubUser = () => {
         />
 
         <AdminWorkspaceBar stats={stats} />
+
+        <SubscriptionQuotaBanner
+          subscription={subscription}
+          usageText={
+            hasActiveSub
+              ? `Active Users: ${activeTotalUsers} / ${maxTotalUsers} · Per Branch Limit: ${maxPerBranch} · Multi-User Login: ${allowMultiUser ? "Yes" : "No"}`
+              : ""
+          }
+          isBlocked={isBannerBlocked}
+          blockReason={bannerBlockReason}
+        />
 
         {branches.length === 0 && (
           <NoBranchBanner message="Sub-users create karne ke liye pehle Office Location me ek branch add karein." />
@@ -449,11 +563,17 @@ const AddSubUser = () => {
                   <div className="d-flex gap-2">
                     <button
                       type="submit"
+                      disabled={isSubmitBlocked}
+                      title={isSubmitBlocked ? submitBlockReason : undefined}
                       className={`btn w-100 rounded-3 py-2 fw-semibold ${
                         editIndex !== null ? "btn-primary" : "btn-success"
                       }`}
                     >
-                      {editIndex !== null ? t("update_user", "Update User") : t("create_user", "Create User")}
+                      {editIndex !== null
+                        ? t("update_user", "Update User")
+                        : isSubmitBlocked
+                        ? "Upgrade Plan to Add User"
+                        : t("create_user", "Create User")}
                     </button>
                   </div>
                 </form>

@@ -5,7 +5,9 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -75,11 +77,33 @@ public class UserAccessController {
 		} else if (result.hasFieldErrors()) {
 			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
 		} else {
+			UserSubscription activeSub = subscriptionPlanService.requireActiveSubscription(rolesAccess.getOwnerId());
+			Set<Long> allowedPageIds = subscriptionPlanService.resolveAllowedPageIds(activeSub);
+			boolean isUpdate = rolesAccess.getId() != null && !rolesAccess.getId().isBlank();
+			Long requestedPageId = (rolesAccess.getPageId() != null) ? rolesAccess.getPageId().getId() : null;
+
+			if (!isUpdate && (requestedPageId == null || requestedPageId <= 0L)) {
+				throw new BadGatewayRequest("Please select a valid page.");
+			}
+			if (requestedPageId != null && requestedPageId > 0L && !allowedPageIds.contains(requestedPageId)) {
+				throw new TaskTitleException("This page (ID #" + requestedPageId
+						+ ") is not included in your current " + activeSub.getSubscriptionName()
+						+ " subscription plan. Please upgrade your plan to assign this permission.");
+			}
+
 			System.out.println("rolesAccess.getId()-------------"+rolesAccess.getId());
 			try {
-				if (rolesAccess.getId() != null) {
+				if (isUpdate) {
 			
 					RolesPagePermision existingRolesPagePermision = rolesManagementService.findRolesPagePermissionById(rolesAccess.getId());
+					Long existingPageId = (existingRolesPagePermision != null && existingRolesPagePermision.getPageId() != null)
+							? existingRolesPagePermision.getPageId().getId()
+							: null;
+					if (existingPageId != null && !allowedPageIds.contains(existingPageId)) {
+						throw new TaskTitleException("This page (ID #" + existingPageId
+								+ ") is not included in your current " + activeSub.getSubscriptionName()
+								+ " subscription plan. Please upgrade your plan to assign this permission.");
+					}
 					existingRolesPagePermision.setCanAll(rolesAccess.isCanAll());
 					existingRolesPagePermision.setCanView(rolesAccess.isCanView());
 					existingRolesPagePermision.setCanCreate(rolesAccess.isCanCreate());
@@ -96,7 +120,9 @@ public class UserAccessController {
 					rolesPagePermision = rolesManagementService.saveRolesPagePermission(rolesPagePermision);
 					data.put("access", rolesPagePermision);
 				}
-			}catch (Exception e) {
+			} catch (TaskTitleException | BadGatewayRequest e) {
+				throw e;
+			} catch (Exception e) {
 				throw new BadGatewayRequest("Permission already added");
 			}
 			
@@ -181,8 +207,24 @@ public class UserAccessController {
 						.searchRolesPagePermision(searchCriteria);
 				data.put("access", rolesPagePermision);
 			} else {
-				List<Pages> pages = rolesManagementService.fetchPagesList(searchCriteria);
-				data.put("pages", pages);
+				List<Pages> allPages = rolesManagementService.fetchPagesList(searchCriteria);
+				if (searchCriteria.getOwnerId() != null && searchCriteria.getOwnerId() > 0L) {
+					UserSubscription activeSub = subscriptionPlanService.getActiveValidSubscription(searchCriteria.getOwnerId());
+					Map<String, Object> subSummary = subscriptionPlanService.buildSubscriptionSummary(searchCriteria.getOwnerId());
+					if (activeSub == null) {
+						data.put("pages", List.of());
+					} else {
+						Set<Long> allowedPageIds = subscriptionPlanService.resolveAllowedPageIds(activeSub);
+						List<Pages> filteredPages = allPages.stream()
+								.filter(p -> p != null && p.getId() != null && allowedPageIds.contains(p.getId()))
+								.toList();
+						data.put("pages", filteredPages);
+					}
+					data.put("totalSystemPages", allPages.size());
+					data.put("subscription", subSummary);
+				} else {
+					data.put("pages", allPages);
+				}
 			}
 			response.put("data", data);
 			response.put("status", "OK");
@@ -204,24 +246,69 @@ public class UserAccessController {
 			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
 		} else {
 			
-			UserSubscription subscription = subscriptionPlanService.getSubscriptionPlanByOwnerId(userDtoReq.getOwnerId());
-			UserSubscriptionDto userSubscriptionDto = null;
-			int userCount=0;
-			if (subscription == null) {
-				userCount=1;//throw new TaskTitleException("You have not subscribed to any plan");
-			}else {
-				userSubscriptionDto = objectMapper.convertValue(subscription,UserSubscriptionDto.class);
-				userCount=userSubscriptionDto.getPerBranchUser();
-			}
-			
-			List<User> users = userService.findUsersByOwnerIdAndBranch(SearchCriteria.builder().branchCode(userDtoReq.getBranchCode()).ownerId(userDtoReq.getOwnerId()).build());
 			boolean isUpdate = userDtoReq.getId() != null && userDtoReq.getId() > 0L;
-			int userExistingCount = isUpdate ? users.size() : users.size() + 1;
-			if (userExistingCount > userCount) {
-				throw new TaskTitleException("Max number of user already has been created in this Office");
-			}
-			
 			Long targetId = isUpdate ? userDtoReq.getId() : 0L;
+
+			User existingUser = null;
+			if (isUpdate) {
+				existingUser = userService.findUserById(targetId);
+				if (existingUser == null) {
+					throw new TaskTitleException("User not found to update.");
+				}
+			}
+
+			UserSubscription activeSub = null;
+			if (!isUpdate || userDtoReq.getStatus() == 1) {
+				activeSub = subscriptionPlanService.requireActiveSubscription(userDtoReq.getOwnerId());
+			}
+
+			if (userDtoReq.getStatus() == 1 && activeSub != null) {
+				boolean alreadyActiveInSameBranch = isUpdate
+						&& existingUser.getStatus() == 1
+						&& Objects.equals(existingUser.getBranchCode(), userDtoReq.getBranchCode());
+				boolean alreadyActiveForOwner = isUpdate && existingUser.getStatus() == 1;
+
+				int maxPerBranch = subscriptionPlanService.resolveMaxPerBranchUsers(activeSub);
+				int maxTotalUsers = subscriptionPlanService.resolveMaxTotalUsers(activeSub);
+
+				if (!alreadyActiveInSameBranch) {
+					List<User> branchActiveUsers = userService.findUsersByOwnerIdAndBranch(
+							SearchCriteria.builder().branchCode(userDtoReq.getBranchCode()).ownerId(userDtoReq.getOwnerId()).build());
+					long otherBranchActiveCount = branchActiveUsers == null ? 0
+							: branchActiveUsers.stream().filter(u -> !Objects.equals(u.getId(), targetId)).count();
+					if (otherBranchActiveCount + 1 > maxPerBranch) {
+						if (!activeSub.isAllowMultiUserLogin()) {
+							throw new TaskTitleException("Multi-user login is not enabled in your "
+									+ activeSub.getSubscriptionName() + " plan (max " + maxPerBranch
+									+ " user per branch). Please upgrade to Premium or Enterprise plan.");
+						} else {
+							throw new TaskTitleException("Per-branch user limit reached for your "
+									+ activeSub.getSubscriptionName() + " plan (" + otherBranchActiveCount + "/"
+									+ maxPerBranch + " active users in this office). Please upgrade your subscription plan.");
+						}
+					}
+				}
+
+				if (!alreadyActiveForOwner) {
+					List<User> allOwnerSubUsers = userService.findUsers(
+							SearchCriteria.builder().ownerId(userDtoReq.getOwnerId()).build());
+					long otherTotalActiveCount = allOwnerSubUsers == null ? 0
+							: allOwnerSubUsers.stream()
+									.filter(u -> u.getStatus() == 1 && !Objects.equals(u.getId(), targetId))
+									.count();
+					if (otherTotalActiveCount + 1 > maxTotalUsers) {
+						if (!activeSub.isAllowMultiUserLogin()) {
+							throw new TaskTitleException("Multi-user login is not enabled in your "
+									+ activeSub.getSubscriptionName() + " plan (max " + maxTotalUsers
+									+ " total user). Please upgrade to Premium or Enterprise plan.");
+						} else {
+							throw new TaskTitleException("Total user limit reached for your "
+									+ activeSub.getSubscriptionName() + " plan (" + otherTotalActiveCount + "/"
+									+ maxTotalUsers + " active users). Please upgrade your subscription plan.");
+						}
+					}
+				}
+			}
 			
 			// Check email uniqueness (excluding target user)
 			User userByEmail = userService.findOtherUserByEmail(userDtoReq.getEmail_id(), targetId);
@@ -237,10 +324,7 @@ public class UserAccessController {
 			
 			User user;
 			if (isUpdate) {
-				user = userService.findUserById(targetId);
-				if (user == null) {
-					throw new TaskTitleException("User not found to update.");
-				}
+				user = existingUser;
 				user.setName(userDtoReq.getName());
 				user.setEmail_id(userDtoReq.getEmail_id());
 				user.setMobile_no(userDtoReq.getMobile_no());
@@ -295,6 +379,7 @@ public class UserAccessController {
 			        })
 			        .toList();
             data.put("userList", users);
+            data.put("subscription", subscriptionPlanService.buildSubscriptionSummary(searchCriteria.getOwnerId()));
 			response.put("data", data);
 			response.put("status", "OK");
 			response.put("code", "200");

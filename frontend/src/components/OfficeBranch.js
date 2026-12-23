@@ -7,7 +7,7 @@ import Header from "./Header";
 import GoogleMapLocationSelector from "./MapLocationSelector";
 import ConfirmModal from "./ConfirmModal";
 import { useTranslation } from "../i18n";
-import { AdminWorkspaceBar } from "./AdminWorkspaceBar";
+import { AdminWorkspaceBar, SubscriptionQuotaBanner } from "./AdminWorkspaceBar";
 import {
   FiMapPin,
   FiCheckCircle,
@@ -49,6 +49,7 @@ const OfficeBranch = () => {
   });
 
   const [branchs, setBranchs] = useState([]);
+  const [subscription, setSubscription] = useState(null);
   const [editBranchId, setEditBranchId] = useState(null);
   const [errors, setErrors] = useState({});
   const [modalOpen, setModalOpen] = useState(false);
@@ -65,6 +66,7 @@ const OfficeBranch = () => {
       API.fetchOfficeBranch(dispatch, { ownerId })
         .then((res) => {
           setBranchs(res?.payload?.data?.branchList || res?.data?.branchList || []);
+          setSubscription(res?.payload?.data?.subscription || res?.data?.subscription || null);
         })
         .catch((err) => {
           console.error("fetchOfficeBranch error:", err);
@@ -144,8 +146,34 @@ const OfficeBranch = () => {
     return Object.keys(newErrors).length === 0;
   };
 
+  const hasActiveSub = Boolean(subscription?.hasActiveSubscription);
+  const maxBranches = hasActiveSub ? Number(subscription?.branchCount || 1) : 0;
+  const isAtBranchLimit = hasActiveSub && branchs.length >= maxBranches;
+  const isCreateBlocked =
+    editBranchId === null &&
+    subscription !== null &&
+    (!hasActiveSub || isAtBranchLimit);
+
+  const blockReason = useMemo(() => {
+    if (!subscription) return "";
+    if (!hasActiveSub) {
+      return subscription.message || "No active subscription plan found. Please subscribe to a plan first.";
+    }
+    if (isAtBranchLimit) {
+      if (!subscription.multipleBranch) {
+        return `Your current ${subscription.planName || ""} plan allows only ${maxBranches} office/branch (multi-branch is not enabled). Upgrade your plan to add more offices.`;
+      }
+      return `Office/Branch limit reached for your ${subscription.planName || ""} plan (${branchs.length}/${maxBranches} branches). Upgrade your plan to add more offices.`;
+    }
+    return "";
+  }, [subscription, hasActiveSub, isAtBranchLimit, maxBranches, branchs.length]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isCreateBlocked) {
+      fail(blockReason);
+      return;
+    }
     if (!validate()) return;
 
     const data = new FormData();
@@ -269,7 +297,7 @@ const OfficeBranch = () => {
     return [
       {
         label: t("Total Offices", "Total Offices"),
-        value: branchs.length,
+        value: hasActiveSub ? `${branchs.length} / ${maxBranches}` : branchs.length,
         icon: FiMapPin,
         badgeClass: "bg-primary bg-opacity-10 text-primary",
       },
@@ -294,7 +322,7 @@ const OfficeBranch = () => {
         badgeClass: "bg-info bg-opacity-10 text-info",
       },
     ];
-  }, [branchs, t]);
+  }, [branchs, hasActiveSub, maxBranches, t]);
 
   const filteredBranches = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -318,6 +346,17 @@ const OfficeBranch = () => {
         />
 
         <AdminWorkspaceBar stats={stats} />
+
+        <SubscriptionQuotaBanner
+          subscription={subscription}
+          usageText={
+            hasActiveSub
+              ? `Branches Used: ${branchs.length} / ${maxBranches} · Multi-Branch: ${subscription?.multipleBranch ? "Yes" : "No"}`
+              : ""
+          }
+          isBlocked={subscription !== null && (!hasActiveSub || isAtBranchLimit)}
+          blockReason={blockReason}
+        />
 
         <div className="row g-3 align-items-start">
           {/* FORM CARD */}
@@ -599,11 +638,17 @@ const OfficeBranch = () => {
                   <div className="d-flex gap-2">
                     <button
                       type="submit"
+                      disabled={isCreateBlocked}
+                      title={isCreateBlocked ? blockReason : undefined}
                       className={`btn w-100 rounded-3 py-2 fw-semibold ${
                         editBranchId !== null ? "btn-primary" : "btn-success"
                       }`}
                     >
-                      {editBranchId !== null ? t("Update Branch", "Update Branch") : t("Create Branch", "Create Branch")}
+                      {editBranchId !== null
+                        ? t("Update Branch", "Update Branch")
+                        : isCreateBlocked
+                        ? "Upgrade Plan to Add Branch"
+                        : t("Create Branch", "Create Branch")}
                     </button>
                   </div>
                 </form>

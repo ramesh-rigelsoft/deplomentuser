@@ -69,9 +69,11 @@ public class OfficeBranchController {
 			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
 		} else {
 						
-//			UserSubscription subscriptionPlan=subscriptionPlanService.getSubscriptionPlanByOwnerId(officeBranchDto.getOwnerId());
 			if (officeBranchDto.getId() != null&&!officeBranchDto.getId().isBlank()&&officeBranchDto.getId().length()>10) {
 				OfficeBranch existingBranch = rolesManagementService.searchOfficeBranch(SearchCriteria.builder().ownerId(officeBranchDto.getOwnerId()).itemId(officeBranchDto.getId()).build()).stream().findFirst().orElse(null);
+				if (existingBranch == null) {
+					throw new TaskTitleException("Office branch not found.");
+				}
 				existingBranch.setBranchName(officeBranchDto.getBranchName());
 				existingBranch.setAddress(officeBranchDto.getAddress());
 				existingBranch.setAdditionalDetails(officeBranchDto.getAdditionalDetails());
@@ -102,7 +104,21 @@ public class OfficeBranchController {
 				officeBranchDto.setLogo(null);
 				data.put("branch", existingBranch);
 			} else {
+				UserSubscription activeSub = subscriptionPlanService.requireActiveSubscription(officeBranchDto.getOwnerId());
 				List<OfficeBranch> existingBranchList = rolesManagementService.searchOfficeBranch(SearchCriteria.builder().ownerId(officeBranchDto.getOwnerId()).build());
+				int existingCount = existingBranchList == null ? 0 : existingBranchList.size();
+				int maxBranches = subscriptionPlanService.resolveMaxBranches(activeSub);
+				if (existingCount >= maxBranches) {
+					if (!activeSub.isMultipleBranch()) {
+						throw new TaskTitleException("Your current " + activeSub.getSubscriptionName()
+								+ " plan allows only " + maxBranches
+								+ " office/branch (multi-branch is not enabled). Please upgrade your subscription plan to add more offices.");
+					} else {
+						throw new TaskTitleException("Office/Branch limit reached for your "
+								+ activeSub.getSubscriptionName() + " plan (" + existingCount + "/" + maxBranches
+								+ " branches). Please upgrade your subscription plan.");
+					}
+				}
 				int maxNo = existingBranchList == null ? 0 : existingBranchList.stream().mapToInt(b -> {
 					try {
 						String code = b.getBranchCode();
@@ -145,6 +161,7 @@ public class OfficeBranchController {
 		} else {
 			List<OfficeBranch> branchList = rolesManagementService.searchOfficeBranch(searchCriteria);
 			data.put("branchList", branchList);
+			data.put("subscription", subscriptionPlanService.buildSubscriptionSummary(searchCriteria.getOwnerId()));
 			response.put("data", data);
 			response.put("status", "OK");
 			response.put("code", "200");

@@ -7,7 +7,7 @@ import Cookies from "js-cookie";
 import Header from "./Header";
 import ConfirmModal from "./ConfirmModal";
 import { useTranslation } from "../i18n";
-import { AdminWorkspaceBar, NoBranchBanner } from "./AdminWorkspaceBar";
+import { AdminWorkspaceBar, NoBranchBanner, SubscriptionQuotaBanner } from "./AdminWorkspaceBar";
 import {
   FiShield,
   FiLayers,
@@ -31,6 +31,8 @@ export default function RBACPermissionPanel() {
   const [pages, setPages] = useState([]);
   const [permittedPages, setPermittedPages] = useState([]);
   const [branches, setBranches] = useState([]);
+  const [subscription, setSubscription] = useState(null);
+  const [totalSystemPages, setTotalSystemPages] = useState(null);
   const [assignedSearch, setAssignedSearch] = useState("");
   const [removeTarget, setRemoveTarget] = useState(null);
 
@@ -46,15 +48,22 @@ export default function RBACPermissionPanel() {
     fetchPages();
     fetchBranches();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [ownerId]);
 
   const fetchPages = async () => {
     try {
-      const res = await API.fetchPermission(dispatch, { itemType: "pages" });
-      const list = res?.payload?.data?.pages || res?.data?.pages || [];
+      const res = await API.fetchPermission(dispatch, { itemType: "pages", ownerId });
+      const data = res?.payload?.data || res?.data || {};
+      const list = data.pages || [];
+      if (data.subscription !== undefined) {
+        setSubscription(data.subscription || null);
+      }
+      if (data.totalSystemPages !== undefined) {
+        setTotalSystemPages(Number(data.totalSystemPages));
+      }
       if (list.length > 0 || String(res?.payload?.code || res?.code) === "200") {
         setPages(list);
-      } else {
+      } else if (res?.payload?.type !== "API_ERROR") {
         fail(res?.payload?.message || res?.message || "Failed to fetch pages");
       }
     } catch (error) {
@@ -190,7 +199,7 @@ export default function RBACPermissionPanel() {
       if (String(res?.payload?.code) === "200") {
         success("Permission added successfully");
         await fetchPermittedPages();
-      } else {
+      } else if (res?.payload?.type !== "API_ERROR") {
         fail(res?.payload?.message || "Failed to add permission");
       }
     } catch (error) {
@@ -238,10 +247,19 @@ export default function RBACPermissionPanel() {
     );
   }, [permittedPages, assignedSearch]);
 
+  const hasActiveSub = subscription ? Boolean(subscription.hasActiveSubscription) : true;
+
+  const allowedPageIdSet = useMemo(() => {
+    if (Array.isArray(subscription?.allowedPageIds)) {
+      return new Set(subscription.allowedPageIds.map((id) => Number(id)));
+    }
+    return new Set(pages.map((p) => Number(p.id)));
+  }, [subscription, pages]);
+
   const stats = useMemo(
     () => [
       {
-        label: t("Total Pages", "Total Pages"),
+        label: t("Plan Pages", "Plan Pages"),
         value: pages.length,
         icon: FiLayers,
         badgeClass: "bg-primary bg-opacity-10 text-primary",
@@ -280,6 +298,23 @@ export default function RBACPermissionPanel() {
         />
 
         <AdminWorkspaceBar stats={stats} />
+
+        <SubscriptionQuotaBanner
+          subscription={subscription}
+          usageText={
+            subscription?.hasActiveSubscription
+              ? `Allowed Pages: ${pages.length}${totalSystemPages ? ` / ${totalSystemPages}` : ""}`
+              : ""
+          }
+          isBlocked={Boolean(subscription && (!subscription.hasActiveSubscription || pages.length === 0))}
+          blockReason={
+            subscription && !subscription.hasActiveSubscription
+              ? subscription.message
+              : subscription?.hasActiveSubscription && pages.length === 0
+              ? "No pages are included in your current subscription plan. Please upgrade to assign permissions."
+              : ""
+          }
+        />
 
         {branches.length === 0 && (
           <NoBranchBanner message="Permissions assign karne ke liye pehle Office Location me ek branch add karein." />
@@ -410,11 +445,22 @@ export default function RBACPermissionPanel() {
                     </select>
                   </div>
 
-                  {unassignedPages.length === 0 ? (
+                  {subscription && !subscription.hasActiveSubscription ? (
+                    <div className="alert alert-danger border-0 rounded-3 d-flex align-items-start gap-2 mb-3 py-3 px-3">
+                      <FiLock size={18} className="flex-shrink-0 mt-1" />
+                      <div className="small">
+                        <strong>Subscription Required!</strong>{" "}
+                        {subscription.message || "Please subscribe to an active plan to assign page permissions."}{" "}
+                        <Link to="/subscriptionPlanList" className="fw-bold text-danger text-decoration-underline">
+                          View Plans
+                        </Link>
+                      </div>
+                    </div>
+                  ) : unassignedPages.length === 0 ? (
                     <div className="alert alert-success border-0 rounded-3 d-flex align-items-center gap-2 mb-3 py-3 px-3">
                       <FiCheckCircle size={18} className="flex-shrink-0" />
                       <div className="small">
-                        <strong>All Pages Assigned!</strong> Every available page is already enabled for{" "}
+                        <strong>All Plan Pages Assigned!</strong> Every page included in your current plan is already enabled for{" "}
                         <strong>{activeRoleName}</strong> in <strong>{activeBranchName}</strong>.
                       </div>
                     </div>
@@ -475,11 +521,13 @@ export default function RBACPermissionPanel() {
                 <button
                   type="button"
                   className="btn btn-primary w-100 rounded-3 py-2 fw-semibold"
-                  disabled={!permissions.pageId || unassignedPages.length === 0}
+                  disabled={!hasActiveSub || !permissions.pageId || unassignedPages.length === 0}
                   onClick={handleAddPermission}
                 >
-                  {unassignedPages.length === 0
-                    ? t("All Pages Assigned", "All Pages Assigned")
+                  {!hasActiveSub
+                    ? "Active Subscription Required"
+                    : unassignedPages.length === 0
+                    ? t("All Plan Pages Assigned", "All Plan Pages Assigned")
                     : t("assign_permission", "Add Permission")}
                 </button>
               </div>
@@ -567,6 +615,12 @@ export default function RBACPermissionPanel() {
                               <span className="badge bg-light text-secondary border fw-normal">
                                 Page ID: {item.pageId || item.id || "-"}
                               </span>
+                              {subscription?.hasActiveSubscription &&
+                                !allowedPageIdSet.has(Number(item.pageId || item.id)) && (
+                                  <span className="badge bg-warning-subtle text-warning border border-warning-subtle fw-semibold">
+                                    Not in current plan
+                                  </span>
+                                )}
                             </div>
                           </div>
 

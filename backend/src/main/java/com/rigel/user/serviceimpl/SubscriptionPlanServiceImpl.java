@@ -1,6 +1,9 @@
 package com.rigel.user.serviceimpl;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -10,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import com.rigel.user.dao.IRolesManagementDao;
 import com.rigel.user.dao.ISubscriptionPlanDao;
+import com.rigel.user.exception.TaskTitleException;
 import com.rigel.user.model.SubscriptionPlan;
 import com.rigel.user.model.UserSubscription;
 import com.rigel.user.model.UserSubscriptionLog;
@@ -413,6 +417,162 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 	@Override
 	public List<UserSubscription> userSubscriptionPlanList(SearchCriteria searchCriteria) {
 		return subscriptionPlanDao.userSubscriptionPlanList(searchCriteria);
+	}
+
+	private LocalDateTime resolveSubscriptionEndAt(UserSubscription sub) {
+		if (sub == null) {
+			return null;
+		}
+		LocalDateTime endAt = sub.getSubscriptionEndAt();
+		if (endAt == null && sub.getSubscriptionStartAt() != null) {
+			int months = sub.getMonth() > 0 ? sub.getMonth()
+					: (sub.getSubscriptionDuration() > 0 ? sub.getSubscriptionDuration() : 1);
+			endAt = sub.getSubscriptionStartAt().plusMonths(months);
+		}
+		return endAt;
+	}
+
+	@Override
+	public UserSubscription getActiveValidSubscription(Long ownerId) {
+		if (ownerId == null || ownerId <= 0L) {
+			return null;
+		}
+		UserSubscription sub = rolesManagementDao.getSubscriptionPlanByOwnerId(ownerId);
+		if (sub == null || !sub.isActive() || !sub.isStatus() || sub.isQueued()) {
+			return null;
+		}
+		LocalDateTime endAt = resolveSubscriptionEndAt(sub);
+		if (endAt != null && LocalDateTime.now().isAfter(endAt)) {
+			return null;
+		}
+		return sub;
+	}
+
+	@Override
+	public UserSubscription requireActiveSubscription(Long ownerId) {
+		UserSubscription sub = (ownerId != null && ownerId > 0L)
+				? rolesManagementDao.getSubscriptionPlanByOwnerId(ownerId)
+				: null;
+		if (sub == null || !sub.isActive() || !sub.isStatus() || sub.isQueued()) {
+			throw new TaskTitleException("No active subscription plan found. Please subscribe to a plan first.");
+		}
+		LocalDateTime endAt = resolveSubscriptionEndAt(sub);
+		if (endAt != null && LocalDateTime.now().isAfter(endAt)) {
+			throw new TaskTitleException("Your subscription plan (" + sub.getSubscriptionName() + ") expired on "
+					+ endAt.toLocalDate() + ". Please renew your subscription.");
+		}
+		return sub;
+	}
+
+	@Override
+	public Set<Long> resolveAllowedPageIds(UserSubscription subscription) {
+		if (subscription == null) {
+			return Collections.emptySet();
+		}
+		List<Map<Integer, String>> rawPages = null;
+		if (subscription.getSubscriptionCode() != null && !subscription.getSubscriptionCode().isBlank()) {
+			SubscriptionPlan plan = rolesManagementDao.findBySubscriptionCode(subscription.getSubscriptionCode());
+			if (plan != null && plan.getPagesId() != null) {
+				rawPages = plan.getPagesId();
+			}
+		}
+		if (rawPages == null) {
+			rawPages = subscription.getPagesId();
+		}
+		if (rawPages == null || rawPages.isEmpty()) {
+			return Collections.emptySet();
+		}
+		Set<Long> ids = new LinkedHashSet<>();
+		for (Map<Integer, String> entry : rawPages) {
+			if (entry == null) {
+				continue;
+			}
+			for (Object key : entry.keySet()) {
+				if (key == null) {
+					continue;
+				}
+				try {
+					long parsed = (key instanceof Number)
+							? ((Number) key).longValue()
+							: Long.parseLong(String.valueOf(key).trim());
+					if (parsed > 0L) {
+						ids.add(parsed);
+					}
+				} catch (NumberFormatException ignored) {
+				}
+			}
+		}
+		return ids;
+	}
+
+	@Override
+	public int resolveMaxBranches(UserSubscription subscription) {
+		if (subscription == null) {
+			return 0;
+		}
+		return subscription.isMultipleBranch() ? Math.max(1, subscription.getBranchCount()) : 1;
+	}
+
+	@Override
+	public int resolveMaxPerBranchUsers(UserSubscription subscription) {
+		if (subscription == null) {
+			return 0;
+		}
+		return subscription.isAllowMultiUserLogin() ? Math.max(1, subscription.getPerBranchUser()) : 1;
+	}
+
+	@Override
+	public int resolveMaxTotalUsers(UserSubscription subscription) {
+		if (subscription == null) {
+			return 0;
+		}
+		int maxBranches = resolveMaxBranches(subscription);
+		int maxPerBranch = resolveMaxPerBranchUsers(subscription);
+		if (!subscription.isAllowMultiUserLogin()) {
+			return subscription.getTotalUserCount() > 0
+					? Math.min(subscription.getTotalUserCount(), maxBranches)
+					: maxBranches;
+		}
+		return subscription.getTotalUserCount() > 0
+				? subscription.getTotalUserCount()
+				: (maxBranches * maxPerBranch);
+	}
+
+	@Override
+	public Map<String, Object> buildSubscriptionSummary(Long ownerId) {
+		UserSubscription sub = (ownerId != null && ownerId > 0L)
+				? rolesManagementDao.getSubscriptionPlanByOwnerId(ownerId)
+				: null;
+		LocalDateTime endAt = resolveSubscriptionEndAt(sub);
+		boolean expired = sub != null && endAt != null && LocalDateTime.now().isAfter(endAt);
+		boolean hasActive = sub != null && sub.isActive() && sub.isStatus() && !sub.isQueued() && !expired;
+		Set<Long> allowedPageIds = hasActive ? resolveAllowedPageIds(sub) : Collections.emptySet();
+
+		Map<String, Object> summary = new LinkedHashMap<>();
+		summary.put("hasActiveSubscription", hasActive);
+		summary.put("expired", expired);
+		summary.put("planName", sub != null ? sub.getSubscriptionName() : null);
+		summary.put("planCode", sub != null ? sub.getSubscriptionCode() : null);
+		summary.put("branchCount", hasActive ? resolveMaxBranches(sub) : 0);
+		summary.put("multipleBranch", hasActive && sub.isMultipleBranch());
+		summary.put("perBranchUser", hasActive ? resolveMaxPerBranchUsers(sub) : 0);
+		summary.put("allowMultiUserLogin", hasActive && sub.isAllowMultiUserLogin());
+		summary.put("totalUserCount", hasActive ? resolveMaxTotalUsers(sub) : 0);
+		summary.put("allowedPageIds", hasActive ? allowedPageIds.stream().sorted().toList() : List.of());
+		summary.put("allowedPageCount", hasActive ? allowedPageIds.size() : 0);
+		summary.put("expiryDate", endAt != null ? endAt.toLocalDate().toString() : null);
+
+		String message = null;
+		if (!hasActive) {
+			if (expired && sub != null && endAt != null) {
+				message = "Your subscription plan (" + sub.getSubscriptionName() + ") expired on "
+						+ endAt.toLocalDate() + ". Please renew your subscription.";
+			} else {
+				message = "No active subscription plan found. Please subscribe to a plan first.";
+			}
+		}
+		summary.put("message", message);
+		return summary;
 	}
 
 }
