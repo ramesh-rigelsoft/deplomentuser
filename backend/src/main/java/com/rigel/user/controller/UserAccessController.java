@@ -332,12 +332,9 @@ public class UserAccessController {
 				user.setStatus(userDtoReq.getStatus());
 				user.setBranchCode(userDtoReq.getBranchCode());
 				user.setOwnerId(userDtoReq.getOwnerId());
-				
 				// Only update password if a new plain password was provided
-				if (userDtoReq.getPassword() != null && !userDtoReq.getPassword().trim().isEmpty()
-						&& !userDtoReq.getPassword().startsWith("$2a$")
-						&& !userDtoReq.getPassword().equals(user.getPassword())) {
-					user.setPassword(User.PASSWORD_ENCODER.encode(userDtoReq.getPassword().trim()));
+				if (userDtoReq.getPassword() != null) {
+					user.setPassword(User.PASSWORD_ENCODER.encode(userDtoReq.getPassword()));
 				}
 			} else {
 				user = objectMapper.convertValue(userDtoReq, User.class);

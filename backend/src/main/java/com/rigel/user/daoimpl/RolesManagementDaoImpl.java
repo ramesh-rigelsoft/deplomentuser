@@ -251,14 +251,17 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 		List<Object[]> rows;
 
 		if (roleId != null && roleId == 1) {
+			List<Long> longIds = (ids == null)
+					? List.of()
+					: ids.stream().filter(java.util.Objects::nonNull).map(Integer::longValue).toList();
 
 			 rows = entityManager.createQuery("""
-		                SELECT p.id, p.tab, p.label, p.path, p.icon, p.parent
+		                SELECT p.tab, p.label, p.path, p.icon, p.parent,p.id
 		                FROM Pages p
 		                WHERE p.status = true AND p.id IN (:ids)
 		                ORDER BY p.id
 		                """, Object[].class)
-		                .setParameter("ids", ids)
+		                .setParameter("ids", longIds)
 		                .getResultList();
 
 		} else if (roleId != null) {
