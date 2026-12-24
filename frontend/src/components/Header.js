@@ -236,7 +236,6 @@ useEffect(() => {
                               setShowDropdown(false);
                               if (b.id === 0) {
                                 setBranchName("All Location");
-                                Cookies.set("multipleBranch", "false");
                                 localStorage.setItem(
                                   "branchDetails",
                                   JSON.stringify({ id: 0, branchName: "All Location" })
@@ -245,7 +244,6 @@ useEffect(() => {
                               } else {
                                 setBranchName(b.branchName);
                                 localStorage.setItem("branchDetails", JSON.stringify(b));
-                                Cookies.set("multipleBranch", "true");
                                 if (b.branchCode) {
                                   Cookies.set("branchCode", String(b.branchCode).replace(/^"+|"+$/g, "").trim());
                                 } else {

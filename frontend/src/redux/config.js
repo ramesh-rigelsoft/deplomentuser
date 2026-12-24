@@ -63,6 +63,7 @@ export const ENDPOINT = {
    SALES_LIST_AND_SEARCH: `${BASE_URL}/sales/search`,
    FETCH_DASHBOARD_DATA: `${BASE_URL}/dashboard/view`, 
    INVENTRY_LIST: `${BASE_URL}/inventory/search`,
+   INVENTRY_GROUPED: `${BASE_URL}/inventory/search-grouped`,
    EXPENSE_LIST_AND_SEARCH: `${BASE_URL}/expense/search`,
    GARBAGE_SEARCH: `${BASE_URL}/garbage/search`,
    SEARCH_REPAIR: `${BASE_URL}/repaire/search`,

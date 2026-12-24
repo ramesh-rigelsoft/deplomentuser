@@ -98,6 +98,9 @@ const API = {
   inventryItemList(dispatch, requestData) {
     return branchApiCall(dispatch, ENDPOINT.INVENTRY_LIST, requestData);
   },
+  searchInventoryGrouped(dispatch, requestData) {
+    return branchApiCall(dispatch, ENDPOINT.INVENTRY_GROUPED, requestData);
+  },
   searchItems(dispatch, requestData) {
     return branchApiCall(dispatch, ENDPOINT.SEARCH_ITEMS, requestData);
   },
