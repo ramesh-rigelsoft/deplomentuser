@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useDispatch } from "react-redux";
+import axios from "axios";
 import API from "../redux/API";
+import { ENDPOINT } from "../redux/config";
 import Cookies from "js-cookie";
 import { FaSignOutAlt } from "react-icons/fa";
 import { navigateTo } from "../components/navigationService";
@@ -112,29 +114,45 @@ useEffect(() => {
   //     .catch((err) => console.log(err));
   // }, [dispatch, fileName]);
 
-  const handleLogout = (status) => {
-    if(status==="1"){
+  const handleLogout = async (status) => {
+    if (status === "1") {
       navigateTo("/dashboard");
-    } else if(status==="2"){
-       navigateTo("/branchs");
-    } else if(status==="4"){
+    } else if (status === "2") {
+      navigateTo("/branchs");
+    } else if (status === "4") {
       navigateTo("/dashboard");
-    }else{
-      Cookies.remove("tab");
-      Cookies.remove("name");
-      Cookies.remove("role");
-      Cookies.remove("companyName");
-      Cookies.remove("username");
-      Cookies.remove("secretCode");
-      Cookies.remove("secret");
-      Cookies.remove("fileName");
-      Cookies.remove("token");
-      Cookies.remove("language");
-      Cookies.remove("branchCode");
-      Cookies.remove("multipleBranch");
-      localStorage.clear();
-      sessionStorage.clear();
-      navigateTo("/login");
+    } else {
+      const token = Cookies.get("token");
+      try {
+        if (token) {
+          await axios.post(
+            ENDPOINT.LOGOUT,
+            {},
+            {
+              headers: { Authorization: `Bearer ${token}` },
+              timeout: 5000,
+            }
+          );
+        }
+      } catch (err) {
+        // Ignore network errors so local logout always completes
+      } finally {
+        Cookies.remove("tab");
+        Cookies.remove("name");
+        Cookies.remove("role");
+        Cookies.remove("companyName");
+        Cookies.remove("username");
+        Cookies.remove("secretCode");
+        Cookies.remove("secret");
+        Cookies.remove("fileName");
+        Cookies.remove("token");
+        Cookies.remove("language");
+        Cookies.remove("branchCode");
+        Cookies.remove("multipleBranch");
+        localStorage.clear();
+        sessionStorage.clear();
+        navigateTo("/login");
+      }
     }
   };
 

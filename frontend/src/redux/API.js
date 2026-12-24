@@ -7,6 +7,9 @@ const API = {
   loginAccount(dispatch, requestData) {
     return loginAPI(dispatch, ENDPOINT.LOGIN, requestData);
   },
+  logoutAccount(dispatch, requestData = {}) {
+    return callAPI(dispatch, ENDPOINT.LOGOUT, requestData);
+  },
   validateToken(dispatch, requestData) {
     return callAPI(dispatch, ENDPOINT.VALIDATE_TOKEN, requestData);
   },

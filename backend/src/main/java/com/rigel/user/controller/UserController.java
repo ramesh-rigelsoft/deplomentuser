@@ -73,10 +73,15 @@ import com.rigel.user.model.dto.UserDto;
 import com.rigel.user.model.dto.UserSubscriptionDto;
 import com.rigel.user.security.CaptchaService;
 import com.rigel.user.security.CredentialCryptoUtil;
+import com.rigel.user.security.JwtConfig;
 import com.rigel.user.security.JwtTokenUtil;
 import com.rigel.user.security.JwtUser;
+import com.rigel.user.security.TokenBlacklistService;
 import com.rigel.user.security.UserDetailService;
 import com.rigel.user.security.UserPayload;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import org.springframework.security.core.context.SecurityContextHolder;
 import com.rigel.user.service.ICustomPaymentOfferService;
 import com.rigel.user.service.IDiscountCouponService;
 import com.rigel.user.service.ILanguageService;
@@ -121,6 +126,12 @@ public class UserController {
 
 	@Autowired(required = false)
 	private UserDetailService userDetailService;
+
+	@Autowired(required = false)
+	private TokenBlacklistService tokenBlacklistService;
+
+	@Autowired(required = false)
+	private JwtConfig jwtConfig;
 
 	@Autowired
 	private JwtTokenUtil jwtTokenUtil;
@@ -737,20 +748,50 @@ public class UserController {
 		}
 	}
 
-//	    @RequestMapping(value = "logOut",method = RequestMethod.POST)
-//		public ResponseEntity<Map<String,Object>> logOut(HttpServletRequest request){
-//			Map<String,Object> response=new HashMap<>();
-//			Map<String,Object> data=new HashMap<>();
-//			String email=jwtTokenUtil.getEmailFromToken(request.getHeader(environment.getProperty("security.jwt.header")).substring(7));
-//			User user=userService.findUserByEmailId(email);
-//			     	userLogOutIn.logOutUser(user.getId(), user.getEmail_id());		
-//					response.put("data", data);
-//					response.put("status", "OK");
-//					response.put("code", "200");
-//					response.put("message","Your account has been logout successfully.");
-//					return new ResponseEntity<>(response, HttpStatus.OK);
-//			
-//	    }
+	@PostMapping({ "logout", "logOut" })
+	public ResponseEntity<Map<String, Object>> logout(HttpServletRequest request) {
+		Map<String, Object> response = new HashMap<>();
+		Map<String, Object> data = new HashMap<>();
+		boolean tokenInvalidated = false;
+
+		String headerName = (jwtConfig != null && jwtConfig.getHeader() != null)
+				? jwtConfig.getHeader()
+				: "Authorization";
+		String authHeader = request.getHeader(headerName);
+
+		if (authHeader != null && authHeader.startsWith("Bearer ")) {
+			String token = authHeader.substring(7).trim();
+			if (!token.isEmpty() && !"null".equalsIgnoreCase(token) && !"undefined".equalsIgnoreCase(token)) {
+				try {
+					Claims claims = Jwts.parserBuilder()
+							.setSigningKey(jwtTokenUtil.getKey())
+							.build()
+							.parseClaimsJws(token)
+							.getBody();
+					long expMillis = claims.getExpiration() != null
+							? claims.getExpiration().getTime()
+							: (System.currentTimeMillis() + 86_400_000L);
+					if (tokenBlacklistService != null) {
+						tokenBlacklistService.blacklistToken(token, expMillis);
+					}
+					if (userDetailService != null && claims.getSubject() != null) {
+						userDetailService.evictUserFromCache(claims.getSubject());
+					}
+					tokenInvalidated = true;
+				} catch (Exception e) {
+					logger.debug("Logout called with expired or invalid token: {}", e.getMessage());
+				}
+			}
+		}
+
+		SecurityContextHolder.clearContext();
+		data.put("tokenInvalidated", tokenInvalidated);
+		response.put("data", data);
+		response.put("status", "OK");
+		response.put("code", "200");
+		response.put("message", "Your account has been logged out successfully.");
+		return new ResponseEntity<>(response, HttpStatus.OK);
+	}
 	
 	
 

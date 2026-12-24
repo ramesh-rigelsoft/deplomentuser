@@ -1,6 +1,7 @@
 package com.rigel.user.security;
 
 import java.io.IOException;
+import java.util.Set;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -9,6 +10,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -20,14 +22,33 @@ public class JwtTokenAuthenticationFilter extends OncePerRequestFilter {
 
 	private static final Logger logger = LoggerFactory.getLogger(JwtTokenAuthenticationFilter.class);
 
+	private static final Set<String> AUTH_PASSTHROUGH_PATHS = Set.of(
+			"/api/user/login",
+			"/api/user/adminlogin",
+			"/api/user/employee-login",
+			"/api/user/logout",
+			"/api/superadmin/auth/login",
+			"/api/superadmin/auth/logout"
+	);
+
 	private final JwtConfig jwtConfig;
 	private final UserDetailService userDetailService;
 	private final JwtTokenUtil jwtTokenUtil;
+	private final TokenBlacklistService tokenBlacklistService;
 
 	public JwtTokenAuthenticationFilter(JwtConfig jwtConfig, UserDetailService userDetailService, JwtTokenUtil jwtTokenUtil) {
+		this(jwtConfig, userDetailService, jwtTokenUtil, null);
+	}
+
+	public JwtTokenAuthenticationFilter(
+			JwtConfig jwtConfig,
+			UserDetailService userDetailService,
+			JwtTokenUtil jwtTokenUtil,
+			TokenBlacklistService tokenBlacklistService) {
 		this.jwtConfig = jwtConfig;
 		this.userDetailService = userDetailService;
 		this.jwtTokenUtil = jwtTokenUtil;
+		this.tokenBlacklistService = tokenBlacklistService;
 	}
 
 	@Override
@@ -45,7 +66,22 @@ public class JwtTokenAuthenticationFilter extends OncePerRequestFilter {
 			return;
 		}
 
-		String token = header.substring(7);
+		String token = header.substring(7).trim();
+
+		if (tokenBlacklistService != null && tokenBlacklistService.isBlacklisted(token)) {
+			SecurityContextHolder.clearContext();
+			if (!isAuthPassthroughPath(request.getRequestURI())) {
+				response.setStatus(HttpStatus.UNAUTHORIZED.value());
+				response.setContentType("application/json;charset=UTF-8");
+				response.getWriter().write(
+						"{\"status\":\"UNAUTHORIZED\",\"code\":\"401\",\"message\":\"Session expired or logged out. Please login again.\"}");
+				response.getWriter().flush();
+				return;
+			}
+			chain.doFilter(request, response);
+			return;
+		}
+
 		try {
 			Claims claims = Jwts.parserBuilder()
 					.setSigningKey(jwtConfig.getKey())
@@ -68,5 +104,16 @@ public class JwtTokenAuthenticationFilter extends OncePerRequestFilter {
 		}
 
 		chain.doFilter(request, response);
+	}
+
+	private boolean isAuthPassthroughPath(String rawPath) {
+		if (rawPath == null || rawPath.isBlank()) {
+			return false;
+		}
+		String path = rawPath.trim().toLowerCase();
+		while (path.length() > 1 && path.endsWith("/")) {
+			path = path.substring(0, path.length() - 1);
+		}
+		return AUTH_PASSTHROUGH_PATHS.contains(path);
 	}
 }

@@ -17,6 +17,7 @@ export const BASE_URL = getApiBaseUrl();
 export const ENDPOINT = {
 
   LOGIN: `${BASE_URL}/user/adminLogin`,
+  LOGOUT: `${BASE_URL}/user/logout`,
   CAPTCHA: `${BASE_URL}/user/captcha`,
   CAPTCHA_CHECKBOX: `${BASE_URL}/user/captcha/checkbox`,
   SIGNUP: `${BASE_URL}/user/signup`,

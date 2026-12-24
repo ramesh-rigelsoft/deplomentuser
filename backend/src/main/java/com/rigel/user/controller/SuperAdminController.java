@@ -35,6 +35,8 @@ import com.rigel.user.model.User;
 import com.rigel.user.security.CaptchaService;
 import com.rigel.user.security.JwtConfig;
 import com.rigel.user.security.JwtTokenUtil;
+import com.rigel.user.security.TokenBlacklistService;
+import org.springframework.security.core.context.SecurityContextHolder;
 import com.rigel.user.service.ICustomPaymentOfferService;
 import com.rigel.user.service.IDiscountCouponService;
 import com.rigel.user.service.ILanguageService;
@@ -77,6 +79,9 @@ public class SuperAdminController {
     @Autowired
     private PageService pageService;
 
+    @Autowired(required = false)
+    private TokenBlacklistService tokenBlacklistService;
+
     /**
      * Helper to validate super admin authentication from Bearer token
      */
@@ -85,7 +90,10 @@ public class SuperAdminController {
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             throw new BadGatewayRequest("Missing or invalid Authorization header.");
         }
-        String token = authHeader.substring(7);
+        String token = authHeader.substring(7).trim();
+        if (tokenBlacklistService != null && tokenBlacklistService.isBlacklisted(token)) {
+            throw new BadGatewayRequest("Token has been invalidated. Please login again.");
+        }
         try {
             Claims claims = Jwts.parserBuilder()
                     .setSigningKey(jwtConfig.getKey())
@@ -143,21 +151,53 @@ public class SuperAdminController {
     @PostMapping("/auth/logout")
     public ResponseEntity<Map<String, Object>> logout(HttpServletRequest request) {
         String adminUser = "anonymous";
-        try {
-            adminUser = authenticateSuperAdmin(request);
-            superAdminDao.saveAuditLog(SuperAdminAuditLog.builder()
-                    .adminUsername(adminUser)
-                    .action("LOGOUT")
-                    .entityType("AUTH")
-                    .details("Super Admin logged out")
-                    .ipAddress(request.getRemoteAddr())
-                    .build());
-        } catch (Exception ignored) {}
+        boolean tokenInvalidated = false;
 
+        String authHeader = request.getHeader(jwtConfig.getHeader());
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            String token = authHeader.substring(7).trim();
+            if (!token.isEmpty()) {
+                try {
+                    Claims claims = Jwts.parserBuilder()
+                            .setSigningKey(jwtConfig.getKey())
+                            .build()
+                            .parseClaimsJws(token)
+                            .getBody();
+                    String username = claims.getSubject();
+                    SuperAdmin admin = superAdminDao.findByUsername(username);
+                    if (admin == null) {
+                        admin = superAdminDao.findByEmail(username);
+                    }
+                    if (admin != null) {
+                        adminUser = admin.getUsername();
+                    }
+                    long expMillis = claims.getExpiration() != null
+                            ? claims.getExpiration().getTime()
+                            : (System.currentTimeMillis() + 86_400_000L);
+                    if (tokenBlacklistService != null) {
+                        tokenBlacklistService.blacklistToken(token, expMillis);
+                        tokenInvalidated = true;
+                    }
+                    superAdminDao.saveAuditLog(SuperAdminAuditLog.builder()
+                            .adminUsername(adminUser)
+                            .action("LOGOUT")
+                            .entityType("AUTH")
+                            .details("Super Admin logged out (token invalidated)")
+                            .ipAddress(request.getRemoteAddr())
+                            .build());
+                } catch (Exception ignored) {}
+            }
+        }
+
+        SecurityContextHolder.clearContext();
+
+        Map<String, Object> data = new HashMap<>();
+        data.put("tokenInvalidated", tokenInvalidated);
         Map<String, Object> response = new HashMap<>();
         response.put("status", "OK");
         response.put("code", 200);
         response.put("message", "Logged out successfully.");
+        response.put("data", data);
         return ResponseEntity.ok(response);
     }
 

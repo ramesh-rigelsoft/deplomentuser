@@ -36,6 +36,9 @@ public class SecurityTokenConfig1 {
     @Autowired
     private RateLimitService rateLimitService;
 
+    @Autowired
+    private TokenBlacklistService tokenBlacklistService;
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
@@ -92,7 +95,7 @@ public class SecurityTokenConfig1 {
 
             // ✅ JWT FILTER
             .addFilterBefore(
-                new JwtTokenAuthenticationFilter(jwtConfig, userDetailService, jwtTokenUtil),
+                new JwtTokenAuthenticationFilter(jwtConfig, userDetailService, jwtTokenUtil, tokenBlacklistService),
                 UsernamePasswordAuthenticationFilter.class
             )
 
