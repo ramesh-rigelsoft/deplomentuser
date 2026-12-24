@@ -1,8 +1,10 @@
 package com.rigel.user.security;
 
 import java.util.Arrays;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -13,6 +15,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -39,94 +42,140 @@ public class SecurityTokenConfig1 {
     @Autowired
     private TokenBlacklistService tokenBlacklistService;
 
+    @Value("${security.cors.allowed-origins:http://localhost:*,http://127.0.0.1:*,http://192.168.*:*,http://10.*:*}")
+    private String allowedOrigins;
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
         http
-            // ❌ CSRF disable (API)
+            // Stateless JWT API: CSRF not used
             .csrf(csrf -> csrf.disable())
 
-            // ❌ no session
+            // No server-side HTTP session
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
-            // ❌ unauthorized handler
+            // Security headers
+            .headers(headers -> headers
+                .frameOptions(frame -> frame.deny())
+                .contentTypeOptions(Customizer.withDefaults())
+                .referrerPolicy(ref -> ref.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+            )
+
+            // Clean JSON 401/403 responses
             .exceptionHandling(ex -> ex
-                .authenticationEntryPoint((req, res, e) ->
-                    res.sendError(HttpServletResponse.SC_UNAUTHORIZED)))
-            // ✅ AUTH RULES
+                .authenticationEntryPoint((req, res, e) -> {
+                    res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                    res.setContentType("application/json;charset=UTF-8");
+                    res.getWriter().write("{\"status\":\"UNAUTHORIZED\",\"code\":\"401\",\"message\":\"Authentication required. Please login again.\"}");
+                })
+                .accessDeniedHandler((req, res, e) -> {
+                    res.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    res.setContentType("application/json;charset=UTF-8");
+                    res.getWriter().write("{\"status\":\"FORBIDDEN\",\"code\":\"403\",\"message\":\"Access denied. Insufficient permissions.\"}");
+                })
+            )
+
+            // Least-privilege authorization rules
             .authorizeHttpRequests(auth -> auth
 
-                // ✅ PUBLIC APIs
+                // CORS preflight
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
+                // Public Auth & Utility Endpoints
                 .requestMatchers(
-                	"/api/user/signup",
-                    "/api/user/**",
-                    "/api/user/login/**",
+                    "/api/user/signup",
+                    "/api/user/login",
+                    "/api/user/adminLogin",
+                    "/api/user/employee-login",
+                    "/api/user/logout",
+                    "/api/user/logOut",
+                    "/api/user/captcha",
+                    "/api/user/captcha/checkbox",
+                    "/api/user/send/otp",
+                    "/api/user/password/reset",
+                    "/api/user/key/verify",
+                    "/api/user/checkInternet",
+                    "/api/user/languages",
+                    "/api/user/view/file",
+                    "/api/user/razorpay/webhook",
+                    "/api/payment/razorpay/webhook",
                     "/authenticate",
-                    "/api/superadmin/auth/**",
-                    "/api/superadmin/**",
-                    "/api/online/**",
-                    "/api/demo-requests/**",
-                    "/api/payment/razorpay/webhook"
+                    "/api/superadmin/auth/login",
+                    "/api/superadmin/auth/captcha",
+                    "/api/superadmin/auth/logout"
                 ).permitAll()
 
-                // ✅ STATIC
+                // Public file viewing & storefront catalog/orders
+                .requestMatchers(HttpMethod.GET, "/api/files/view/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/online/products", "/api/online/products/photos/**").permitAll()
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/online/orders/calculate",
+                    "/api/online/orders",
+                    "/api/online/orders/*/payment",
+                    "/api/online/payment/verify",
+                    "/api/online/payment/fail",
+                    "/api/demo-requests"
+                ).permitAll()
+
+                // Static resources, Swagger & Actuator
                 .requestMatchers(
                     "/",
                     "/index.html",
                     "/static/**",
-                    "/favicon.ico"
-                ).permitAll()
-
-                // ✅ SWAGGER / ACTUATOR
-                .requestMatchers(
+                    "/favicon.ico",
+                    "/logo/**",
                     "/v3/api-docs/**",
                     "/swagger-ui/**",
                     "/swagger-ui.html",
                     "/actuator/**"
                 ).permitAll()
 
-                // ✅ OPTIONS (CORS preflight)
-                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                // SuperAdmin-only APIs
+                .requestMatchers(
+                    "/api/superadmin/**",
+                    "/api/online/admin/**",
+                    "/api/online/dashboard"
+                ).hasRole("SUPERADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/online/orders/**", "/api/demo-requests/**").hasRole("SUPERADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/online/orders/**", "/api/demo-requests/**").hasRole("SUPERADMIN")
 
-                // 🔐 बाकी सब secure
+                // Everything else requires valid authenticated JWT
                 .anyRequest().authenticated()
             )
 
-            // ✅ JWT FILTER
+            // JWT filter (checks blacklist + active account status + attaches JwtUser details)
             .addFilterBefore(
                 new JwtTokenAuthenticationFilter(jwtConfig, userDetailService, jwtTokenUtil, tokenBlacklistService),
                 UsernamePasswordAuthenticationFilter.class
             )
 
-            // ✅ RATE LIMIT FILTER (after JWT so authenticated users get per-user quotas)
+            // Rate limit filter (after JWT so authenticated users get per-user quotas)
             .addFilterAfter(
                 new RateLimitFilter(rateLimitService),
                 JwtTokenAuthenticationFilter.class
             )
 
-            // ✅ CORS
-            .cors(Customizer.withDefaults())
-
-            // ❌ basic auth optional (remove if not needed)
-            .httpBasic(Customizer.withDefaults());
+            // CORS
+            .cors(Customizer.withDefaults());
 
         return http.build();
     }
 
-    // ✅ CORS CONFIG
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
 
+        List<String> patterns = Arrays.stream(
+                (allowedOrigins != null ? allowedOrigins : "").split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty() && !"*".equals(s))
+                .toList();
+
         config.setAllowCredentials(true);
-        config.setAllowedOriginPatterns(Arrays.asList(
-                "http://localhost:*",
-                "http://127.0.0.1:*",
-                "http://192.168.*:*",
-                "http://10.*:*",
-                "*"
-        ));
+        config.setAllowedOriginPatterns(patterns);
 
         config.setAllowedMethods(Arrays.asList(
                 "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"

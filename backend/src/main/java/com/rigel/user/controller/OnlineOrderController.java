@@ -48,6 +48,7 @@ import com.rigel.user.model.dto.DemoRequestDto;
 import com.rigel.user.model.dto.OnlineOrderDetailDto;
 import com.rigel.user.model.dto.OnlineOrderRequestDto;
 import com.rigel.user.security.JwtConfig;
+import com.rigel.user.security.TokenBlacklistService;
 import com.rigel.user.service.IDemoRequestService;
 import com.rigel.user.service.IOnlineOrderService;
 
@@ -80,12 +81,18 @@ public class OnlineOrderController {
     @Autowired
     private JwtConfig jwtConfig;
 
+    @Autowired(required = false)
+    private TokenBlacklistService tokenBlacklistService;
+
     private String authenticateSuperAdmin(HttpServletRequest request) {
         String authHeader = request.getHeader(jwtConfig.getHeader());
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             throw new UnauthorizedException("Missing or invalid Authorization header.");
         }
-        String token = authHeader.substring(7);
+        String token = authHeader.substring(7).trim();
+        if (tokenBlacklistService != null && tokenBlacklistService.isBlacklisted(token)) {
+            throw new UnauthorizedException("Token has been invalidated. Please login again.");
+        }
         try {
             Claims claims = Jwts.parserBuilder()
                     .setSigningKey(jwtConfig.getKey())

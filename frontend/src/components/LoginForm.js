@@ -70,22 +70,27 @@ const HomePage = () => {
       if (res.payload.code === "200") {
         // alert(JSON.stringify(data));
         
-        Cookies.set("tab", "dashboard", { expires: 1 });
-        Cookies.set("name", data.user.name, { expires: 1 });
-        Cookies.set("role", data.user.role, { expires: 1 });
-        Cookies.set("username", data.user.email_id, { expires: 1 });
-        Cookies.set("secretCode", data.user.ownerId, { expires: 1 });
-        Cookies.set("secret", JSON.stringify(data.secret), { expires: 1 });
-        Cookies.set("token", data.access_token, { expires: 1 });
+        const cookieOpts = {
+          expires: 1,
+          sameSite: "Lax",
+          secure: typeof window !== "undefined" && window.location.protocol === "https:",
+        };
+        Cookies.set("tab", "dashboard", cookieOpts);
+        Cookies.set("name", data.user.name, cookieOpts);
+        Cookies.set("role", data.user.role, cookieOpts);
+        Cookies.set("username", data.user.email_id, cookieOpts);
+        Cookies.set("secretCode", data.user.ownerId, cookieOpts);
+        Cookies.set("secret", JSON.stringify(data.secret), cookieOpts);
+        Cookies.set("token", data.access_token, cookieOpts);
         Cookies.set(
           "multipleBranch",
           String(Boolean(data?.subscription_plan?.multipleBranch ?? data?.subscription_plan?.isMultipleBranch ?? false)),
-          { expires: 1 }
+          cookieOpts
         );
         Cookies.set(
           "allowLowStockAlert",
           String(Boolean(data?.subscription_plan?.allowLowStockAlert ?? data?.subscription_plan?.isAllowLowStockAlert ?? false)),
-          { expires: 1 }
+          cookieOpts
         );
 
         let userLang = (data.branch && data.branch.language) || "en";

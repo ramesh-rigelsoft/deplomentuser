@@ -40,6 +40,7 @@ import com.rigel.user.model.dto.RolesPermittedPagesList;
 import com.rigel.user.model.dto.SearchCriteria;
 import com.rigel.user.model.dto.UserDto;
 import com.rigel.user.model.dto.UserSubscriptionDto;
+import com.rigel.user.security.AuthSecurityHelper;
 import com.rigel.user.security.UserDetailService;
 import com.rigel.user.service.IRolesManagementService;
 import com.rigel.user.service.ISubscriptionPlanService;
@@ -69,6 +70,9 @@ public class UserAccessController {
 	@Autowired(required = false)
 	UserDetailService userDetailService;
 
+	@Autowired(required = false)
+	AuthSecurityHelper authSecurityHelper;
+
 	@PostMapping(value = "saveRolePermission")
 	public ResponseEntity<Map<String, Object>> rolePermission(
 			@RequestBody(required = true) @Valid RolesPagePermisionDto rolesAccess, BindingResult result,
@@ -81,6 +85,9 @@ public class UserAccessController {
 		} else if (result.hasFieldErrors()) {
 			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
 		} else {
+			if (authSecurityHelper != null) {
+				authSecurityHelper.requireAdminOwnerAccess(rolesAccess.getOwnerId());
+			}
 			UserSubscription activeSub = subscriptionPlanService.requireActiveSubscription(rolesAccess.getOwnerId());
 			Set<Long> allowedPageIds = subscriptionPlanService.resolveAllowedPageIds(activeSub);
 			boolean isUpdate = rolesAccess.getId() != null && !rolesAccess.getId().isBlank();
@@ -100,6 +107,9 @@ public class UserAccessController {
 				if (isUpdate) {
 			
 					RolesPagePermision existingRolesPagePermision = rolesManagementService.findRolesPagePermissionById(rolesAccess.getId());
+				if (authSecurityHelper != null && existingRolesPagePermision != null) {
+					authSecurityHelper.requireAdminOwnerAccess(existingRolesPagePermision.getOwnerId());
+				}
 					Long existingPageId = (existingRolesPagePermision != null && existingRolesPagePermision.getPageId() != null)
 							? existingRolesPagePermision.getPageId().getId()
 							: null;
@@ -151,6 +161,9 @@ public class UserAccessController {
 		} else if (result.hasFieldErrors()) {
 			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
 		} else {
+			if (authSecurityHelper != null) {
+				authSecurityHelper.requireOwnerAccess(searchCriteria.getOwnerId());
+			}
 			List<RolesPagePermision> rolesPagePermision = rolesManagementService.fetchPermittedPagesRoleWise(searchCriteria);
 			List<RolesPermittedPagesList> rolesPermittedPagesList = rolesPagePermision.stream()
 					.map(p -> RolesPermittedPagesList.builder()
@@ -185,6 +198,9 @@ public class UserAccessController {
 		} else if (result.hasFieldErrors()) {
 			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
 		} else {
+			if (authSecurityHelper != null) {
+				authSecurityHelper.requireAdminOwnerAccess(searchCriteria.getOwnerId());
+			}
 			int rolesPagePermision = rolesManagementService.removePagesPermission(searchCriteria);
 			response.put("data", rolesPagePermision);
 			response.put("status", "OK");
@@ -206,6 +222,9 @@ public class UserAccessController {
 		} else if (result.hasFieldErrors()) {
 			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
 		} else {
+			if (authSecurityHelper != null) {
+				authSecurityHelper.requireOwnerAccess(searchCriteria.getOwnerId());
+			}
 			if (!searchCriteria.getItemType().equalsIgnoreCase("pages")) {
 				List<RolesPagePermision> rolesPagePermision = rolesManagementService
 						.searchRolesPagePermision(searchCriteria);
@@ -249,6 +268,9 @@ public class UserAccessController {
 		} else if (result.hasFieldErrors()) {
 			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
 		} else {
+			if (authSecurityHelper != null) {
+				authSecurityHelper.requireAdminOwnerAccess(userDtoReq.getOwnerId());
+			}
 			
 			boolean isUpdate = userDtoReq.getId() != null && userDtoReq.getId() > 0L;
 			Long targetId = isUpdate ? userDtoReq.getId() : 0L;
@@ -258,6 +280,9 @@ public class UserAccessController {
 				existingUser = userService.findUserById(targetId);
 				if (existingUser == null) {
 					throw new TaskTitleException("User not found to update.");
+				}
+				if (authSecurityHelper != null) {
+					authSecurityHelper.requireAdminOwnerAccess(existingUser.getOwnerId());
 				}
 			}
 
@@ -389,6 +414,9 @@ public class UserAccessController {
 		} else if (result.hasFieldErrors()) {
 			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
 		} else {
+			if (authSecurityHelper != null) {
+				authSecurityHelper.requireOwnerAccess(searchCriteria.getOwnerId());
+			}
 		
 			List<UserDto> users = userService.findUsers(searchCriteria)
 			        .stream()
@@ -426,6 +454,9 @@ public class UserAccessController {
 			HttpServletRequest request) {
 		Map<String, Object> response = new HashMap<>();
 		Map<String, Object> data = new HashMap<>();
+		if (authSecurityHelper != null) {
+			authSecurityHelper.requireOwnerAccess(searchCriteria.getOwnerId());
+		}
 			List<UserSubscription> subscriptionPlanList = subscriptionPlanService.userSubscriptionPlanList(searchCriteria);
 			data.put("mysubscriptionList", subscriptionPlanList);
 			response.put("data", data);

@@ -16,10 +16,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.rigel.user.exception.TaskTitleException;
+import com.rigel.user.exception.UnauthorizedException;
 import com.rigel.user.model.LowStockAlert;
 import com.rigel.user.model.dto.LowStockAlertDto;
+import com.rigel.user.security.AuthSecurityHelper;
 import com.rigel.user.service.ILowStockAlertService;
 import com.rigel.user.service.ISubscriptionPlanService;
+import org.springframework.security.access.AccessDeniedException;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 
@@ -35,6 +38,9 @@ public class LowStockAlertController {
 
     @Autowired
     private ISubscriptionPlanService subscriptionPlanService;
+
+    @Autowired(required = false)
+    private AuthSecurityHelper authSecurityHelper;
 
     private Long parseOptionalOwnerId(Object rawOwnerId) {
         if (rawOwnerId == null) {
@@ -66,6 +72,15 @@ public class LowStockAlertController {
                 response.put("message", "ownerId is required");
                 return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
             }
+            if (authSecurityHelper != null) {
+                authSecurityHelper.requireAdminOwnerAccess(dto.getOwnerId());
+                if (dto.getId() != null && dto.getId() > 0) {
+                    LowStockAlert existingAlert = lowStockAlertService.findById(dto.getId());
+                    if (existingAlert != null) {
+                        authSecurityHelper.requireAdminOwnerAccess(existingAlert.getOwnerId());
+                    }
+                }
+            }
             subscriptionPlanService.requireLowStockAlertAccess(dto.getOwnerId());
             LowStockAlert saved = lowStockAlertService.saveAlert(dto);
             data.put("alert", saved);
@@ -74,6 +89,8 @@ public class LowStockAlertController {
             response.put("message", dto.getId() != null && dto.getId() > 0 ? "Low stock alert updated successfully." : "Low stock alert created successfully.");
             response.put("data", data);
             return new ResponseEntity<>(response, HttpStatus.OK);
+        } catch (AccessDeniedException | UnauthorizedException e) {
+            throw e;
         } catch (TaskTitleException e) {
             return forbiddenResponse(e.getMessage());
         } catch (Exception e) {
@@ -99,6 +116,9 @@ public class LowStockAlertController {
             }
 
             Long ownerId = Long.parseLong(ownerIdObj.toString().trim());
+            if (authSecurityHelper != null) {
+                authSecurityHelper.requireOwnerAccess(ownerId);
+            }
             subscriptionPlanService.requireLowStockAlertAccess(ownerId);
             String branchCode = request.get("branchCode") != null ? request.get("branchCode").toString() : null;
 
@@ -109,6 +129,8 @@ public class LowStockAlertController {
             response.put("message", "Low stock alerts fetched successfully.");
             response.put("data", data);
             return new ResponseEntity<>(response, HttpStatus.OK);
+        } catch (AccessDeniedException | UnauthorizedException e) {
+            throw e;
         } catch (TaskTitleException e) {
             return forbiddenResponse(e.getMessage());
         } catch (Exception e) {
@@ -139,6 +161,9 @@ public class LowStockAlertController {
             boolean status = Boolean.parseBoolean(statusObj.toString());
             LowStockAlert existing = lowStockAlertService.findById(id);
             Long ownerId = existing != null ? existing.getOwnerId() : parseOptionalOwnerId(request.get("ownerId"));
+            if (authSecurityHelper != null) {
+                authSecurityHelper.requireAdminOwnerAccess(ownerId);
+            }
             subscriptionPlanService.requireLowStockAlertAccess(ownerId);
 
             boolean updated = lowStockAlertService.updateStatus(id, status);
@@ -148,6 +173,8 @@ public class LowStockAlertController {
             response.put("message", status ? "Low stock alert activated successfully." : "Low stock alert deactivated successfully.");
             response.put("data", data);
             return new ResponseEntity<>(response, HttpStatus.OK);
+        } catch (AccessDeniedException | UnauthorizedException e) {
+            throw e;
         } catch (TaskTitleException e) {
             return forbiddenResponse(e.getMessage());
         } catch (Exception e) {
@@ -175,6 +202,9 @@ public class LowStockAlertController {
             Long id = Long.parseLong(idObj.toString());
             LowStockAlert existing = lowStockAlertService.findById(id);
             Long ownerId = existing != null ? existing.getOwnerId() : parseOptionalOwnerId(request.get("ownerId"));
+            if (authSecurityHelper != null) {
+                authSecurityHelper.requireAdminOwnerAccess(ownerId);
+            }
             subscriptionPlanService.requireLowStockAlertAccess(ownerId);
 
             boolean deleted = lowStockAlertService.deleteAlert(id);
@@ -184,6 +214,8 @@ public class LowStockAlertController {
             response.put("message", "Low stock alert deleted successfully.");
             response.put("data", data);
             return new ResponseEntity<>(response, HttpStatus.OK);
+        } catch (AccessDeniedException | UnauthorizedException e) {
+            throw e;
         } catch (TaskTitleException e) {
             return forbiddenResponse(e.getMessage());
         } catch (Exception e) {

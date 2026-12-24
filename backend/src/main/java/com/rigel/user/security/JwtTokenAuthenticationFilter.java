@@ -92,8 +92,22 @@ public class JwtTokenAuthenticationFilter extends OncePerRequestFilter {
 			JwtUser userDetails = (JwtUser) userDetailService.loadUserByUsername(username);
 
 			if (userDetails != null) {
+				if (!userDetails.isEnabled()) {
+					SecurityContextHolder.clearContext();
+					if (!isAuthPassthroughPath(request.getRequestURI())) {
+						response.setStatus(HttpStatus.UNAUTHORIZED.value());
+						response.setContentType("application/json;charset=UTF-8");
+						response.getWriter().write(
+								"{\"status\":\"UNAUTHORIZED\",\"code\":\"401\",\"message\":\"Account is inactive or disabled. Please contact administrator.\"}");
+						response.getWriter().flush();
+						return;
+					}
+					chain.doFilter(request, response);
+					return;
+				}
 				UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
 						userDetails.getUsername(), null, userDetails.getAuthorities());
+				auth.setDetails(userDetails);
 				SecurityContextHolder.getContext().setAuthentication(auth);
 			} else {
 				SecurityContextHolder.clearContext();

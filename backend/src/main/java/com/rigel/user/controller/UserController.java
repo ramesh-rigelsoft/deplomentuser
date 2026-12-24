@@ -73,6 +73,7 @@ import com.rigel.user.model.dto.UserDto;
 import com.rigel.user.model.dto.UserSubscriptionDto;
 import com.rigel.user.security.CaptchaService;
 import com.rigel.user.security.CredentialCryptoUtil;
+import com.rigel.user.security.AuthSecurityHelper;
 import com.rigel.user.security.JwtConfig;
 import com.rigel.user.security.JwtTokenUtil;
 import com.rigel.user.security.JwtUser;
@@ -133,6 +134,9 @@ public class UserController {
 	@Autowired(required = false)
 	private JwtConfig jwtConfig;
 
+	@Autowired(required = false)
+	private AuthSecurityHelper authSecurityHelper;
+
 	@Autowired
 	private JwtTokenUtil jwtTokenUtil;
 	
@@ -188,6 +192,9 @@ public class UserController {
 		} else if (result.hasFieldErrors()) {
 			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
 		} else {
+			if (authSecurityHelper != null) {
+				authSecurityHelper.requireAdminOrSuperAdmin();
+			}
 			Map<String, Object> data = userService.sendEmailToAll(mail);
 			response.put("data", data);
 			response.put("status", "OK");
@@ -291,7 +298,14 @@ public class UserController {
 		} else if (result.hasFieldErrors()) {
 			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
 		} else {
+			if (authSecurityHelper != null && searchCriteria.getOwnerId() != null) {
+				authSecurityHelper.requireOwnerAccess(searchCriteria.getOwnerId());
+			}
 			User user = userService.findUserById(searchCriteria.getOwnerId());
+			if (user != null && authSecurityHelper != null) {
+				Long resolvedOwnerId = (user.getOwnerId() != null && user.getOwnerId() > 0L) ? user.getOwnerId() : user.getId();
+				authSecurityHelper.requireOwnerAccess(resolvedOwnerId);
+			}
 			
 			if (user != null) {
 				String mobileNo=user.getMobile_no().split("\\|")[0];
@@ -327,6 +341,9 @@ public class UserController {
 //					: UploadFileUtlity.uploadFiles(userDtoReq.getLogo(), "logo", null);
 			User user = modelMapper.map(userDtoReq, User.class);
             Long existingUserId = userDtoReq.getId() != null ? userDtoReq.getId() : 0L;
+            if (existingUserId > 0L && authSecurityHelper != null) {
+                authSecurityHelper.requireAdminOwnerAccess(existingUserId);
+            }
             String adminEmail=user.getEmail_id()+"|admin";
             String adminMobileNo=user.getMobile_no()+"|admin";
 			User user2 = userService.findUserByEmailId(adminMobileNo, existingUserId);
@@ -795,11 +812,6 @@ public class UserController {
 	
 	
 
-	@RequestMapping(value = "testapi", method = RequestMethod.GET)
-	public String d() {
-		return "abc";
-	}
-
 	@GetMapping("/view/file")
 	public ResponseEntity<Resource> viewFile(@RequestParam String path, @RequestParam String fileName)
 			throws IOException {
@@ -850,6 +862,9 @@ public class UserController {
 			String rawBranchCode = searchCriteria.getBranchCode();
 			String optionalBranchCode = (rawBranchCode != null && !rawBranchCode.trim().isEmpty()) ? rawBranchCode.trim() : null;
 			Long ownerId = searchCriteria.getOwnerId() != null ? searchCriteria.getOwnerId() : 0L;
+			if (authSecurityHelper != null) {
+				authSecurityHelper.requireAdminOwnerAccess(ownerId);
+			}
 			String subScriptionCode = searchCriteria.getSubscriptionCode();
 
 			LocalDateTime now = LocalDateTime.now();
@@ -1163,6 +1178,9 @@ public class UserController {
 		String rawBranchCode = searchCriteria.getBranchCode();
 		String optionalBranchCode = (rawBranchCode != null && !rawBranchCode.trim().isEmpty()) ? rawBranchCode.trim() : null;
 		Long ownerId = searchCriteria.getOwnerId() != null ? searchCriteria.getOwnerId() : 0L;
+		if (authSecurityHelper != null) {
+			authSecurityHelper.requireAdminOwnerAccess(ownerId);
+		}
 		String subScriptionCode = searchCriteria.getSubscriptionCode();
 
 		UserSubscription userSubscription = subscriptionPlanService.getSubscriptionPlanByOwnerId(ownerId);
@@ -1292,6 +1310,9 @@ public class UserController {
 			throw new BadGatewayRequest("ownerId is required.");
 		}
 		Long ownerId = Long.parseLong(String.valueOf(rawOwnerId).trim());
+		if (authSecurityHelper != null) {
+			authSecurityHelper.requireOwnerAccess(ownerId);
+		}
 		String subscriptionCode = body.get("subscriptionCode") != null
 				? String.valueOf(body.get("subscriptionCode")).trim()
 				: null;
@@ -1321,6 +1342,9 @@ public class UserController {
 			throw new BadGatewayRequest("Discount coupon service is unavailable.");
 		}
 		Long ownerId = Long.parseLong(String.valueOf(rawOwnerId).trim());
+		if (authSecurityHelper != null) {
+			authSecurityHelper.requireOwnerAccess(ownerId);
+		}
 		String subscriptionCode = String.valueOf(body.get("subscriptionCode")).trim();
 		String couponCode = String.valueOf(body.get("couponCode")).trim();
 
@@ -1346,6 +1370,9 @@ public class UserController {
 			throw new BadGatewayRequest("ownerId is required.");
 		}
 		Long ownerId = Long.parseLong(String.valueOf(rawOwnerId).trim());
+		if (authSecurityHelper != null) {
+			authSecurityHelper.requireOwnerAccess(ownerId);
+		}
 		List<Map<String, Object>> offers = customPaymentOfferService != null
 				? customPaymentOfferService.getOwnerOffers(ownerId)
 				: Collections.emptyList();
@@ -1371,6 +1398,9 @@ public class UserController {
 			throw new BadGatewayRequest("Custom offer service is unavailable.");
 		}
 		Long ownerId = Long.parseLong(String.valueOf(rawOwnerId).trim());
+		if (authSecurityHelper != null) {
+			authSecurityHelper.requireAdminOwnerAccess(ownerId);
+		}
 		String offerId = String.valueOf(body.get("offerId")).trim();
 		if (offerId.isEmpty()) {
 			throw new BadGatewayRequest("offerId is required.");
@@ -1399,6 +1429,9 @@ public class UserController {
 			throw new BadGatewayRequest("Custom offer service is unavailable.");
 		}
 		Long ownerId = Long.parseLong(String.valueOf(rawOwnerId).trim());
+		if (authSecurityHelper != null) {
+			authSecurityHelper.requireAdminOwnerAccess(ownerId);
+		}
 		String offerId = String.valueOf(body.get("offerId")).trim();
 		if (offerId.isEmpty()) {
 			throw new BadGatewayRequest("offerId is required.");
@@ -1425,6 +1458,9 @@ public class UserController {
 		Map<String, Object> data = new HashMap<>();
 
 		Long ownerId = searchCriteria.getOwnerId() != null ? searchCriteria.getOwnerId() : 0L;
+		if (authSecurityHelper != null) {
+			authSecurityHelper.requireOwnerAccess(ownerId);
+		}
 		Map<String, Object> summary = subscriptionPlanService.buildSubscriptionSummary(ownerId);
 		boolean hasActive = Boolean.TRUE.equals(summary.get("hasActiveSubscription"));
 		UserSubscription sub = subscriptionPlanService.getSubscriptionPlanByOwnerId(ownerId);
@@ -1650,6 +1686,9 @@ public class UserController {
 		info.put("phone", "+91 98729 04782");
 
 		Long effectiveId = ownerId != null ? ownerId : userId;
+		if (effectiveId != null && effectiveId > 0L && authSecurityHelper != null) {
+			authSecurityHelper.requireOwnerAccess(effectiveId);
+		}
 		if (effectiveId != null && effectiveId > 0L && superAdminDao != null) {
 			try {
 				User owner = superAdminDao.getOwnerById(effectiveId);

@@ -29,6 +29,7 @@ import com.rigel.user.model.User;
 import com.rigel.user.model.UserSubscription;
 import com.rigel.user.model.dto.OfficeBranchDto;
 import com.rigel.user.model.dto.SearchCriteria;
+import com.rigel.user.security.AuthSecurityHelper;
 import com.rigel.user.service.IRolesManagementService;
 import com.rigel.user.service.ISubscriptionPlanService;
 import com.rigel.user.service.IUserService;
@@ -58,6 +59,9 @@ public class OfficeBranchController {
 	@Autowired
 	ISubscriptionPlanService subscriptionPlanService;
 
+	@Autowired(required = false)
+	AuthSecurityHelper authSecurityHelper;
+
 	@PostMapping(value = "save", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	public ResponseEntity<Map<String, Object>> save(@ModelAttribute @Valid OfficeBranchDto officeBranchDto, BindingResult result,
 			HttpServletRequest request) {
@@ -69,11 +73,17 @@ public class OfficeBranchController {
 		} else if (result.hasFieldErrors()) {
 			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
 		} else {
+			if (authSecurityHelper != null) {
+				authSecurityHelper.requireAdminOwnerAccess(officeBranchDto.getOwnerId());
+			}
 						
 			if (officeBranchDto.getId() != null&&!officeBranchDto.getId().isBlank()&&officeBranchDto.getId().length()>10) {
 				OfficeBranch existingBranch = rolesManagementService.searchOfficeBranch(SearchCriteria.builder().ownerId(officeBranchDto.getOwnerId()).itemId(officeBranchDto.getId()).build()).stream().findFirst().orElse(null);
 				if (existingBranch == null) {
 					throw new TaskTitleException("Office branch not found.");
+				}
+				if (authSecurityHelper != null) {
+					authSecurityHelper.requireAdminOwnerAccess(existingBranch.getOwnerId());
 				}
 				if (!existingBranch.isStatus() && officeBranchDto.isStatus()) {
 					final String targetBranchId = existingBranch.getId();
@@ -182,6 +192,9 @@ public class OfficeBranchController {
 		} else if (result.hasFieldErrors()) {
 			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
 		} else {
+			if (authSecurityHelper != null) {
+				authSecurityHelper.requireOwnerAccess(searchCriteria.getOwnerId());
+			}
 			List<OfficeBranch> branchList = rolesManagementService.searchOfficeBranch(searchCriteria);
 			data.put("branchList", branchList);
 			data.put("subscription", subscriptionPlanService.buildSubscriptionSummary(searchCriteria.getOwnerId()));
@@ -197,6 +210,9 @@ public class OfficeBranchController {
 	public ResponseEntity<Map<String, Object>> checkMultiBranch(
 			@RequestBody(required = false) SearchCriteria searchCriteria) {
 		Long ownerId = searchCriteria != null ? searchCriteria.getOwnerId() : null;
+		if (authSecurityHelper != null) {
+			authSecurityHelper.requireOwnerAccess(ownerId);
+		}
 		UserSubscription activeSub = subscriptionPlanService.requireMultipleBranchAccess(ownerId);
 
 		Map<String, Object> data = new HashMap<>();

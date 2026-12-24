@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -26,6 +27,17 @@ public class TaskException {
 				response.put("message",unauthorizedException.getMessage());
 		        return new ResponseEntity<>(response,HttpStatus.UNAUTHORIZED);
 		    }
+
+            @ExceptionHandler(AccessDeniedException.class)
+            public ResponseEntity<Map<String, Object>> accessDeniedException(AccessDeniedException ex) {
+                HashMap<String, Object> response = new HashMap<>();
+                HashMap<String, Object> data = new HashMap<>();
+                response.put("data", data);
+                response.put("status", "FORBIDDEN");
+                response.put("code", "403");
+                response.put("message", ex.getMessage() != null ? ex.getMessage() : "Access denied.");
+                return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
+            }
 
             @ExceptionHandler(BadGatewayRequest.class)
 		    public ResponseEntity<Map<String,Object>> addTaskException(BadGatewayRequest badGatewayRequest) {

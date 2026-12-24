@@ -292,9 +292,12 @@ const SubscriptionPlanList = () => {
   const [receiptSlip, setReceiptSlip] = useState(null);
 
   useEffect(() => {
+    const token = Cookies.get("token");
     const url = ownerId ? `${ENDPOINT.COMPANY_BILLING_INFO}?ownerId=${ownerId}` : ENDPOINT.COMPANY_BILLING_INFO;
     axios
-      .get(url)
+      .get(url, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
       .then((res) => {
         const info = res?.data?.data;
         if (info) {
