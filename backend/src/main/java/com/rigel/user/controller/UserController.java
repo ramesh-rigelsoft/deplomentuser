@@ -50,6 +50,7 @@ import com.rigel.user.util.Constaints;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.rigel.user.annotation.ApiSecured;
 import com.rigel.user.dao.IRolesManagementDao;
+import com.rigel.user.exception.ActiveSessionConflictException;
 import com.rigel.user.exception.BadGatewayRequest;
 import com.rigel.user.exception.TaskTitleException;
 import com.rigel.user.exception.TaskTitleNotFound;
@@ -74,6 +75,7 @@ import com.rigel.user.model.dto.UserSubscriptionDto;
 import com.rigel.user.security.CaptchaService;
 import com.rigel.user.security.CredentialCryptoUtil;
 import com.rigel.user.security.AuthSecurityHelper;
+import com.rigel.user.security.EmailOtpService;
 import com.rigel.user.security.JwtConfig;
 import com.rigel.user.security.SingleSessionService;
 import com.rigel.user.security.JwtTokenUtil;
@@ -90,6 +92,7 @@ import com.rigel.user.service.ILanguageService;
 import com.rigel.user.service.IRolesManagementService;
 import com.rigel.user.service.ISubscriptionPlanService;
 import com.rigel.user.service.IRazorpayService;
+import com.rigel.user.service.ISuperAdminService;
 import com.rigel.user.service.IUserService;
 import com.rigel.user.service.ILowStockAlertService;
 import com.rigel.user.serviceimpl.EmailService;
@@ -140,6 +143,12 @@ public class UserController {
 
 	@Autowired(required = false)
 	private SingleSessionService singleSessionService;
+
+	@Autowired(required = false)
+	private EmailOtpService emailOtpService;
+
+	@Autowired(required = false)
+	private ISuperAdminService superAdminService;
 
 	@Autowired
 	private JwtTokenUtil jwtTokenUtil;
@@ -228,13 +237,17 @@ public class UserController {
 
 				if (userOtp.getOtp().equals(resetPassword.getOtp()) && userOtp.getExpaire_at().isAfter(currentTime)) {
 					if (LocalDateTime.now().isAfter(userOtp.getCreated_at())) {
-						user.setPassword(User.PASSWORD_ENCODER.encode(user.getPassword()));
+						if (resetPassword.getPassword() == null || resetPassword.getPassword().trim().length() < 6) {
+							throw new TaskTitleException("Password must be at least 6 characters.");
+						}
+						user.setPassword(User.PASSWORD_ENCODER.encode(resetPassword.getPassword().trim()));
 						user = userService.saveUser(user);
 						if (userDetailService != null) {
 							userDetailService.evictUserFromCache(user.getEmail_id());
 						}
 						if (singleSessionService != null) {
-							singleSessionService.clearSession(SingleSessionService.Scope.ADMIN, user.getEmail_id());
+							singleSessionService.revokeActiveSession(
+									SingleSessionService.Scope.ADMIN, user.getEmail_id(), tokenBlacklistService);
 						}
 						UserDto userDto = modelMapper.map(user, UserDto.class);
 						final JwtUser userDetails = (JwtUser) userDetailsService.loadUserByUsername(user.getEmail_id());
@@ -272,16 +285,19 @@ public class UserController {
 		} else {
 			String username = resetPassword.getMobile_no();
 			User user = userService.findUserByEmailId(username, 0L);
+			if (user == null && username != null && !username.endsWith("|admin")) {
+				user = userService.findUserByEmailId(username.trim() + "|admin", 0L);
+			}
 			if (user != null) {
+				String cleanEmail = EmailOtpService.stripScopeSuffix(user.getEmail_id());
 				UserOtp userOtp = UserOtp.builder()
 						.userId(user.getId() != null ? user.getId() : 0L)
-						.emailId(user.getEmail_id())
+						.emailId(cleanEmail)
 						.softwareType(user.getSoftwareType())
 						.mobile_no(username)
 						.build();
 				userService.saveUserOTP(userOtp);
-				data.put("access_token", "sdfghjk");
-				data.put("user", userOtp);
+				data.put("maskedEmail", EmailOtpService.maskEmail(cleanEmail));
 				response.put("data", data);
 				response.put("status", "OK");
 				response.put("code", "200");
@@ -590,7 +606,16 @@ public class UserController {
 		} else {
 			if (singleSessionService != null
 					&& singleSessionService.hasActiveSession(SingleSessionService.Scope.ADMIN, user.getEmail_id())) {
-				throw new TaskTitleException("Already logged in on another device. Please logout from the existing session first.");
+				SingleSessionService.SessionInfo activeInfo =
+						singleSessionService.getActiveSessionInfo(SingleSessionService.Scope.ADMIN, user.getEmail_id());
+				String actionToken = emailOtpService != null
+						? emailOtpService.issueSessionActionToken(SingleSessionService.Scope.ADMIN, user.getEmail_id())
+						: null;
+				throw new ActiveSessionConflictException(
+						"Already logged in on another device. Please logout from the existing session first.",
+						activeInfo,
+						EmailOtpService.maskEmail(user.getEmail_id()),
+						actionToken);
 			}
 			long effectiveOwnerId = (user.getOwnerId() != null && user.getOwnerId() > 0L)
 					? user.getOwnerId()
@@ -609,9 +634,19 @@ public class UserController {
 						SingleSessionService.Scope.ADMIN,
 						user.getEmail_id(),
 						token,
-						expMillis);
+						expMillis,
+						request);
 				if (!registered) {
-					throw new TaskTitleException("Already logged in on another device. Please logout from the existing session first.");
+					SingleSessionService.SessionInfo activeInfo =
+							singleSessionService.getActiveSessionInfo(SingleSessionService.Scope.ADMIN, user.getEmail_id());
+					String actionToken = emailOtpService != null
+							? emailOtpService.issueSessionActionToken(SingleSessionService.Scope.ADMIN, user.getEmail_id())
+							: null;
+					throw new ActiveSessionConflictException(
+							"Already logged in on another device. Please logout from the existing session first.",
+							activeInfo,
+							EmailOtpService.maskEmail(user.getEmail_id()),
+							actionToken);
 				}
 			}
 
@@ -837,6 +872,214 @@ public class UserController {
 		response.put("code", "200");
 		response.put("message", "Your account has been logged out successfully.");
 		return new ResponseEntity<>(response, HttpStatus.OK);
+	}
+
+	// ========================================================
+	// EMAIL OTP VERIFICATION -> FORGOT PASSWORD / FORCE LOGOUT
+	// ========================================================
+
+	private SingleSessionService.Scope parseScope(String rawScope) {
+		if (rawScope != null && "SUPERADMIN".equalsIgnoreCase(rawScope.trim())) {
+			return SingleSessionService.Scope.SUPERADMIN;
+		}
+		return SingleSessionService.Scope.ADMIN;
+	}
+
+	private record ResolvedAccount(SingleSessionService.Scope scope, String accountKey, String email, User user, com.rigel.user.model.SuperAdmin superAdmin) {}
+
+	private ResolvedAccount resolveAccountForRecovery(SingleSessionService.Scope scope, String identifier) {
+		if (identifier == null || identifier.trim().isEmpty()) {
+			throw new TaskTitleException("Registered email address or username is required.");
+		}
+		String trimmed = identifier.trim();
+		if (scope == SingleSessionService.Scope.SUPERADMIN) {
+			if (superAdminDao == null) {
+				throw new TaskTitleException("Super Admin service is unavailable.");
+			}
+			com.rigel.user.model.SuperAdmin admin = superAdminDao.findByUsername(trimmed);
+			if (admin == null) {
+				admin = superAdminDao.findByEmail(trimmed);
+			}
+			if (admin == null) {
+				throw new TaskTitleException("Super Admin account not found for this email/username.");
+			}
+			String cleanEmail = EmailOtpService.stripScopeSuffix(admin.getEmail());
+			if (cleanEmail.isEmpty() || !cleanEmail.contains("@")) {
+				throw new TaskTitleException("No valid email address is registered for this Super Admin account.");
+			}
+			return new ResolvedAccount(scope, admin.getUsername(), cleanEmail, null, admin);
+		}
+
+		String cleanLookup = EmailOtpService.stripScopeSuffix(trimmed);
+		User user = userService.findUserByEmailId(cleanLookup.endsWith("|admin") ? cleanLookup : (cleanLookup + "|admin"), 0L);
+		if (user == null) {
+			user = userService.findUserByEmailId(cleanLookup, 0L);
+		}
+		if (user == null) {
+			throw new TaskTitleException("Email id not registered with us.");
+		}
+		String cleanEmail = EmailOtpService.stripScopeSuffix(user.getEmail_id());
+		if (cleanEmail.isEmpty() || !cleanEmail.contains("@")) {
+			throw new TaskTitleException("No valid email address is registered for this account.");
+		}
+		return new ResolvedAccount(scope, user.getEmail_id(), cleanEmail, user, null);
+	}
+
+	private ResolvedAccount resolveAccountFromBody(Map<String, String> body) {
+		String sessionActionToken = body != null ? body.get("sessionActionToken") : null;
+		if (sessionActionToken != null && !sessionActionToken.trim().isEmpty()) {
+			if (emailOtpService == null) {
+				throw new TaskTitleException("Email OTP service is unavailable.");
+			}
+			EmailOtpService.SessionActionContext ctx = emailOtpService.resolveSessionActionToken(sessionActionToken);
+			if (ctx == null) {
+				throw new TaskTitleException("Session verification expired or invalid. Please login again.");
+			}
+			return resolveAccountForRecovery(ctx.scope(), ctx.accountKey());
+		}
+		String email = body != null ? body.get("email") : null;
+		SingleSessionService.Scope scope = parseScope(body != null ? body.get("scope") : null);
+		return resolveAccountForRecovery(scope, email);
+	}
+
+	@PostMapping(value = "auth/email-otp/send")
+	public ResponseEntity<Map<String, Object>> sendRecoveryEmailOtp(@RequestBody Map<String, String> body) {
+		ResolvedAccount resolved = resolveAccountFromBody(body);
+
+		if (emailOtpService == null) {
+			throw new TaskTitleException("Email OTP service is unavailable.");
+		}
+		String otp = emailOtpService.generateOtp(resolved.scope(), resolved.accountKey());
+		try {
+			emailService.sendOtpEmail(resolved.email(), otp, "QunicApp");
+		} catch (Exception e) {
+			logger.error("Failed to send recovery OTP email to {}", EmailOtpService.maskEmail(resolved.email()), e);
+			throw new TaskTitleException("Could not send OTP email right now. Please try again shortly.");
+		}
+
+		Map<String, Object> data = new HashMap<>();
+		data.put("maskedEmail", EmailOtpService.maskEmail(resolved.email()));
+		data.put("expiresInSeconds", 600);
+		data.put("scope", resolved.scope().name());
+
+		Map<String, Object> response = new HashMap<>();
+		response.put("status", "OK");
+		response.put("code", "200");
+		response.put("message", "OTP sent to " + EmailOtpService.maskEmail(resolved.email()) + ".");
+		response.put("data", data);
+		return ResponseEntity.ok(response);
+	}
+
+	@PostMapping(value = "auth/email-otp/verify")
+	public ResponseEntity<Map<String, Object>> verifyRecoveryEmailOtp(@RequestBody Map<String, String> body) {
+		String otp = body != null ? body.get("otp") : null;
+		ResolvedAccount resolved = resolveAccountFromBody(body);
+
+		if (emailOtpService == null) {
+			throw new TaskTitleException("Email OTP service is unavailable.");
+		}
+		String verificationToken = emailOtpService.verifyOtpAndIssueToken(resolved.scope(), resolved.accountKey(), otp);
+
+		Map<String, Object> data = new HashMap<>();
+		data.put("verified", true);
+		data.put("verificationToken", verificationToken);
+		data.put("maskedEmail", EmailOtpService.maskEmail(resolved.email()));
+		data.put("scope", resolved.scope().name());
+
+		Map<String, Object> response = new HashMap<>();
+		response.put("status", "OK");
+		response.put("code", "200");
+		response.put("message", "Email OTP verified successfully.");
+		response.put("data", data);
+		return ResponseEntity.ok(response);
+	}
+
+	@PostMapping(value = "auth/forgot-password/reset")
+	public ResponseEntity<Map<String, Object>> resetPasswordWithEmailOtp(@RequestBody Map<String, String> body) {
+		String verificationToken = body != null ? body.get("verificationToken") : null;
+		String sessionActionToken = body != null ? body.get("sessionActionToken") : null;
+		String rawNewPassword = body != null ? body.get("newPassword") : null;
+		ResolvedAccount resolved = resolveAccountFromBody(body);
+
+		CredentialCryptoUtil crypto = resolveCredentialCrypto();
+		String newPassword = crypto.decrypt(rawNewPassword);
+		if (newPassword == null || newPassword.trim().length() < 6) {
+			throw new TaskTitleException("New password must be at least 6 characters long.");
+		}
+
+		if (emailOtpService == null
+				|| !emailOtpService.consumeVerificationToken(resolved.scope(), resolved.accountKey(), verificationToken)) {
+			throw new TaskTitleException("Email OTP verification expired or invalid. Please verify OTP again.");
+		}
+
+		String encodedPassword = User.PASSWORD_ENCODER.encode(newPassword.trim());
+		if (resolved.scope() == SingleSessionService.Scope.SUPERADMIN) {
+			if (superAdminService != null) {
+				superAdminService.resetSuperAdminPassword(resolved.accountKey(), encodedPassword);
+			} else {
+				com.rigel.user.model.SuperAdmin sa = resolved.superAdmin();
+				sa.setPassword(encodedPassword);
+				superAdminDao.saveSuperAdmin(sa);
+			}
+		} else {
+			User user = resolved.user();
+			user.setPassword(encodedPassword);
+			userService.saveUser(user);
+		}
+
+		if (userDetailService != null) {
+			userDetailService.evictUserFromCache(resolved.accountKey());
+			userDetailService.evictUserFromCache(resolved.email());
+		}
+		if (singleSessionService != null) {
+			singleSessionService.revokeActiveSession(resolved.scope(), resolved.accountKey(), tokenBlacklistService);
+		}
+		if (sessionActionToken != null && !sessionActionToken.isBlank() && emailOtpService != null) {
+			emailOtpService.consumeSessionActionToken(resolved.scope(), resolved.accountKey(), sessionActionToken);
+		}
+
+		Map<String, Object> response = new HashMap<>();
+		response.put("status", "OK");
+		response.put("code", "200");
+		response.put("message", "Password reset successfully and existing session cleared. Please login now.");
+		response.put("data", Map.of("passwordReset", true, "scope", resolved.scope().name()));
+		return ResponseEntity.ok(response);
+	}
+
+	@PostMapping({ "auth/session/force-logout", "auth/session/logout-all" })
+	public ResponseEntity<Map<String, Object>> forceLogoutActiveSession(@RequestBody Map<String, String> body) {
+		String verificationToken = body != null ? body.get("verificationToken") : null;
+		String sessionActionToken = body != null ? body.get("sessionActionToken") : null;
+		ResolvedAccount resolved = resolveAccountFromBody(body);
+
+		boolean authorized = false;
+		if (emailOtpService != null) {
+			if (verificationToken != null && !verificationToken.isBlank()) {
+				authorized = emailOtpService.consumeVerificationToken(resolved.scope(), resolved.accountKey(), verificationToken);
+				if (authorized && sessionActionToken != null && !sessionActionToken.isBlank()) {
+					emailOtpService.consumeSessionActionToken(resolved.scope(), resolved.accountKey(), sessionActionToken);
+				}
+			} else if (sessionActionToken != null && !sessionActionToken.isBlank()) {
+				authorized = emailOtpService.consumeSessionActionToken(resolved.scope(), resolved.accountKey(), sessionActionToken);
+			}
+		}
+		if (!authorized) {
+			throw new TaskTitleException("Session logout verification expired or invalid. Please login again or verify Email OTP.");
+		}
+
+		boolean revoked = singleSessionService != null
+				&& singleSessionService.revokeActiveSession(resolved.scope(), resolved.accountKey(), tokenBlacklistService);
+		if (userDetailService != null) {
+			userDetailService.evictUserFromCache(resolved.accountKey());
+			userDetailService.evictUserFromCache(resolved.email());
+		}
+
+		Map<String, Object> response = new HashMap<>();
+		response.put("status", "OK");
+		response.put("code", "200");
+		response.put("message", "All active device sessions have been logged out. You can now login.");
+		response.put("data", Map.of("revoked", revoked, "scope", resolved.scope().name()));
+		return ResponseEntity.ok(response);
 	}
 	
 	

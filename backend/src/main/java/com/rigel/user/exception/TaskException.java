@@ -17,6 +17,40 @@ public class TaskException {
    
 	
 //          @ExceptionHandler(value = { IllegalArgumentException.class, IllegalStateException.class })
+            @ExceptionHandler(ActiveSessionConflictException.class)
+            public ResponseEntity<Map<String, Object>> activeSessionConflictException(ActiveSessionConflictException ex) {
+                HashMap<String, Object> response = new HashMap<>();
+                HashMap<String, Object> data = new HashMap<>();
+                com.rigel.user.security.SingleSessionService.SessionInfo info = ex.getSessionInfo();
+                if (info != null) {
+                    data.put("scope", info.scope());
+                    data.put("account", ex.getMaskedEmail() != null
+                            ? ex.getMaskedEmail()
+                            : com.rigel.user.security.EmailOtpService.maskEmail(info.account()));
+                    data.put("deviceType", info.deviceType());
+                    data.put("browser", info.browser());
+                    data.put("os", info.os());
+                    data.put("deviceLabel", info.deviceLabel());
+                    data.put("ipAddress", info.ipAddress());
+                    data.put("location", info.location());
+                    data.put("loginAt", info.loginAt());
+                    data.put("loginAtMillis", info.loginAtMillis());
+                    data.put("expiresAtMillis", info.expiresAtMillis());
+                }
+                if (ex.getMaskedEmail() != null) {
+                    data.put("maskedEmail", ex.getMaskedEmail());
+                }
+                if (ex.getSessionActionToken() != null) {
+                    data.put("sessionActionToken", ex.getSessionActionToken());
+                }
+                response.put("data", data);
+                response.put("status", "CONFLICT");
+                response.put("code", "409");
+                response.put("codeType", "ALREADY_LOGGED_IN");
+                response.put("message", ex.getMessage());
+                return new ResponseEntity<>(response, HttpStatus.CONFLICT);
+            }
+
             @ExceptionHandler(UnauthorizedException.class)
 		    public ResponseEntity<Map<String,Object>> unauthorizedException(UnauthorizedException unauthorizedException) {
 		        HashMap<String, Object> response=new  HashMap<>();

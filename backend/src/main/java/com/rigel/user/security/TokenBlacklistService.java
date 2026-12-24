@@ -37,6 +37,18 @@ public class TokenBlacklistService {
         revokedTokens.put(hash, expiresAtMillis);
     }
 
+    public void blacklistHash(String tokenHash, long expiresAtMillis) {
+        if (tokenHash == null || tokenHash.isBlank()) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (expiresAtMillis <= now) {
+            return;
+        }
+        ensureCapacity(now);
+        revokedTokens.put(tokenHash.trim(), expiresAtMillis);
+    }
+
     public boolean isBlacklisted(String rawToken) {
         if (rawToken == null || rawToken.isBlank()) {
             return false;

@@ -182,7 +182,10 @@ public class UserServiceImpl implements IUserService {
 	public UserOtp saveUserOTP(UserOtp otp) {
 		int num = (int) (Math.random() * 900000) + 100000;
 		try {
-			emailService.sendOtpEmail(otp.getEmailId(), num + "", otp.getSoftwareType());
+			String cleanEmail = otp.getEmailId() != null && otp.getEmailId().contains("|")
+					? otp.getEmailId().split("\\|", 2)[0].trim()
+					: otp.getEmailId();
+			emailService.sendOtpEmail(cleanEmail, num + "", otp.getSoftwareType());
 		} catch (Exception e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();

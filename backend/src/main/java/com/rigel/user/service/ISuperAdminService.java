@@ -13,6 +13,8 @@ public interface ISuperAdminService {
 
     Map<String, Object> login(String username, String password, HttpServletRequest request);
 
+    void resetSuperAdminPassword(String usernameOrEmail, String encodedPassword);
+
     Map<String, Object> getProfile(String username);
 
     Map<String, Object> updateGstin(String username, String gstin);

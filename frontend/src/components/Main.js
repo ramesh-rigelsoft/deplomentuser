@@ -14,6 +14,7 @@ const OnlineOrderPage = lazy(() => import('../pages/OnlineOrderPage'));
 const DemoBookingModal = lazy(() => import('./DemoBookingModal'));
 const LoginForm = lazy(() => import('./LoginForm'));
 const SignupForm = lazy(() => import('./SignupForm'));
+const ActiveSessionPage = lazy(() => import('./ActiveSessionPage'));
 
 // Lazy-loaded Admin Workspace Pages
 const Dashboards = lazy(() => import('./Dashboards'));
@@ -126,6 +127,8 @@ export default function Main() {
           {/* Application & Private Auth Routes */}
           <Route path="/login" element={<LoginForm />} />
           <Route path="/signup" element={<SignupForm />} />
+          <Route path="/active-session" element={<ActiveSessionPage />} />
+          <Route path="/forgot-password" element={<ActiveSessionPage />} />
           <Route path="/dashboard" element={<ProtectedRoute><Dashboards /></ProtectedRoute>} />
 
           <Route path="/editProfile" element={<ProtectedRoute><EditProfile /></ProtectedRoute>} />

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Cookies from "js-cookie";
 import superadminApi from "./superadminApi";
 import { toast } from "react-toastify";
@@ -58,6 +58,21 @@ const SuperAdminLogin = () => {
         refreshCaptcha();
       }
     } catch (err) {
+      if (
+        err.response?.status === 409 &&
+        err.response?.data?.codeType === "ALREADY_LOGGED_IN"
+      ) {
+        const conflictPayload = {
+          sessionInfo: err.response.data.data || {},
+          scope: "SUPERADMIN",
+          loginPath: "/superadmin/login",
+        };
+        try {
+          sessionStorage.setItem("active_session_conflict", JSON.stringify(conflictPayload));
+        } catch (e) {}
+        navigate("/active-session", { state: conflictPayload });
+        return;
+      }
       console.error("Super Admin login error:", err);
       const msg = err.response?.data?.message || err.response?.data?.error || "Login failed. Please check your credentials.";
       setErrorMsg(msg);
@@ -300,6 +315,16 @@ const SuperAdminLogin = () => {
               )}
             </button>
           </form>
+
+          <div style={{ textAlign: "center", marginTop: "0.9rem" }}>
+            <Link
+              to="/forgot-password"
+              state={{ scope: "SUPERADMIN", loginPath: "/superadmin/login" }}
+              style={{ fontSize: "0.85rem", color: "#2563eb", textDecoration: "none", fontWeight: 500 }}
+            >
+              Forgot Password?
+            </Link>
+          </div>
 
           {/* Quick Demo Helper */}
           <div

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import bg from "../asset/keyvisual-risk-based-management.jpg";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import API from "../redux/API";
 import { success, fail } from "../redux/WebTostar";
 import Cookies from "js-cookie";
@@ -17,6 +17,7 @@ import { encryptLoginField } from "../security/credentialCrypto";
 const HomePage = () => {
 
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { syncLoginLanguage, t } = useTranslation();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -59,6 +60,22 @@ const HomePage = () => {
       if (data?.user?.role && ["SUPER_ADMIN", "SUPERADMIN"].includes(String(data.user.role).toUpperCase())) {
         fail("Super Admin account cannot login from this page.");
         refreshCaptcha();
+        return;
+      }
+
+      if (
+        String(res?.payload?.code) === "409" ||
+        res?.payload?.codeType === "ALREADY_LOGGED_IN"
+      ) {
+        const conflictPayload = {
+          sessionInfo: res?.payload?.data || {},
+          scope: "ADMIN",
+          loginPath: "/login",
+        };
+        try {
+          sessionStorage.setItem("active_session_conflict", JSON.stringify(conflictPayload));
+        } catch (e) {}
+        navigate("/active-session", { state: conflictPayload });
         return;
       }
 
@@ -241,12 +258,18 @@ const HomePage = () => {
                   {loading ? "Signing in..." : "Sign In"}
                 </button>
 
-                <p className="text-center mt-3 mb-0">
-                  New here?{" "}
+                <div className="d-flex justify-content-between align-items-center mt-3 small">
+                  <Link
+                    to="/forgot-password"
+                    state={{ scope: "ADMIN", loginPath: "/login" }}
+                    style={{ color: "#93c5fd", textDecoration: "none" }}
+                  >
+                    Forgot Password?
+                  </Link>
                   <Link to="/signup" style={{ color: "#fff", textDecoration: "underline" }}>
                     Create Account
                   </Link>
-                </p>
+                </div>
               </form>
             </div>
 

@@ -27,6 +27,7 @@ import org.springframework.stereotype.Service;
 
 import com.rigel.user.dao.IOnlineOrderDao;
 import com.rigel.user.dao.ISuperAdminDao;
+import com.rigel.user.exception.ActiveSessionConflictException;
 import com.rigel.user.exception.BadGatewayRequest;
 import com.rigel.user.exception.TaskTitleException;
 import com.rigel.user.exception.TaskTitleNotFound;
@@ -41,6 +42,7 @@ import com.rigel.user.model.User;
 import com.rigel.user.model.UserSubscription;
 import com.rigel.user.model.UserSubscriptionLog;
 import com.rigel.user.security.CredentialCryptoUtil;
+import com.rigel.user.security.EmailOtpService;
 import com.rigel.user.security.JwtTokenUtil;
 import com.rigel.user.security.JwtUser;
 import com.rigel.user.security.SingleSessionService;
@@ -88,6 +90,9 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
 
     @Autowired(required = false)
     private SingleSessionService singleSessionService;
+
+    @Autowired(required = false)
+    private EmailOtpService emailOtpService;
 
     private CredentialCryptoUtil resolveCredentialCrypto() {
         return credentialCryptoUtil != null ? credentialCryptoUtil : CredentialCryptoUtil.defaultInstance();
@@ -183,7 +188,16 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
 
         if (singleSessionService != null
                 && singleSessionService.hasActiveSession(SingleSessionService.Scope.SUPERADMIN, admin.getUsername())) {
-            throw new TaskTitleException("Already logged in on another device. Please logout from the existing session first.");
+            SingleSessionService.SessionInfo activeInfo =
+                    singleSessionService.getActiveSessionInfo(SingleSessionService.Scope.SUPERADMIN, admin.getUsername());
+            String actionToken = emailOtpService != null
+                    ? emailOtpService.issueSessionActionToken(SingleSessionService.Scope.SUPERADMIN, admin.getUsername())
+                    : null;
+            throw new ActiveSessionConflictException(
+                    "Already logged in on another device. Please logout from the existing session first.",
+                    activeInfo,
+                    EmailOtpService.maskEmail(admin.getEmail()),
+                    actionToken);
         }
 
         String token = jwtTokenUtil.generateToken(jwtUser, request);
@@ -197,9 +211,19 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                     SingleSessionService.Scope.SUPERADMIN,
                     admin.getUsername(),
                     token,
-                    expMillis);
+                    expMillis,
+                    request);
             if (!registered) {
-                throw new TaskTitleException("Already logged in on another device. Please logout from the existing session first.");
+                SingleSessionService.SessionInfo activeInfo =
+                        singleSessionService.getActiveSessionInfo(SingleSessionService.Scope.SUPERADMIN, admin.getUsername());
+                String actionToken = emailOtpService != null
+                        ? emailOtpService.issueSessionActionToken(SingleSessionService.Scope.SUPERADMIN, admin.getUsername())
+                        : null;
+                throw new ActiveSessionConflictException(
+                        "Already logged in on another device. Please logout from the existing session first.",
+                        activeInfo,
+                        EmailOtpService.maskEmail(admin.getEmail()),
+                        actionToken);
             }
         }
 
@@ -224,6 +248,29 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         responseData.put("gstin", resolveGstin(admin));
 
         return responseData;
+    }
+
+    @Override
+    @Transactional
+    public void resetSuperAdminPassword(String usernameOrEmail, String encodedPassword) {
+        SuperAdmin admin = superAdminDao.findByUsername(usernameOrEmail);
+        if (admin == null) {
+            admin = superAdminDao.findByEmail(usernameOrEmail);
+        }
+        if (admin == null) {
+            throw new TaskTitleNotFound("Super Admin account not found.");
+        }
+        admin.setPassword(encodedPassword);
+        superAdminDao.saveSuperAdmin(admin);
+        superAdminDao.saveAuditLog(SuperAdminAuditLog.builder()
+                .adminUsername(admin.getUsername())
+                .action("PASSWORD_RESET")
+                .entityType("AUTH")
+                .entityId(String.valueOf(admin.getId()))
+                .details("Super Admin password reset via Email OTP")
+                .ipAddress("EMAIL_OTP_RECOVERY")
+                .createdAt(LocalDateTime.now())
+                .build());
     }
 
     @Override

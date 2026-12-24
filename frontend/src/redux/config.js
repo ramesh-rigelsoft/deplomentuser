@@ -29,6 +29,11 @@ export const ENDPOINT = {
 
   RESET_PASSWORD: `${BASE_URL}/user/password/reset`,
   SAVE_OTP: `${BASE_URL}/user/send/otp`,
+  EMAIL_OTP_SEND: `${BASE_URL}/user/auth/email-otp/send`,
+  EMAIL_OTP_VERIFY: `${BASE_URL}/user/auth/email-otp/verify`,
+  FORGOT_PASSWORD_RESET: `${BASE_URL}/user/auth/forgot-password/reset`,
+  SESSION_FORCE_LOGOUT: `${BASE_URL}/user/auth/session/force-logout`,
+  SESSION_LOGOUT_ALL: `${BASE_URL}/user/auth/session/logout-all`,
 
    ADD_SUBUSER: `${BASE_URL}/access/addSubUser`,
    SAVE_ROLES_PERMISSION: `${BASE_URL}/access/saveRolePermission`,

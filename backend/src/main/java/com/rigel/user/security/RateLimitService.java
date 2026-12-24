@@ -30,6 +30,11 @@ public class RateLimitService {
     private static final Set<String> AUTH_STRICT_PATHS = Set.of(
         "/api/user/send/otp",
         "/api/user/password/reset",
+        "/api/user/auth/email-otp/send",
+        "/api/user/auth/email-otp/verify",
+        "/api/user/auth/forgot-password/reset",
+        "/api/user/auth/session/force-logout",
+        "/api/user/auth/session/logout-all",
         "/api/user/sendemail",
         "/api/user/signup"
     );

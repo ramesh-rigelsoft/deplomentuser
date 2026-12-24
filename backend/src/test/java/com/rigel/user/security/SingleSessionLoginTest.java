@@ -21,10 +21,13 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import com.rigel.user.dao.ISuperAdminDao;
+import com.rigel.user.exception.ActiveSessionConflictException;
+import com.rigel.user.exception.TaskException;
 import com.rigel.user.exception.TaskTitleException;
 import com.rigel.user.model.SuperAdmin;
 import com.rigel.user.model.User;
 import com.rigel.user.security.SingleSessionService.Scope;
+import com.rigel.user.security.SingleSessionService.SessionInfo;
 import com.rigel.user.serviceimpl.SuperAdminServiceImpl;
 
 class SingleSessionLoginTest {
@@ -55,7 +58,7 @@ class SingleSessionLoginTest {
     }
 
     @Test
-    void adminBlocksSecondDeviceUntilFirstDeviceLogsOut() throws Exception {
+    void adminBlocksSecondDeviceAndCapturesDeviceMetadataAndRevokesViaOtpFlow() throws Exception {
         JwtConfig jwtConfig = new JwtConfig(TEST_SECRET_HEX, 86_400L);
         setField(jwtConfig, "header", "Authorization");
         JwtTokenUtil jwtTokenUtil = new JwtTokenUtil(TEST_SECRET_HEX, 86_400L);
@@ -72,31 +75,32 @@ class SingleSessionLoginTest {
 
         long exp = System.currentTimeMillis() + 3_600_000L;
 
-        JwtTokenAuthenticationFilter filter = new JwtTokenAuthenticationFilter(
-            jwtConfig, userDetailService, jwtTokenUtil, blacklistService, singleSessionService
-        );
+        MockHttpServletRequest deviceAReq = new MockHttpServletRequest("POST", "/api/user/adminLogin");
+        deviceAReq.addHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36");
+        deviceAReq.addHeader("X-Forwarded-For", "198.51.100.42, 10.0.0.1");
 
-        // 1. Device A logs in successfully
-        assertTrue(singleSessionService.tryRegisterSession(Scope.ADMIN, "owner@shop.com|admin", tokenA, exp));
-        assertTrue(singleSessionService.hasActiveSession(Scope.ADMIN, "owner@shop.com"));
+        // 1. Device A logs in with metadata
+        assertTrue(singleSessionService.tryRegisterSession(Scope.ADMIN, "owner@shop.com|admin", tokenA, exp, deviceAReq));
+        SessionInfo info = singleSessionService.getActiveSessionInfo(Scope.ADMIN, "owner@shop.com");
+        assertNotNull(info);
+        assertEquals("Google Chrome", info.browser());
+        assertEquals("Windows", info.os());
+        assertEquals("Desktop", info.deviceType());
+        assertEquals("198.51.100.42", info.ipAddress());
+        assertTrue(info.deviceLabel().contains("Google Chrome on Windows"));
 
         // 2. Device B login is BLOCKED while Device A is active
         assertFalse(singleSessionService.tryRegisterSession(Scope.ADMIN, "owner@shop.com|admin", tokenB, exp));
 
-        // 3. Device A token remains completely active
-        MockHttpServletRequest reqA = new MockHttpServletRequest("POST", "/api/branch/search");
-        reqA.addHeader("Authorization", "Bearer " + tokenA);
-        MockHttpServletResponse resA = new MockHttpServletResponse();
-        filter.doFilter(reqA, resA, new MockFilterChain());
-        assertEquals(200, resA.getStatus());
-        assertNotNull(SecurityContextHolder.getContext().getAuthentication());
-
-        // 4. Device A logs out -> Token A blacklisted & session cleared
-        blacklistService.blacklistToken(tokenA, exp);
-        singleSessionService.clearSessionIfMatching(Scope.ADMIN, "owner@shop.com", tokenA);
+        // 3. Revoke active session (after Email OTP verification) -> blacklists old token hash immediately
+        assertTrue(singleSessionService.revokeActiveSession(Scope.ADMIN, "owner@shop.com", blacklistService));
+        assertTrue(blacklistService.isBlacklisted(tokenA));
         assertFalse(singleSessionService.hasActiveSession(Scope.ADMIN, "owner@shop.com"));
 
-        // Token A is now rejected with 401
+        // Old Token A gets 401
+        JwtTokenAuthenticationFilter filter = new JwtTokenAuthenticationFilter(
+            jwtConfig, userDetailService, jwtTokenUtil, blacklistService, singleSessionService
+        );
         MockHttpServletRequest reqAAfter = new MockHttpServletRequest("POST", "/api/branch/search");
         reqAAfter.addHeader("Authorization", "Bearer " + tokenA);
         MockHttpServletResponse resAAfter = new MockHttpServletResponse();
@@ -104,17 +108,12 @@ class SingleSessionLoginTest {
         assertEquals(401, resAAfter.getStatus());
         assertNull(SecurityContextHolder.getContext().getAuthentication());
 
-        // 5. Now Device B can log in cleanly!
+        // 4. Device B can now log in cleanly
         assertTrue(singleSessionService.tryRegisterSession(Scope.ADMIN, "owner@shop.com|admin", tokenB, exp));
-        MockHttpServletRequest reqB = new MockHttpServletRequest("POST", "/api/branch/search");
-        reqB.addHeader("Authorization", "Bearer " + tokenB);
-        MockHttpServletResponse resB = new MockHttpServletResponse();
-        filter.doFilter(reqB, resB, new MockFilterChain());
-        assertEquals(200, resB.getStatus());
     }
 
     @Test
-    void superAdminSecondLoginThrowsAlreadyLoggedInUntilLogout() throws Exception {
+    void superAdminSecondLoginThrowsConflictExceptionWithSessionDetails() throws Exception {
         JwtTokenUtil jwtTokenUtil = new JwtTokenUtil(TEST_SECRET_HEX, 86_400L);
         SingleSessionService singleSessionService = new SingleSessionService();
         ISuperAdminDao superAdminDao = mock(ISuperAdminDao.class);
@@ -135,25 +134,131 @@ class SingleSessionLoginTest {
         setField(service, "jwtTokenUtil", jwtTokenUtil);
         setField(service, "singleSessionService", singleSessionService);
 
+        MockHttpServletRequest reqA = new MockHttpServletRequest("POST", "/api/superadmin/auth/login");
+        reqA.addHeader("User-Agent", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1");
+        reqA.setRemoteAddr("192.168.1.50");
+
         // 1. First login succeeds
-        var first = service.login("superadmin", "Secret@123", null);
+        var first = service.login("superadmin", "Secret@123", reqA);
         String tokenA = String.valueOf(first.get("token"));
         assertNotNull(tokenA);
-        assertTrue(singleSessionService.hasActiveSession(Scope.SUPERADMIN, "superadmin"));
 
-        // 2. Second login is rejected with "Already logged in on another device"
-        TaskTitleException ex = assertThrows(TaskTitleException.class,
+        // 2. Second login throws ActiveSessionConflictException with device details & masked email
+        ActiveSessionConflictException ex = assertThrows(ActiveSessionConflictException.class,
             () -> service.login("superadmin", "Secret@123", null));
         assertTrue(ex.getMessage().contains("Already logged in on another device"));
-
-        // First token stays valid
-        assertTrue(singleSessionService.isActiveSessionValid(Scope.SUPERADMIN, "superadmin", tokenA));
+        assertNotNull(ex.getSessionInfo());
+        assertEquals("Mobile", ex.getSessionInfo().deviceType());
+        assertEquals("iOS", ex.getSessionInfo().os());
+        assertEquals("192.168.1.50", ex.getSessionInfo().ipAddress());
+        assertEquals("s***@qunicapp.com", ex.getMaskedEmail());
 
         // 3. After logout, second login succeeds
         singleSessionService.clearSessionIfMatching(Scope.SUPERADMIN, "superadmin", tokenA);
         var second = service.login("superadmin", "Secret@123", null);
         String tokenB = String.valueOf(second.get("token"));
         assertNotEquals(tokenA, tokenB);
+    }
+
+    @Test
+    void emailOtpIssuesSingleUseVerificationTokenAndMasksEmail() {
+        EmailOtpService otpService = new EmailOtpService();
+        String otp = otpService.generateOtp(Scope.ADMIN, "ramesh123@gmail.com|admin");
+        assertEquals(6, otp.length());
+        assertEquals("ra*****23@gmail.com", EmailOtpService.maskEmail("ramesh123@gmail.com|admin"));
+
+        // Wrong OTP rejected
+        assertThrows(TaskTitleException.class,
+            () -> otpService.verifyOtpAndIssueToken(Scope.ADMIN, "ramesh123@gmail.com", "000000"));
+
+        // Valid OTP issues one-time verification token
+        String token = otpService.verifyOtpAndIssueToken(Scope.ADMIN, "ramesh123@gmail.com", otp);
+        assertNotNull(token);
+
+        // First consume succeeds; reuse fails
+        assertTrue(otpService.consumeVerificationToken(Scope.ADMIN, "ramesh123@gmail.com|admin", token));
+        assertFalse(otpService.consumeVerificationToken(Scope.ADMIN, "ramesh123@gmail.com|admin", token));
+
+        // sessionActionToken works ONLY for logout-all, NOT for forgot-password verification
+        String actionToken = otpService.issueSessionActionToken(Scope.ADMIN, "ramesh123@gmail.com|admin");
+        EmailOtpService.SessionActionContext ctx = otpService.resolveSessionActionToken(actionToken);
+        assertNotNull(ctx);
+        assertEquals(Scope.ADMIN, ctx.scope());
+        assertEquals("ramesh123@gmail.com|admin", ctx.accountKey());
+
+        // Issuing a new token invalidates the previous token in reverse lookup
+        String actionToken2 = otpService.issueSessionActionToken(Scope.ADMIN, "ramesh123@gmail.com|admin");
+        assertNull(otpService.resolveSessionActionToken(actionToken));
+        assertNotNull(otpService.resolveSessionActionToken(actionToken2));
+
+        assertFalse(otpService.consumeVerificationToken(Scope.ADMIN, "ramesh123@gmail.com", actionToken2));
+        assertTrue(otpService.consumeSessionActionToken(Scope.ADMIN, "ramesh123@gmail.com", actionToken2));
+        assertFalse(otpService.consumeSessionActionToken(Scope.ADMIN, "ramesh123@gmail.com", actionToken2));
+        assertNull(otpService.resolveSessionActionToken(actionToken2));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void activeSessionConflictResponseAlwaysMasksAccount() {
+        SessionInfo info = new SessionInfo(
+            "ADMIN",
+            "rameshjavadeveloper.sb@gmail.com",
+            "Desktop",
+            "Microsoft Edge",
+            "Windows",
+            "Microsoft Edge on Windows (Desktop)",
+            "223.188.95.177",
+            "Chandigarh, India",
+            "2026-12-24T15:09:45",
+            System.currentTimeMillis(),
+            System.currentTimeMillis() + 3_600_000L
+        );
+        ActiveSessionConflictException ex = new ActiveSessionConflictException(
+            "Already logged in on another device.",
+            info,
+            "ra*****sb@gmail.com",
+            "tok-123"
+        );
+        TaskException advice = new TaskException();
+        var response = advice.activeSessionConflictException(ex);
+        var body = response.getBody();
+        assertNotNull(body);
+        var data = (java.util.Map<String, Object>) body.get("data");
+        assertEquals("ra*****sb@gmail.com", data.get("account"));
+        assertEquals("ra*****sb@gmail.com", data.get("maskedEmail"));
+        assertFalse(String.valueOf(data.get("account")).contains("rameshjavadeveloper"));
+    }
+
+    @Test
+    void geoLocationFormatsPlaceNameWithoutDuplicatingCityAndRegion() {
+        assertEquals("Chandigarh, India",
+            GeoLocationService.formatPlaceName("Chandigarh", "Chandigarh", "India"));
+        assertEquals("Mohali, Punjab, India",
+            GeoLocationService.formatPlaceName("Mohali", "Punjab", "India"));
+        assertEquals("India",
+            GeoLocationService.formatPlaceName("", "", "India"));
+    }
+
+    @Test
+    void singleSessionEnrichesPlaceNameViaGeoLocationService() throws Exception {
+        GeoLocationService geoService = mock(GeoLocationService.class);
+        when(geoService.getCached("198.51.100.42")).thenReturn(
+            new GeoLocationService.GeoLocationResult("Mohali, Punjab, India", "198.51.100.42")
+        );
+
+        SingleSessionService service = new SingleSessionService();
+        setField(service, "geoLocationService", geoService);
+
+        MockHttpServletRequest req = new MockHttpServletRequest("POST", "/api/user/adminLogin");
+        req.addHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0) Chrome/131.0.0.0");
+        req.addHeader("X-Forwarded-For", "198.51.100.42");
+
+        assertTrue(service.tryRegisterSession(Scope.ADMIN, "owner@shop.com", "tokGeo",
+            System.currentTimeMillis() + 60_000L, req));
+        SessionInfo info = service.getActiveSessionInfo(Scope.ADMIN, "owner@shop.com");
+        assertNotNull(info);
+        assertEquals("Mohali, Punjab, India", info.location());
+        assertEquals("198.51.100.42", info.ipAddress());
     }
 
     @Test
