@@ -75,6 +75,7 @@ import com.rigel.user.security.CaptchaService;
 import com.rigel.user.security.CredentialCryptoUtil;
 import com.rigel.user.security.AuthSecurityHelper;
 import com.rigel.user.security.JwtConfig;
+import com.rigel.user.security.SingleSessionService;
 import com.rigel.user.security.JwtTokenUtil;
 import com.rigel.user.security.JwtUser;
 import com.rigel.user.security.TokenBlacklistService;
@@ -136,6 +137,9 @@ public class UserController {
 
 	@Autowired(required = false)
 	private AuthSecurityHelper authSecurityHelper;
+
+	@Autowired(required = false)
+	private SingleSessionService singleSessionService;
 
 	@Autowired
 	private JwtTokenUtil jwtTokenUtil;
@@ -228,6 +232,9 @@ public class UserController {
 						user = userService.saveUser(user);
 						if (userDetailService != null) {
 							userDetailService.evictUserFromCache(user.getEmail_id());
+						}
+						if (singleSessionService != null) {
+							singleSessionService.clearSession(SingleSessionService.Scope.ADMIN, user.getEmail_id());
 						}
 						UserDto userDto = modelMapper.map(user, UserDto.class);
 						final JwtUser userDetails = (JwtUser) userDetailsService.loadUserByUsername(user.getEmail_id());
@@ -581,6 +588,10 @@ public class UserController {
 		} else if (!(User.PASSWORD_ENCODER.matches(rawPassword, user.getPassword()))) {
 			throw new TaskTitleException("Wrong password");
 		} else {
+			if (singleSessionService != null
+					&& singleSessionService.hasActiveSession(SingleSessionService.Scope.ADMIN, user.getEmail_id())) {
+				throw new TaskTitleException("Already logged in on another device. Please logout from the existing session first.");
+			}
 			long effectiveOwnerId = (user.getOwnerId() != null && user.getOwnerId() > 0L)
 					? user.getOwnerId()
 					: (user.getId() != null ? user.getId() : 0L);
@@ -591,6 +602,18 @@ public class UserController {
 			final JwtUser userDetails = (JwtUser) userDetailsService.loadUserByUsername(user.getEmail_id());
 			final JwtUser tokenUser = buildJwtUserWithPayload(userDetails, effectiveOwnerId, null, null, null, null);
 			final String token = jwtTokenUtil.generateToken(tokenUser, request, false);
+			if (singleSessionService != null) {
+				Date exp = jwtTokenUtil.getExpirationDateFromToken(token);
+				long expMillis = exp != null ? exp.getTime() : (System.currentTimeMillis() + 86_400_000L);
+				boolean registered = singleSessionService.tryRegisterSession(
+						SingleSessionService.Scope.ADMIN,
+						user.getEmail_id(),
+						token,
+						expMillis);
+				if (!registered) {
+					throw new TaskTitleException("Already logged in on another device. Please logout from the existing session first.");
+				}
+			}
 
 			UserSubscriptionDto userSubscriptionDto = Optional.ofNullable(
 					subscriptionPlanService.getSubscriptionPlanByOwnerId(effectiveOwnerId)
@@ -790,6 +813,12 @@ public class UserController {
 							: (System.currentTimeMillis() + 86_400_000L);
 					if (tokenBlacklistService != null) {
 						tokenBlacklistService.blacklistToken(token, expMillis);
+					}
+					if (singleSessionService != null && claims.getSubject() != null) {
+						singleSessionService.clearSessionIfMatching(
+								SingleSessionService.Scope.ADMIN, claims.getSubject(), token);
+						singleSessionService.clearSessionIfMatching(
+								SingleSessionService.Scope.SUPERADMIN, claims.getSubject(), token);
 					}
 					if (userDetailService != null && claims.getSubject() != null) {
 						userDetailService.evictUserFromCache(claims.getSubject());

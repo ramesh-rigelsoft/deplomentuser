@@ -3,6 +3,7 @@ import axios from "axios";
 import {success,fail} from "../redux/WebTostar"
 
 import Cookies from "js-cookie";
+import { handleAdminAuthFailure } from "../security/handleAuthFailure";
 
 
 export const postRequest = createAsyncThunk(
@@ -22,7 +23,11 @@ export const postRequest = createAsyncThunk(
 
       // 🔴 API responded with error (like 400, 500)
       if (err.response) {
-           fail(err.response.data.message);
+        if (err.response.status === 401) {
+          handleAdminAuthFailure(err.response?.data?.message);
+        } else {
+          fail(err.response.data.message);
+        }
         return rejectWithValue({
           type: "API_ERROR",
           data: err.response.data,

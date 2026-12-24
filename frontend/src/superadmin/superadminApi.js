@@ -1,5 +1,6 @@
 import axios from "axios";
 import Cookies from "js-cookie";
+import { fail } from "../redux/WebTostar";
 
 const getApiBaseUrl = () => {
   if (typeof window !== "undefined" && window.location && window.location.hostname) {
@@ -48,6 +49,9 @@ const attachInterceptors = (instance) => {
     (response) => response,
     (error) => {
       if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+        if (error.response.status === 401) {
+          fail(error.response?.data?.message || "Session expired. Please login again.");
+        }
         Cookies.remove("superadmin_token");
         localStorage.removeItem("superadmin_token");
         localStorage.removeItem("superadmin_user");

@@ -11,6 +11,7 @@ import java.util.Base64;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Function;
 
 import jakarta.annotation.PostConstruct;
@@ -408,6 +409,7 @@ public class JwtTokenUtil implements Serializable {
 //	                .compact();
 //	    }
 
+		claims.put("sid", UUID.randomUUID().toString());
 		final Date expirationDate = calculateExpirationDate(createdDate);
 		return Jwts.builder().setClaims(claims).setId(String.valueOf(ownerId))
 				.setSubject(userDetails.getUsername()).setIssuedAt(createdDate).setExpiration(expirationDate)
@@ -432,6 +434,7 @@ public class JwtTokenUtil implements Serializable {
 		final Date expirationDate = calculateExpirationDate(createdDate);
 
 		final Claims claims = getAllClaimsFromToken(token);
+		claims.put("sid", UUID.randomUUID().toString());
 		claims.setIssuedAt(createdDate);
 		claims.setExpiration(expirationDate);
 

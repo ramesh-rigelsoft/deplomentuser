@@ -35,9 +35,10 @@ public class JwtTokenAuthenticationFilter extends OncePerRequestFilter {
 	private final UserDetailService userDetailService;
 	private final JwtTokenUtil jwtTokenUtil;
 	private final TokenBlacklistService tokenBlacklistService;
+	private final SingleSessionService singleSessionService;
 
 	public JwtTokenAuthenticationFilter(JwtConfig jwtConfig, UserDetailService userDetailService, JwtTokenUtil jwtTokenUtil) {
-		this(jwtConfig, userDetailService, jwtTokenUtil, null);
+		this(jwtConfig, userDetailService, jwtTokenUtil, null, null);
 	}
 
 	public JwtTokenAuthenticationFilter(
@@ -45,10 +46,20 @@ public class JwtTokenAuthenticationFilter extends OncePerRequestFilter {
 			UserDetailService userDetailService,
 			JwtTokenUtil jwtTokenUtil,
 			TokenBlacklistService tokenBlacklistService) {
+		this(jwtConfig, userDetailService, jwtTokenUtil, tokenBlacklistService, null);
+	}
+
+	public JwtTokenAuthenticationFilter(
+			JwtConfig jwtConfig,
+			UserDetailService userDetailService,
+			JwtTokenUtil jwtTokenUtil,
+			TokenBlacklistService tokenBlacklistService,
+			SingleSessionService singleSessionService) {
 		this.jwtConfig = jwtConfig;
 		this.userDetailService = userDetailService;
 		this.jwtTokenUtil = jwtTokenUtil;
 		this.tokenBlacklistService = tokenBlacklistService;
+		this.singleSessionService = singleSessionService;
 	}
 
 	@Override
@@ -71,11 +82,7 @@ public class JwtTokenAuthenticationFilter extends OncePerRequestFilter {
 		if (tokenBlacklistService != null && tokenBlacklistService.isBlacklisted(token)) {
 			SecurityContextHolder.clearContext();
 			if (!isAuthPassthroughPath(request.getRequestURI())) {
-				response.setStatus(HttpStatus.UNAUTHORIZED.value());
-				response.setContentType("application/json;charset=UTF-8");
-				response.getWriter().write(
-						"{\"status\":\"UNAUTHORIZED\",\"code\":\"401\",\"message\":\"Session expired or logged out. Please login again.\"}");
-				response.getWriter().flush();
+				writeUnauthorized(response, null, "Session expired or logged out. Please login again.");
 				return;
 			}
 			chain.doFilter(request, response);
@@ -95,15 +102,23 @@ public class JwtTokenAuthenticationFilter extends OncePerRequestFilter {
 				if (!userDetails.isEnabled()) {
 					SecurityContextHolder.clearContext();
 					if (!isAuthPassthroughPath(request.getRequestURI())) {
-						response.setStatus(HttpStatus.UNAUTHORIZED.value());
-						response.setContentType("application/json;charset=UTF-8");
-						response.getWriter().write(
-								"{\"status\":\"UNAUTHORIZED\",\"code\":\"401\",\"message\":\"Account is inactive or disabled. Please contact administrator.\"}");
-						response.getWriter().flush();
+						writeUnauthorized(response, null, "Account is inactive or disabled. Please contact administrator.");
 						return;
 					}
 					chain.doFilter(request, response);
 					return;
+				}
+				if (singleSessionService != null) {
+					SingleSessionService.Scope scope = resolveSingleSessionScope(userDetails);
+					if (scope != null && !singleSessionService.isActiveSessionValid(scope, userDetails.getUsername(), token)) {
+						SecurityContextHolder.clearContext();
+						if (!isAuthPassthroughPath(request.getRequestURI())) {
+							writeUnauthorized(response, null, "Session expired or invalid. Please login again.");
+							return;
+						}
+						chain.doFilter(request, response);
+						return;
+					}
 				}
 				UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
 						userDetails.getUsername(), null, userDetails.getAuthorities());
@@ -118,6 +133,40 @@ public class JwtTokenAuthenticationFilter extends OncePerRequestFilter {
 		}
 
 		chain.doFilter(request, response);
+	}
+
+	private SingleSessionService.Scope resolveSingleSessionScope(JwtUser userDetails) {
+		if (userDetails == null || userDetails.getAuthorities() == null) {
+			return null;
+		}
+		boolean isAdmin = false;
+		for (var ga : userDetails.getAuthorities()) {
+			if (ga == null || ga.getAuthority() == null) {
+				continue;
+			}
+			String role = ga.getAuthority().trim().toUpperCase();
+			if ("ROLE_SUPERADMIN".equals(role) || "SUPERADMIN".equals(role)) {
+				return SingleSessionService.Scope.SUPERADMIN;
+			}
+			if ("ROLE_ADMIN".equals(role) || "ADMIN".equals(role)) {
+				isAdmin = true;
+			}
+		}
+		return isAdmin ? SingleSessionService.Scope.ADMIN : null;
+	}
+
+	private void writeUnauthorized(HttpServletResponse response, String codeType, String message) throws IOException {
+		response.setStatus(HttpStatus.UNAUTHORIZED.value());
+		response.setContentType("application/json;charset=UTF-8");
+		if (codeType != null && !codeType.isEmpty()) {
+			response.getWriter().write(
+					"{\"status\":\"UNAUTHORIZED\",\"code\":\"401\",\"codeType\":\"" + codeType
+							+ "\",\"message\":\"" + message + "\"}");
+		} else {
+			response.getWriter().write(
+					"{\"status\":\"UNAUTHORIZED\",\"code\":\"401\",\"message\":\"" + message + "\"}");
+		}
+		response.getWriter().flush();
 	}
 
 	private boolean isAuthPassthroughPath(String rawPath) {

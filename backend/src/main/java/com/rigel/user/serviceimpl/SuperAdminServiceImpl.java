@@ -43,6 +43,7 @@ import com.rigel.user.model.UserSubscriptionLog;
 import com.rigel.user.security.CredentialCryptoUtil;
 import com.rigel.user.security.JwtTokenUtil;
 import com.rigel.user.security.JwtUser;
+import com.rigel.user.security.SingleSessionService;
 import com.rigel.user.security.UserPayload;
 import com.rigel.user.service.IDiscountCouponService;
 import com.rigel.user.service.ILanguageService;
@@ -84,6 +85,9 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
 
     @Autowired(required = false)
     private CredentialCryptoUtil credentialCryptoUtil;
+
+    @Autowired(required = false)
+    private SingleSessionService singleSessionService;
 
     private CredentialCryptoUtil resolveCredentialCrypto() {
         return credentialCryptoUtil != null ? credentialCryptoUtil : CredentialCryptoUtil.defaultInstance();
@@ -177,7 +181,27 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                 admin.getCreatedAt() != null ? new Date(admin.getCreatedAt().getTime()) : new Date()
         );
 
+        if (singleSessionService != null
+                && singleSessionService.hasActiveSession(SingleSessionService.Scope.SUPERADMIN, admin.getUsername())) {
+            throw new TaskTitleException("Already logged in on another device. Please logout from the existing session first.");
+        }
+
         String token = jwtTokenUtil.generateToken(jwtUser, request);
+        if (singleSessionService != null) {
+            Date exp = null;
+            try {
+                exp = jwtTokenUtil.getExpirationDateFromToken(token);
+            } catch (Exception ignored) {}
+            long expMillis = exp != null ? exp.getTime() : (System.currentTimeMillis() + 86_400_000L);
+            boolean registered = singleSessionService.tryRegisterSession(
+                    SingleSessionService.Scope.SUPERADMIN,
+                    admin.getUsername(),
+                    token,
+                    expMillis);
+            if (!registered) {
+                throw new TaskTitleException("Already logged in on another device. Please logout from the existing session first.");
+            }
+        }
 
         // Audit Log
         superAdminDao.saveAuditLog(SuperAdminAuditLog.builder()

@@ -42,6 +42,9 @@ public class SecurityTokenConfig1 {
     @Autowired
     private TokenBlacklistService tokenBlacklistService;
 
+    @Autowired
+    private SingleSessionService singleSessionService;
+
     @Value("${security.cors.allowed-origins:http://localhost:*,http://127.0.0.1:*,http://192.168.*:*,http://10.*:*}")
     private String allowedOrigins;
 
@@ -146,9 +149,9 @@ public class SecurityTokenConfig1 {
                 .anyRequest().authenticated()
             )
 
-            // JWT filter (checks blacklist + active account status + attaches JwtUser details)
+            // JWT filter (blacklist + single-session + active account status + JwtUser details)
             .addFilterBefore(
-                new JwtTokenAuthenticationFilter(jwtConfig, userDetailService, jwtTokenUtil, tokenBlacklistService),
+                new JwtTokenAuthenticationFilter(jwtConfig, userDetailService, jwtTokenUtil, tokenBlacklistService, singleSessionService),
                 UsernamePasswordAuthenticationFilter.class
             )
 

@@ -48,6 +48,7 @@ import com.rigel.user.model.dto.DemoRequestDto;
 import com.rigel.user.model.dto.OnlineOrderDetailDto;
 import com.rigel.user.model.dto.OnlineOrderRequestDto;
 import com.rigel.user.security.JwtConfig;
+import com.rigel.user.security.SingleSessionService;
 import com.rigel.user.security.TokenBlacklistService;
 import com.rigel.user.service.IDemoRequestService;
 import com.rigel.user.service.IOnlineOrderService;
@@ -84,6 +85,9 @@ public class OnlineOrderController {
     @Autowired(required = false)
     private TokenBlacklistService tokenBlacklistService;
 
+    @Autowired(required = false)
+    private SingleSessionService singleSessionService;
+
     private String authenticateSuperAdmin(HttpServletRequest request) {
         String authHeader = request.getHeader(jwtConfig.getHeader());
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
@@ -106,6 +110,10 @@ public class OnlineOrderController {
             SuperAdmin admin = superAdminDao.findByUsername(username);
             if (admin == null || admin.getStatus() != 1) {
                 throw new UnauthorizedException("Unauthorized: Super Admin access required.");
+            }
+            if (singleSessionService != null
+                    && !singleSessionService.isActiveSessionValid(SingleSessionService.Scope.SUPERADMIN, admin.getUsername(), token)) {
+                throw new UnauthorizedException("Session expired or invalid. Please login again.");
             }
             return admin.getUsername();
         } catch (UnauthorizedException ue) {

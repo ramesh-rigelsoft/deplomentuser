@@ -35,6 +35,7 @@ import com.rigel.user.model.User;
 import com.rigel.user.security.CaptchaService;
 import com.rigel.user.security.JwtConfig;
 import com.rigel.user.security.JwtTokenUtil;
+import com.rigel.user.security.SingleSessionService;
 import com.rigel.user.security.TokenBlacklistService;
 import org.springframework.security.core.context.SecurityContextHolder;
 import com.rigel.user.service.ICustomPaymentOfferService;
@@ -82,6 +83,9 @@ public class SuperAdminController {
     @Autowired(required = false)
     private TokenBlacklistService tokenBlacklistService;
 
+    @Autowired(required = false)
+    private SingleSessionService singleSessionService;
+
     /**
      * Helper to validate super admin authentication from Bearer token
      */
@@ -107,6 +111,10 @@ public class SuperAdminController {
             }
             if (admin == null || admin.getStatus() != 1) {
                 throw new BadGatewayRequest("Unauthorized: Not a valid active Super Admin.");
+            }
+            if (singleSessionService != null
+                    && !singleSessionService.isActiveSessionValid(SingleSessionService.Scope.SUPERADMIN, admin.getUsername(), token)) {
+                throw new BadGatewayRequest("Session expired or invalid. Please login again.");
             }
             return admin.getUsername();
         } catch (Exception e) {
@@ -177,6 +185,9 @@ public class SuperAdminController {
                     if (tokenBlacklistService != null) {
                         tokenBlacklistService.blacklistToken(token, expMillis);
                         tokenInvalidated = true;
+                    }
+                    if (singleSessionService != null) {
+                        singleSessionService.clearSessionIfMatching(SingleSessionService.Scope.SUPERADMIN, adminUser, token);
                     }
                     superAdminDao.saveAuditLog(SuperAdminAuditLog.builder()
                             .adminUsername(adminUser)

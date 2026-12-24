@@ -2,6 +2,7 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axios from "axios";
 import Cookies from "js-cookie";
+import { handleAdminAuthFailure } from "../security/handleAuthFailure";
 
 // 🔹 Dynamic GET request thunk
 export const getRequest = createAsyncThunk(
@@ -24,6 +25,9 @@ export const getRequest = createAsyncThunk(
 
       // 🔴 API responded with error (like 400, 500)
       if (err.response) {
+        if (err.response.status === 401) {
+          handleAdminAuthFailure(err.response?.data?.message);
+        }
         return rejectWithValue({
           type: "API_ERROR",
           data: err.response.data,
