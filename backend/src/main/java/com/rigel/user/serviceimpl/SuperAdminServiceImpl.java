@@ -178,6 +178,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         JwtUser jwtUser = new JwtUser(
                 UserPayload.builder()
                         .ownerId(admin.getId())
+                        .userId(admin.getId())
                         .build(),
                 admin.getUsername(),
                 admin.getPassword(),

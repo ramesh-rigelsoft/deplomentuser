@@ -19,6 +19,7 @@ public class UserPayload implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	private long ownerId;
+	private long userId;
 	private String branchCode;
 	private String appId; //1-desktop,2-mobile,3-isoMobile,4-web
 	private String appVersion;

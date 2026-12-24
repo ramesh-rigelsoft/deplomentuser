@@ -387,4 +387,60 @@ class SingleSessionLoginTest {
         assertEquals(401, resRevoked.getStatus());
         assertNull(SecurityContextHolder.getContext().getAuthentication());
     }
+
+    @Test
+    void jwtTokenIncludesUserIdAlongsideOwnerIdAndBranchCode() {
+        JwtTokenUtil jwtTokenUtil = new JwtTokenUtil(TEST_SECRET_HEX, 86_400L);
+
+        // 1. Sub-user (POS/Branch login): ownerId=10, userId=25, branchCode=BRT00101
+        JwtUser subUser = new JwtUser(
+            UserPayload.builder().ownerId(10L).userId(25L).branchCode("BRT00101").build(),
+            "staff@shop.com",
+            "encoded",
+            java.util.List.of(new SimpleGrantedAuthority("Operator"), new SimpleGrantedAuthority("ROLE_OPERATOR")),
+            1,
+            null
+        );
+        String staffToken = jwtTokenUtil.generateToken(subUser, null, true);
+        var staffClaims = io.jsonwebtoken.Jwts.parserBuilder()
+            .setSigningKey(jwtTokenUtil.getKey()).build().parseClaimsJws(staffToken).getBody();
+        assertEquals(10L, ((Number) staffClaims.get(JwtTokenUtil.CLAIM_OWNER_ID)).longValue());
+        assertEquals(25L, ((Number) staffClaims.get(JwtTokenUtil.CLAIM_USER_ID)).longValue());
+        assertEquals("BRT00101", staffClaims.get(JwtTokenUtil.CLAIM_BRANCH_CODE));
+        assertEquals("10", staffClaims.getId()); // jti preserved as ownerId
+        assertEquals(25L, jwtTokenUtil.getUserPayloadFromToken(staffToken).getUserId());
+        assertEquals("25", jwtTokenUtil.getUserIdFromToken(staffToken));
+
+        // 2. Admin (web login, includeBranchAndAppInfo=false): ownerId=10, userId=10, no branchCode
+        JwtUser adminUser = new JwtUser(
+            UserPayload.builder().ownerId(10L).userId(10L).branchCode("BRT00101").build(),
+            "owner@shop.com",
+            "encoded",
+            java.util.List.of(new SimpleGrantedAuthority("admin"), new SimpleGrantedAuthority("ROLE_ADMIN")),
+            1,
+            null
+        );
+        String adminToken = jwtTokenUtil.generateToken(adminUser, null, false);
+        var adminClaims = io.jsonwebtoken.Jwts.parserBuilder()
+            .setSigningKey(jwtTokenUtil.getKey()).build().parseClaimsJws(adminToken).getBody();
+        assertEquals(10L, ((Number) adminClaims.get(JwtTokenUtil.CLAIM_OWNER_ID)).longValue());
+        assertEquals(10L, ((Number) adminClaims.get(JwtTokenUtil.CLAIM_USER_ID)).longValue());
+        assertNull(adminClaims.get(JwtTokenUtil.CLAIM_BRANCH_CODE));
+        assertEquals("10", jwtTokenUtil.getUserIdFromToken(adminToken));
+
+        // 3. SuperAdmin: userId=1
+        JwtUser superAdminUser = new JwtUser(
+            UserPayload.builder().ownerId(1L).userId(1L).build(),
+            "superadmin",
+            "encoded",
+            java.util.List.of(new SimpleGrantedAuthority("ROLE_SUPERADMIN"), new SimpleGrantedAuthority("SUPERADMIN")),
+            1,
+            null
+        );
+        String saToken = jwtTokenUtil.generateToken(superAdminUser, null, true);
+        var saClaims = io.jsonwebtoken.Jwts.parserBuilder()
+            .setSigningKey(jwtTokenUtil.getKey()).build().parseClaimsJws(saToken).getBody();
+        assertEquals(1L, ((Number) saClaims.get(JwtTokenUtil.CLAIM_USER_ID)).longValue());
+        assertEquals("1", jwtTokenUtil.getUserIdFromToken(saToken));
+    }
 }

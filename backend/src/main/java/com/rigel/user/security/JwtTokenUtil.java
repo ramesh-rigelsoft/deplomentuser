@@ -45,6 +45,7 @@ public class JwtTokenUtil implements Serializable {
 	static final String BROWSER_INFO = "clientBrowserInfo";
 
 	public static final String CLAIM_OWNER_ID = "ownerId";
+	public static final String CLAIM_USER_ID = "userId";
 	public static final String CLAIM_BRANCH_CODE = "branchCode";
 	public static final String CLAIM_APP_ID = "appId";
 	public static final String CLAIM_APP_VERSION = "appVersion";
@@ -149,7 +150,15 @@ public class JwtTokenUtil implements Serializable {
 	}
 
 	public String getUserIdFromToken(String token) {
-		return getClaimFromToken(token, Claims::getId);
+		Claims claims = getAllClaimsFromToken(token);
+		Object userIdClaim = claims.get(CLAIM_USER_ID);
+		if (userIdClaim != null) {
+			String cleaned = sanitizeHeaderValue(String.valueOf(userIdClaim));
+			if (cleaned != null) {
+				return cleaned;
+			}
+		}
+		return claims.getId();
 	}
 
 	public Date getIssuedAtDateFromToken(String token) {
@@ -200,12 +209,21 @@ public class JwtTokenUtil implements Serializable {
 				: 0L;
 
 		if (isSuperAdmin(userDetails)) {
+			long baseUserId = (userDetails != null && userDetails.getOwnerId() != null)
+					? userDetails.getOwnerId().getUserId()
+					: 0L;
+			if (baseUserId > 0) {
+				claims.put(CLAIM_USER_ID, baseUserId);
+			}
 			return doGenerateToken(claims, userDetails, baseOwnerId);
 		}
 
 		UserPayload payload = buildUserPayload(userDetails, request, includeBranchAndAppInfo);
 		if (payload.getOwnerId() > 0) {
 			claims.put(CLAIM_OWNER_ID, payload.getOwnerId());
+		}
+		if (payload.getUserId() > 0) {
+			claims.put(CLAIM_USER_ID, payload.getUserId());
 		}
 		if (includeBranchAndAppInfo) {
 			if (isPresent(payload.getBranchCode())) {
@@ -244,8 +262,17 @@ public class JwtTokenUtil implements Serializable {
 			ownerId = parsePositiveLong(claims.getId(), 0L);
 		}
 
+		long userId = 0L;
+		Object userIdClaim = claims.get(CLAIM_USER_ID);
+		if (userIdClaim instanceof Number) {
+			userId = ((Number) userIdClaim).longValue();
+		} else if (userIdClaim != null) {
+			userId = parsePositiveLong(String.valueOf(userIdClaim), 0L);
+		}
+
 		return UserPayload.builder()
 				.ownerId(ownerId)
+				.userId(userId)
 				.branchCode(claimAsString(claims, CLAIM_BRANCH_CODE))
 				.appId(claimAsString(claims, CLAIM_APP_ID))
 				.appVersion(claimAsString(claims, CLAIM_APP_VERSION))
@@ -278,6 +305,7 @@ public class JwtTokenUtil implements Serializable {
 
 		long headerOwnerId = parsePositiveLong(extractHeader(request, "ownerId", "X-Owner-Id"), 0L);
 		long effectiveOwnerId = headerOwnerId > 0 ? headerOwnerId : baseOwnerId;
+		long effectiveUserId = (base != null && base.getUserId() > 0) ? base.getUserId() : 0L;
 
 		String branchCode = includeBranchAndAppInfo
 				? firstNonBlank(extractHeader(request, "branchCode", "X-Branch-Code"),
@@ -310,6 +338,7 @@ public class JwtTokenUtil implements Serializable {
 
 		return UserPayload.builder()
 				.ownerId(effectiveOwnerId)
+				.userId(effectiveUserId)
 				.branchCode(branchCode)
 				.appId(appId)
 				.appVersion(appVersion)

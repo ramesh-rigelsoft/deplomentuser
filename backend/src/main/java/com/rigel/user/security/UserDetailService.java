@@ -57,6 +57,7 @@ public class UserDetailService implements UserDetailsService {
                     return new JwtUser(
                             UserPayload.builder()
                                     .ownerId(superAdmin.getId())
+                                    .userId(superAdmin.getId())
                                     .build(),
                         superAdmin.getUsername(),
                         superAdmin.getPassword(),
@@ -80,10 +81,12 @@ public class UserDetailService implements UserDetailsService {
         long effectiveOwnerId = (user.getOwnerId() != null && user.getOwnerId() > 0L)
                 ? user.getOwnerId()
                 : (user.getId() != null ? user.getId() : 0L);
+        long effectiveUserId = user.getId() != null ? user.getId() : 0L;
 
         return new JwtUser(
                 UserPayload.builder()
                         .ownerId(effectiveOwnerId)
+                        .userId(effectiveUserId)
                         .branchCode(user.getBranchCode())
                         .build(),
             usernames,
