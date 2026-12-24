@@ -460,7 +460,7 @@ const OwnersManagement = () => {
           boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
         }}
       >
-        <form onSubmit={handleSearchSubmit} style={{ display: "flex", gap: "0.5rem", flex: 1, maxWidth: "480px" }}>
+        <form onSubmit={handleSearchSubmit} style={{ display: "flex", gap: "0.5rem", flex: 1, flexWrap: "wrap", minWidth: 0, maxWidth: "480px" }}>
           <div style={{ position: "relative", flex: 1 }}>
             <i
               className="fa fa-search"
@@ -809,7 +809,7 @@ const OwnersManagement = () => {
                       <i className="fa fa-user-circle text-primary" style={{ marginRight: "0.4rem" }} />
                       Owner Profile
                     </h4>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", fontSize: "0.85rem" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: "0.75rem", fontSize: "0.85rem", overflowWrap: "anywhere" }}>
                       <div><strong>Full Name:</strong> {ownerDetail.owner?.name}</div>
                       <div><strong>Email:</strong> {ownerDetail.owner?.email}</div>
                       <div><strong>Mobile:</strong> {ownerDetail.owner?.mobile}</div>
@@ -934,7 +934,7 @@ const OwnersManagement = () => {
                       </button>
                     </div>
                     {ownerDetail.currentSubscription ? (
-                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", fontSize: "0.85rem" }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: "0.75rem", fontSize: "0.85rem", overflowWrap: "anywhere" }}>
                         <div><strong>Plan Name:</strong> {ownerDetail.currentSubscription.planName} ({ownerDetail.currentSubscription.planCode})</div>
                         <div><strong>Total Amount:</strong> ₹{ownerDetail.currentSubscription.amount}</div>
                         <div><strong>Duration:</strong> {ownerDetail.currentSubscription.duration} Months</div>

@@ -601,10 +601,7 @@ const AddSubUser = () => {
                   </div>
 
                   <div className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2 flex-shrink-0">
-                    <div
-                      className="input-group input-group-sm flex-grow-1"
-                      style={{ minWidth: 210, maxWidth: 260 }}
-                    >
+                    <div className="input-group input-group-sm flex-grow-1 responsive-search-box">
                       <span
                         className="input-group-text bg-white border border-end-0 rounded-start-3 text-muted"
                         style={{ height: 36 }}
@@ -622,8 +619,7 @@ const AddSubUser = () => {
                     </div>
 
                     <select
-                      className="form-select form-select-sm rounded-3 bg-white border fw-medium"
-                      style={{ minWidth: 130, height: 36, width: "auto" }}
+                      className="form-select form-select-sm rounded-3 bg-white border fw-medium responsive-filter-select"
                       value={roleFilter}
                       onChange={(e) => setRoleFilter(e.target.value)}
                     >

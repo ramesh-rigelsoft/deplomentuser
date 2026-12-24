@@ -260,7 +260,7 @@ const SubscriptionSalesReport = () => {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 165px), 1fr))",
           gap: "1rem",
           marginBottom: "1.25rem",
         }}
@@ -374,7 +374,9 @@ const SubscriptionSalesReport = () => {
             border: "1px solid #cbd5e1",
             borderRadius: "6px",
             fontSize: "0.85rem",
-            width: "240px",
+            width: "100%",
+            maxWidth: "240px",
+            flex: "1 1 180px",
             outline: "none",
           }}
         />
@@ -532,7 +534,7 @@ const SubscriptionSalesReport = () => {
               }
 
               return (
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "1rem" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: "1rem" }}>
                   {keys.map((k) => (
                     <div
                       key={k}

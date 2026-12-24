@@ -97,7 +97,7 @@ const HOME_STYLES = `
 
 .qns-dropdown-panel {
   position: absolute; top: calc(100% + 14px); left: 50%; transform: translateX(-50%);
-  width: 320px; padding: 10px;
+  width: 320px; max-width: calc(100vw - 24px); padding: 10px;
   background: #ffffff; border: 1px solid #e2e8f2; border-radius: 14px;
   box-shadow: 0 22px 48px -18px rgba(14, 26, 43, 0.25);
   z-index: 1100;
@@ -319,6 +319,15 @@ const HOME_STYLES = `
 .qns-about-img { width: 100%; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.14); }
 .qns-about-stats {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px;
+}
+@media (max-width: 479.98px) {
+  .qns-about-stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 95px), 1fr)); }
+  .qns-navbar { height: 64px; gap: 8px; }
+  .qns-brand-tag { display: none; }
+  .qns-brand-name { font-size: 1.2rem; }
+  .qns-nav-actions { gap: 8px; }
+  .qns-nav-cta { padding: 8px 16px; min-height: 38px; font-size: 0.84rem; }
+  .qns-container { padding: 0 14px; }
 }
 .qns-about-stat {
   background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12);

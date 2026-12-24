@@ -300,17 +300,17 @@ export default function RepairDeviceList() {
                     )}
 
                     <div className="row g-2 text-center border-top pt-2 mt-2 small">
-                      <div className="col-4">
+                      <div className="col-4 text-break">
                         <div className="text-muted" style={{ fontSize: "11px" }}>Total</div>
-                        <div className="fw-semibold text-dark">{formatInr(item.totalAmount ?? 0)}</div>
+                        <div className="fw-semibold text-dark" style={{ fontSize: "clamp(0.75rem, 3.2vw, 0.875rem)" }}>{formatInr(item.totalAmount ?? 0)}</div>
                       </div>
-                      <div className="col-4">
+                      <div className="col-4 text-break">
                         <div className="text-muted" style={{ fontSize: "11px" }}>Advance</div>
-                        <div className="fw-semibold text-success">{formatInr(item.advanceAmount ?? 0)}</div>
+                        <div className="fw-semibold text-success" style={{ fontSize: "clamp(0.75rem, 3.2vw, 0.875rem)" }}>{formatInr(item.advanceAmount ?? 0)}</div>
                       </div>
-                      <div className="col-4">
+                      <div className="col-4 text-break">
                         <div className="text-muted" style={{ fontSize: "11px" }}>Pending</div>
-                        <div className="fw-bold text-danger">{formatInr(item.pendingAmount ?? 0)}</div>
+                        <div className="fw-bold text-danger" style={{ fontSize: "clamp(0.75rem, 3.2vw, 0.875rem)" }}>{formatInr(item.pendingAmount ?? 0)}</div>
                       </div>
                     </div>
 

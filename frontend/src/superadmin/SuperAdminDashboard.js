@@ -198,7 +198,10 @@ const SuperAdminDashboard = () => {
                     fontWeight: 600,
                     fontSize: "0.88rem",
                     textTransform: "uppercase",
-                    minWidth: "200px",
+                    minWidth: 0,
+                    width: "100%",
+                    maxWidth: "240px",
+                    flex: "1 1 180px",
                   }}
                 />
                 <button
@@ -268,7 +271,7 @@ const SuperAdminDashboard = () => {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))",
               gap: "1rem",
               marginBottom: "1.25rem",
             }}
@@ -438,7 +441,7 @@ const SuperAdminDashboard = () => {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))",
               gap: "1rem",
               marginBottom: "1.5rem",
             }}
@@ -607,7 +610,7 @@ const SuperAdminDashboard = () => {
           </div>
 
           {/* Bottom Grid: Plan Popularity + Payment Statuses */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "1.25rem" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: "1.25rem" }}>
             {/* Plan Popularity Breakdown */}
             <div
               style={{

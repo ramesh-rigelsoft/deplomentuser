@@ -770,7 +770,7 @@ const SuperAdminOnline = () => {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
           gap: "0.9rem",
           marginBottom: "1.25rem",
         }}
@@ -1353,7 +1353,7 @@ const SuperAdminOnline = () => {
             </button>
           </div>
 
-          <div style={{ overflowX: "auto" }}>
+          <div className="table-responsive" style={{ overflowX: "auto" }}>
             <table className="table table-hover align-middle mb-0" style={{ fontSize: "0.86rem" }}>
               <thead className="table-light">
                 <tr>

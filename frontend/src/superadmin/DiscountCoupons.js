@@ -400,7 +400,7 @@ const DiscountCoupons = () => {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
           gap: "1rem",
           marginBottom: "1.25rem",
         }}
@@ -453,7 +453,7 @@ const DiscountCoupons = () => {
           boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
         }}
       >
-        <form onSubmit={handleSearchSubmit} style={{ display: "flex", gap: "0.5rem", flex: 1, minWidth: "240px" }}>
+        <form onSubmit={handleSearchSubmit} style={{ display: "flex", gap: "0.5rem", flex: 1, minWidth: "min(100%, 220px)" }}>
           <input
             type="text"
             placeholder="Search by coupon code or title..."

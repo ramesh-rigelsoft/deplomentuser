@@ -76,7 +76,7 @@ const SuperAdminSubscriptions = () => {
           boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
         }}
       >
-        <form onSubmit={handleSearchSubmit} style={{ display: "flex", gap: "0.5rem", flex: 1, minWidth: "260px" }}>
+        <form onSubmit={handleSearchSubmit} style={{ display: "flex", gap: "0.5rem", flex: 1, minWidth: "min(100%, 220px)" }}>
           <input
             type="text"
             placeholder="Search by owner name or plan name/code..."
@@ -106,7 +106,7 @@ const SuperAdminSubscriptions = () => {
           </button>
         </form>
 
-        <div style={{ display: "flex", gap: "0.4rem" }}>
+        <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
           {["ALL", "ACTIVE", "QUEUED", "EXPIRED"].map((st) => (
             <button
               key={st}

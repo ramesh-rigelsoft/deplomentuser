@@ -12,6 +12,7 @@ const SuperAdminLayout = ({ children }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const [isMobile, setIsMobile] = useState(typeof window !== "undefined" ? window.innerWidth < 992 : false);
+  const [isSmallMobile, setIsSmallMobile] = useState(typeof window !== "undefined" ? window.innerWidth < 480 : false);
   const [sidebarOpen, setSidebarOpen] = useState(typeof window !== "undefined" ? window.innerWidth >= 992 : true);
   const [currentTime, setCurrentTime] = useState(new Date().toLocaleTimeString());
 
@@ -37,8 +38,8 @@ const SuperAdminLayout = ({ children }) => {
 
   useEffect(() => {
     const handleResize = () => {
-      const mobile = window.innerWidth < 992;
-      setIsMobile(mobile);
+      setIsMobile(window.innerWidth < 992);
+      setIsSmallMobile(window.innerWidth < 480);
     };
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
@@ -128,17 +129,18 @@ const SuperAdminLayout = ({ children }) => {
         style={{
           backgroundColor: "#0f172a",
           color: "#ffffff",
-          padding: isMobile ? "0.6rem 0.85rem" : "0.75rem 1.5rem",
+          padding: isSmallMobile ? "0.5rem 0.55rem" : isMobile ? "0.6rem 0.85rem" : "0.75rem 1.5rem",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          gap: isSmallMobile ? "0.35rem" : "0.75rem",
           boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1)",
           position: "sticky",
           top: 0,
           zIndex: 1020,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: isSmallMobile ? "0.35rem" : "0.75rem", minWidth: 0 }}>
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
             style={{
@@ -147,28 +149,29 @@ const SuperAdminLayout = ({ children }) => {
               color: "#94a3b8",
               fontSize: "1.25rem",
               cursor: "pointer",
-              padding: "0.25rem 0.5rem",
+              padding: "0.25rem 0.45rem",
               borderRadius: "4px",
+              flexShrink: 0,
             }}
             title="Toggle Sidebar"
           >
             <i className="fa fa-bars" />
           </button>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <QunicLogo size={28} />
+          <div style={{ display: "flex", alignItems: "center", gap: isSmallMobile ? "0.35rem" : "0.5rem", minWidth: 0 }}>
+            <QunicLogo size={isSmallMobile ? 24 : 28} />
             <span
               style={{
                 background: "linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)",
                 color: "#ffffff",
-                padding: "0.2rem 0.5rem",
+                padding: isSmallMobile ? "0.18rem 0.4rem" : "0.2rem 0.5rem",
                 borderRadius: "6px",
                 fontWeight: "bold",
-                fontSize: "0.75rem",
+                fontSize: isSmallMobile ? "0.68rem" : "0.75rem",
                 letterSpacing: "0.5px",
                 whiteSpace: "nowrap",
               }}
             >
-              SUPER ADMIN
+              {isSmallMobile ? "SA" : "SUPER ADMIN"}
             </span>
             {!isMobile && (
               <>
@@ -196,7 +199,7 @@ const SuperAdminLayout = ({ children }) => {
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: isMobile ? "0.6rem" : "1.25rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: isSmallMobile ? "0.35rem" : isMobile ? "0.5rem" : "1.25rem", flexShrink: 0 }}>
           {!isMobile && (
             <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "#94a3b8", fontSize: "0.85rem" }}>
               <i className="fa fa-clock-o" />
@@ -204,39 +207,41 @@ const SuperAdminLayout = ({ children }) => {
             </div>
           )}
 
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.5rem",
-              backgroundColor: "rgba(255,255,255,0.08)",
-              padding: "0.3rem 0.65rem",
-              borderRadius: "20px",
-            }}
-          >
+          {!isSmallMobile && (
             <div
               style={{
-                width: "28px",
-                height: "28px",
-                borderRadius: "50%",
-                backgroundColor: "#2563eb",
                 display: "flex",
                 alignItems: "center",
-                justifyContent: "center",
-                fontWeight: "bold",
-                fontSize: "0.8rem",
-                flexShrink: 0,
+                gap: "0.5rem",
+                backgroundColor: "rgba(255,255,255,0.08)",
+                padding: "0.3rem 0.65rem",
+                borderRadius: "20px",
               }}
             >
-              {(adminUser.username || "SA").substring(0, 2).toUpperCase()}
-            </div>
-            {!isMobile && (
-              <div style={{ lineHeight: 1.2 }}>
-                <div style={{ fontSize: "0.85rem", fontWeight: 600 }}>{adminUser.name || "Super Admin"}</div>
-                <div style={{ fontSize: "0.7rem", color: "#38bdf8" }}>{adminUser.role}</div>
+              <div
+                style={{
+                  width: "28px",
+                  height: "28px",
+                  borderRadius: "50%",
+                  backgroundColor: "#2563eb",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontWeight: "bold",
+                  fontSize: "0.8rem",
+                  flexShrink: 0,
+                }}
+              >
+                {(adminUser.username || "SA").substring(0, 2).toUpperCase()}
               </div>
-            )}
-          </div>
+              {!isMobile && (
+                <div style={{ lineHeight: 1.2 }}>
+                  <div style={{ fontSize: "0.85rem", fontWeight: 600 }}>{adminUser.name || "Super Admin"}</div>
+                  <div style={{ fontSize: "0.7rem", color: "#38bdf8" }}>{adminUser.role}</div>
+                </div>
+              )}
+            </div>
+          )}
 
           <select
             value={currentLanguage}
@@ -246,11 +251,12 @@ const SuperAdminLayout = ({ children }) => {
               color: "#ffffff",
               border: "1px solid rgba(255,255,255,0.25)",
               borderRadius: "6px",
-              padding: isMobile ? "0.3rem 0.4rem" : "0.35rem 0.65rem",
-              fontSize: "0.82rem",
+              padding: isSmallMobile ? "0.28rem 0.3rem" : isMobile ? "0.3rem 0.4rem" : "0.35rem 0.65rem",
+              fontSize: isSmallMobile ? "0.75rem" : "0.82rem",
               fontWeight: 500,
               cursor: "pointer",
               outline: "none",
+              maxWidth: isSmallMobile ? "88px" : isMobile ? "115px" : "170px",
             }}
           >
             {availableLanguages.map((l) => (
@@ -266,7 +272,7 @@ const SuperAdminLayout = ({ children }) => {
               backgroundColor: "#ef4444",
               color: "#ffffff",
               border: "none",
-              padding: isMobile ? "0.35rem 0.65rem" : "0.4rem 0.85rem",
+              padding: isSmallMobile ? "0.32rem 0.55rem" : isMobile ? "0.35rem 0.65rem" : "0.4rem 0.85rem",
               borderRadius: "6px",
               fontWeight: 500,
               fontSize: "0.82rem",
@@ -275,6 +281,7 @@ const SuperAdminLayout = ({ children }) => {
               gap: "0.35rem",
               cursor: "pointer",
               transition: "background 0.2s",
+              flexShrink: 0,
             }}
             onMouseOver={(e) => (e.currentTarget.style.backgroundColor = "#dc2626")}
             onMouseOut={(e) => (e.currentTarget.style.backgroundColor = "#ef4444")}
@@ -395,7 +402,7 @@ const SuperAdminLayout = ({ children }) => {
         </aside>
 
         {/* Content Area */}
-        <main style={{ flex: 1, padding: isMobile ? "1rem 0.75rem" : "1.5rem", width: "100%", maxWidth: "100%", overflowX: "hidden" }}>
+        <main style={{ flex: 1, minWidth: 0, padding: isMobile ? "0.85rem 0.65rem" : "1.5rem", width: "100%", maxWidth: "100%", overflowX: "hidden" }}>
           {children}
         </main>
       </div>

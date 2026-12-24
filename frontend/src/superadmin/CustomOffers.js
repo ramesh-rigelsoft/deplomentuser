@@ -271,7 +271,7 @@ const CustomOffers = () => {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
           gap: "1rem",
           marginBottom: "1.25rem",
         }}
@@ -326,7 +326,7 @@ const CustomOffers = () => {
           boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
         }}
       >
-        <form onSubmit={handleSearchSubmit} style={{ display: "flex", gap: "0.5rem", flex: 1, minWidth: "240px" }}>
+        <form onSubmit={handleSearchSubmit} style={{ display: "flex", gap: "0.5rem", flex: 1, minWidth: "min(100%, 220px)" }}>
           <input
             type="text"
             placeholder="Search by offer code, service name, or branch..."
@@ -694,11 +694,11 @@ const CustomOffers = () => {
                       <label className="form-label small fw-bold mb-0">
                         Select Owner(s) <span className="text-danger">*</span>
                       </label>
-                      <div className="d-flex gap-2 align-items-center">
+                      <div className="d-flex flex-wrap gap-2 align-items-center">
                         <input
                           type="text"
                           className="form-control form-control-sm"
-                          style={{ width: "220px" }}
+                          style={{ width: "100%", maxWidth: "220px", flex: "1 1 150px" }}
                           placeholder="Search owner..."
                           value={ownerSearch}
                           onChange={(e) => setOwnerSearch(e.target.value)}
@@ -759,7 +759,7 @@ const CustomOffers = () => {
                                   cursor: "pointer",
                                   margin: 0,
                                   flex: 1,
-                                  minWidth: "220px",
+                                  minWidth: "min(100%, 190px)",
                                 }}
                               >
                                 <input
@@ -784,7 +784,7 @@ const CustomOffers = () => {
                                   </span>
                                   <select
                                     className="form-select form-select-sm"
-                                    style={{ width: "210px", fontSize: "0.78rem" }}
+                                    style={{ width: "100%", maxWidth: "210px", fontSize: "0.78rem" }}
                                     value={ownerBranchSelections[o.ownerId] || ""}
                                     onChange={(e) =>
                                       setOwnerBranchSelections((prev) => ({

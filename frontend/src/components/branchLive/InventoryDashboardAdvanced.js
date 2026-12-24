@@ -385,38 +385,38 @@ const InventoryDashboardAdvanced = () => {
 
       {/* 📊 SUMMARY CARDS */}
       <Row className="g-2 g-md-3 mb-3">
-        <Col xs={6} sm={4} lg>
+        <Col xs={6} sm={4} md={3} xl>
           <Card style={cardStyle} className="border-0 shadow-sm h-100">
             <span className="text-muted small">{t("dashboard.totalStock", "Total Stock")}</span>
             <div className="fs-6 fw-bold text-dark">{dashboard?.totalStock || 0}</div>
           </Card>
         </Col>
-        <Col xs={6} sm={4} lg>
+        <Col xs={6} sm={4} md={3} xl>
           <Card style={cardStyle} className="border-0 shadow-sm h-100">
             <span className="text-muted small">{t("dashboard.totalValue", "Total Stock Value")}</span>
             <div className="fs-6 fw-bold text-dark">{formatINR(dashboard?.totalValue || 0)}</div>
           </Card>
         </Col>
-        <Col xs={6} sm={4} lg>
+        <Col xs={6} sm={4} md={3} xl>
           <Card style={cardStyle} className="border-0 shadow-sm h-100">
             <span className="text-muted small">{t("dashboard.expense", "Expense")}</span>
             <div className="fs-6 fw-bold text-danger">{formatINR(dashboard?.totalExpense || 0)}</div>
           </Card>
         </Col>
-        <Col xs={6} sm={4} lg>
+        <Col xs={6} sm={4} md={3} xl>
           <Card style={cardStyle} className="border-0 shadow-sm h-100">
             <span className="text-muted small">{t("dashboard.sold", "Sold")}</span>
             <div className="fs-6 fw-bold text-primary">{formatINR(dashboard?.totalSalesAmount || 0)}</div>
           </Card>
         </Col>
-        <Col xs={6} sm={4} lg>
+        <Col xs={6} sm={4} md={3} xl>
           <Card style={cardStyle} className="border-0 shadow-sm h-100">
             <span className="text-muted small">{t("dashboard.profit", "Profit")}</span>
             <div className="fs-6 fw-bold text-success">{formatINR(displayProfit)}</div>
           </Card>
         </Col>
-        <Col xs={6} sm={4} lg>
-          <Card style={{ ...cardStyle, position: "relative" }} className="border-0 shadow-sm h-100 mt-2 mt-lg-0">
+        <Col xs={6} sm={4} md={3} xl>
+          <Card style={{ ...cardStyle, position: "relative" }} className="border-0 shadow-sm h-100 mt-2 mt-xl-0">
             <span className="badge bg-secondary" style={{ position: "absolute", top: "-9px", left: "10px", fontSize: "10px" }}>
               Payment
             </span>
@@ -430,8 +430,8 @@ const InventoryDashboardAdvanced = () => {
             </div>
           </Card>
         </Col>
-        <Col xs={12} sm={6} lg>
-          <Card style={{ ...cardStyle, position: "relative" }} className="border-0 shadow-sm h-100 mt-2 mt-lg-0">
+        <Col xs={12} sm={6} md={6} xl>
+          <Card style={{ ...cardStyle, position: "relative" }} className="border-0 shadow-sm h-100 mt-2 mt-xl-0">
             <OverlayTrigger
               placement="top"
               overlay={
@@ -462,7 +462,7 @@ const InventoryDashboardAdvanced = () => {
       {/* 📈 CHARTS */}
       <Row className="g-3 pb-3">
         <Col xs={12} lg={8}>
-          <Card style={{ height: "360px" }} className="border-0 shadow-sm p-3">
+          <Card style={{ height: "clamp(260px, 45vh, 360px)" }} className="border-0 shadow-sm p-2 p-sm-3">
             <div className="w-100 h-100">
               {graphType === "bar" ? (
                 <Bar data={barData} options={chartOptions} />
@@ -473,7 +473,7 @@ const InventoryDashboardAdvanced = () => {
           </Card>
         </Col>
         <Col xs={12} lg={4}>
-          <Card style={{ height: "360px" }} className="border-0 shadow-sm p-3 d-flex align-items-center justify-content-center">
+          <Card style={{ height: "clamp(260px, 45vh, 360px)" }} className="border-0 shadow-sm p-2 p-sm-3 d-flex align-items-center justify-content-center">
             <div className="w-100 h-100">
               <Doughnut data={donutData} options={{ maintainAspectRatio: false }} />
             </div>

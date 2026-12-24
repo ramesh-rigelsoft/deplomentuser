@@ -554,7 +554,7 @@ const SuperAdminInvoices = () => {
                     fontFamily: "monospace",
                     fontWeight: 600,
                     fontSize: "0.85rem",
-                    minWidth: "200px",
+                    minWidth: "min(100%, 200px)",
                   }}
                 />
                 <div style={{ fontSize: "0.72rem", color: "#64748b", marginTop: "2px" }}>
@@ -881,7 +881,7 @@ const SuperAdminInvoices = () => {
             <p>No invoices found matching current filters.</p>
           </div>
         ) : (
-          <div style={{ overflowX: "auto" }}>
+          <div className="table-responsive" style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.84rem" }}>
               <thead>
                 <tr

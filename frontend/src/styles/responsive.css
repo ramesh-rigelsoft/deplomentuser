@@ -1,0 +1,116 @@
+/* ==========================================================
+   GLOBAL RESPONSIVE LAYER (imported after Bootstrap CSS)
+   Ensures clean layout from 320px phones to 1920px+ desktops.
+   Uses overflow-x: clip so position: sticky continues working.
+   ========================================================== */
+
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  margin: 0;
+  padding: 0;
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+  overflow-x: clip;
+}
+
+/* Reusable responsive search & filter controls */
+.responsive-search-box {
+  min-width: 0;
+  width: 100%;
+}
+
+.responsive-filter-select {
+  width: 100%;
+  height: 36px;
+}
+
+@media (min-width: 576px) {
+  .responsive-search-box {
+    min-width: 210px;
+    max-width: 260px;
+  }
+
+  .responsive-filter-select {
+    min-width: 130px;
+    width: auto;
+  }
+}
+
+/* Header branch switcher wraps cleanly on narrow screens */
+.branch-switcher {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+/* Prevent horizontal overflow from long badges, codes, emails */
+.badge,
+code {
+  overflow-wrap: break-word;
+}
+
+/* Tablet & Mobile (< 768px) */
+@media (max-width: 767.98px) {
+  .premium-page-header {
+    flex-wrap: wrap;
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .premium-page-title {
+    font-size: 1.25rem;
+  }
+
+  .premium-page-accent {
+    height: 40px;
+  }
+
+  .Toastify__toast-container {
+    width: calc(100vw - 16px) !important;
+    max-width: 420px !important;
+    left: 8px !important;
+    right: 8px !important;
+  }
+
+  .pagination {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .btn-group {
+    flex-wrap: wrap;
+  }
+}
+
+/* Small Mobile (< 576px) */
+@media (max-width: 575.98px) {
+  :where(.card-body) {
+    padding: 0.9rem;
+  }
+
+  .modal-dialog {
+    margin: 0.5rem auto;
+    max-width: calc(100vw - 1rem);
+  }
+
+  .modal-body {
+    max-height: 75dvh;
+    overflow-y: auto;
+  }
+
+  .btn,
+  .form-control,
+  .form-select {
+    min-height: 38px;
+  }
+
+  .badge,
+  code {
+    overflow-wrap: anywhere;
+  }
+}

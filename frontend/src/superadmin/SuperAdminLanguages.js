@@ -265,7 +265,7 @@ const SuperAdminLanguages = () => {
               gap: "0.75rem",
             }}
           >
-            <div style={{ position: "relative", minWidth: "260px", flex: 1, maxWidth: "420px" }}>
+            <div style={{ position: "relative", minWidth: "min(100%, 220px)", flex: 1, maxWidth: "420px" }}>
               <i
                 className="fa fa-search"
                 style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)", color: "#94a3b8" }}
@@ -397,7 +397,7 @@ const SuperAdminLanguages = () => {
               gap: "0.75rem",
             }}
           >
-            <div style={{ position: "relative", minWidth: "260px", flex: 1, maxWidth: "420px" }}>
+            <div style={{ position: "relative", minWidth: "min(100%, 220px)", flex: 1, maxWidth: "420px" }}>
               <i
                 className="fa fa-search"
                 style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)", color: "#94a3b8" }}

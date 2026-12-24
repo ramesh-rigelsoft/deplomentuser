@@ -371,7 +371,7 @@ const ActiveSessionPage = () => {
       }}
     >
       {/* Top Bar */}
-      <nav className="navbar navbar-dark bg-dark px-3 px-sm-4 shadow-sm">
+      <nav className="navbar navbar-dark bg-dark px-3 px-sm-4 shadow-sm flex-wrap gap-2">
         <Link to="/" className="navbar-brand fw-bold mb-0 d-inline-flex align-items-center gap-2 text-decoration-none">
           <QunicLogo size={30} />
           <span>QunicApp</span>
@@ -390,7 +390,7 @@ const ActiveSessionPage = () => {
             <div className="col-12 col-lg-6">
               <div className="card border-0 shadow-lg rounded-4 h-100 overflow-hidden d-flex flex-column">
                 <div
-                  className="p-4 text-white"
+                  className="p-3 p-sm-4 text-white"
                   style={{
                     background: "linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)",
                   }}
@@ -411,7 +411,7 @@ const ActiveSessionPage = () => {
                   </div>
                 </div>
 
-                <div className="card-body p-4 d-flex flex-column gap-3">
+                <div className="card-body p-3 p-sm-4 d-flex flex-column gap-3">
                   {/* Device Header Box */}
                   <div className="d-flex align-items-center gap-3 p-3 rounded-3 bg-light border">
                     <div
@@ -432,47 +432,47 @@ const ActiveSessionPage = () => {
 
                   {/* Detail Rows (NOT using .list-group to avoid global absolute-position CSS conflict) */}
                   <div className="d-flex flex-column small border rounded-3 px-3 bg-white">
-                    <div className="py-2 border-bottom d-flex justify-content-between align-items-center gap-3">
+                    <div className="py-2 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-1 gap-sm-3">
                       <span className="text-muted d-inline-flex align-items-center gap-2 flex-shrink-0">
                         <FiGlobe size={15} className="text-primary" /> Browser / OS
                       </span>
-                      <span className="fw-semibold text-dark text-end">
+                      <span className="fw-semibold text-dark text-break ms-auto text-end">
                         {sessionInfo.browser || "Unknown"} • {sessionInfo.os || "Unknown"}
                       </span>
                     </div>
 
-                    <div className="py-2 border-bottom d-flex justify-content-between align-items-center gap-3">
+                    <div className="py-2 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-1 gap-sm-3">
                       <span className="text-muted d-inline-flex align-items-center gap-2 flex-shrink-0">
                         <FiMapPin size={15} className="text-danger" /> Location
                       </span>
-                      <span className="fw-semibold text-dark text-end">
+                      <span className="fw-semibold text-dark text-break ms-auto text-end">
                         {sessionInfo.location || "Unknown Location"}
                       </span>
                     </div>
 
-                    <div className="py-2 border-bottom d-flex justify-content-between align-items-center gap-3">
+                    <div className="py-2 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-1 gap-sm-3">
                       <span className="text-muted d-inline-flex align-items-center gap-2 flex-shrink-0">
                         <FiWifi size={15} className="text-info" /> IP Address
                       </span>
-                      <span className="fw-semibold text-dark text-end">
+                      <span className="fw-semibold text-dark text-break ms-auto text-end">
                         {sessionInfo.ipAddress || "Unknown"}
                       </span>
                     </div>
 
-                    <div className="py-2 border-bottom d-flex justify-content-between align-items-center gap-3">
+                    <div className="py-2 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-1 gap-sm-3">
                       <span className="text-muted d-inline-flex align-items-center gap-2 flex-shrink-0">
                         <FiClock size={15} className="text-warning" /> Logged In At
                       </span>
-                      <span className="fw-semibold text-dark text-end">
+                      <span className="fw-semibold text-dark text-break ms-auto text-end">
                         {formatLoginTime(sessionInfo.loginAt, sessionInfo.loginAtMillis)}
                       </span>
                     </div>
 
-                    <div className="py-2 d-flex justify-content-between align-items-center gap-3">
+                    <div className="py-2 d-flex flex-wrap justify-content-between align-items-center gap-1 gap-sm-3">
                       <span className="text-muted d-inline-flex align-items-center gap-2 flex-shrink-0">
                         <FiMail size={15} className="text-success" /> Account
                       </span>
-                      <span className="fw-semibold text-dark text-end text-break">
+                      <span className="fw-semibold text-dark text-break ms-auto text-end">
                         {displayMaskedAccount}
                       </span>
                     </div>
@@ -508,7 +508,7 @@ const ActiveSessionPage = () => {
           <div className={sessionInfo ? "col-12 col-lg-6" : "col-12"}>
             <div className="card border-0 shadow-lg rounded-4 h-100 overflow-hidden d-flex flex-column">
               <div
-                className="p-4 text-white"
+                className="p-3 p-sm-4 text-white"
                 style={{
                   background: "linear-gradient(135deg, #1d4ed8 0%, #4f46e5 100%)",
                 }}
@@ -537,7 +537,7 @@ const ActiveSessionPage = () => {
                 </div>
               </div>
 
-              <div className="card-body p-4 d-flex flex-column">
+              <div className="card-body p-3 p-sm-4 d-flex flex-column">
                 {!otpVerified ? (
                   <>
                     {/* Step 1: Send OTP */}
@@ -641,17 +641,17 @@ const ActiveSessionPage = () => {
                     </div>
 
                     {!isForgotRoute && (
-                      <div className="btn-group w-100 mb-3" role="group">
+                      <div className="d-flex flex-column flex-sm-row gap-2 w-100 mb-3" role="group">
                         <button
                           type="button"
-                          className={`btn btn-sm fw-semibold ${activeTab === "logout" ? "btn-danger" : "btn-outline-danger"}`}
+                          className={`btn btn-sm fw-semibold flex-fill ${activeTab === "logout" ? "btn-danger" : "btn-outline-danger"}`}
                           onClick={() => setActiveTab("logout")}
                         >
                           <FiLogOut className="me-1" size={14} /> Logout All Devices
                         </button>
                         <button
                           type="button"
-                          className={`btn btn-sm fw-semibold ${activeTab === "reset" ? "btn-primary" : "btn-outline-primary"}`}
+                          className={`btn btn-sm fw-semibold flex-fill ${activeTab === "reset" ? "btn-primary" : "btn-outline-primary"}`}
                           onClick={() => setActiveTab("reset")}
                         >
                           <FiKey className="me-1" size={14} /> Forgot Password

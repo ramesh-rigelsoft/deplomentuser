@@ -147,7 +147,7 @@ const HomePage = () => {
   return (
     <>
       {/* NAVBAR */}
-      <nav className="navbar navbar-dark bg-dark px-3 px-sm-4 shadow-sm">
+      <nav className="navbar navbar-dark bg-dark px-3 px-sm-4 shadow-sm flex-wrap gap-2">
         <Link to="/" className="navbar-brand fw-bold mb-0 d-inline-flex align-items-center gap-2 text-decoration-none">
           <QunicLogo size={32} />
           <span>QunicApp</span>
@@ -258,7 +258,7 @@ const HomePage = () => {
                   {loading ? "Signing in..." : "Sign In"}
                 </button>
 
-                <div className="d-flex justify-content-between align-items-center mt-3 small">
+                <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 small">
                   <Link
                     to="/forgot-password"
                     state={{ scope: "ADMIN", loginPath: "/login" }}

@@ -25,9 +25,10 @@
 .qn-seo-utility-inner {
   min-height: 40px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
   padding-top: 4px;
   padding-bottom: 4px;
 }
@@ -52,8 +53,9 @@
 
 .qn-seo-utility-right {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
 }
 
 .qn-seo-utility-link {
@@ -632,4 +634,92 @@
   gap: 12px;
   font-size: 13px;
   color: #94a3b8;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 991.98px) {
+  .qn-seo-hero {
+    padding: 32px 0 40px;
+  }
+
+  .qn-seo-section {
+    padding: 40px 0;
+  }
+
+  .qn-seo-cta-band {
+    padding: 28px 22px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .qn-seo-navbar {
+    height: 64px;
+    gap: 10px;
+  }
+
+  .qn-seo-card {
+    padding: 18px;
+  }
+
+  .qn-seo-faq-btn {
+    padding: 14px 16px;
+    font-size: 0.95rem;
+  }
+
+  .qn-seo-faq-body {
+    padding: 10px 16px 14px;
+  }
+
+  .qn-seo-footer {
+    padding: 38px 0 22px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .qn-seo-brand-sub {
+    display: none;
+  }
+
+  .qn-seo-brand-logo {
+    width: 34px;
+    height: 34px;
+  }
+
+  .qn-seo-brand-title {
+    font-size: 16.5px;
+  }
+
+  .qn-seo-btn-ghost {
+    padding: 7px 11px;
+    font-size: 12.5px;
+  }
+
+  .qn-seo-utility-inner {
+    justify-content: center;
+    gap: 6px 12px;
+    font-size: 11px;
+  }
+
+  .qn-seo-hero-actions {
+    flex-direction: column;
+  }
+
+  .qn-seo-btn-demo,
+  .qn-seo-btn-secondary {
+    width: 100%;
+    justify-content: center;
+    padding: 11px 16px;
+    font-size: 14px;
+  }
+
+  .qn-seo-cta-band {
+    padding: 24px 18px;
+    border-radius: 16px;
+  }
+
+  .qn-seo-footer-bottom {
+    flex-direction: column;
+    text-align: center;
+    align-items: center;
+  }
 }
