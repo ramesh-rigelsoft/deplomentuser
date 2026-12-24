@@ -302,10 +302,11 @@ public class JwtTokenUtil implements Serializable {
 	private UserPayload buildUserPayload(JwtUser userDetails, HttpServletRequest request, boolean includeBranchAndAppInfo) {
 		UserPayload base = (userDetails != null) ? userDetails.getOwnerId() : null;
 		long baseOwnerId = (base != null) ? base.getOwnerId() : 0L;
+		long baseUserId = (base != null) ? base.getUserId() : 0L;
 
 		long headerOwnerId = parsePositiveLong(extractHeader(request, "ownerId", "X-Owner-Id"), 0L);
 		long effectiveOwnerId = headerOwnerId > 0 ? headerOwnerId : baseOwnerId;
-		long effectiveUserId = (base != null && base.getUserId() > 0) ? base.getUserId() : 0L;
+		long effectiveUserId = (base != null && baseUserId > 0) ? baseUserId : 0L;
 
 		String branchCode = includeBranchAndAppInfo
 				? firstNonBlank(extractHeader(request, "branchCode", "X-Branch-Code"),
