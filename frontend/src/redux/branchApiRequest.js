@@ -3,6 +3,7 @@ import axios from "axios";
 import Cookies from "js-cookie";
 import { ENDPOINT } from "./config";
 import { fail } from "./WebTostar";
+import { handleAdminAuthFailure } from "../security/handleAuthFailure";
 
 const sanitizeBranchCode = (rawValue) => {
   if (!rawValue) return null;
@@ -32,6 +33,14 @@ export const branchApiRequest = createAsyncThunk(
           }
         );
       } catch (checkErr) {
+        if (checkErr?.response?.status === 401) {
+          handleAdminAuthFailure(checkErr?.response?.data?.message);
+          return rejectWithValue({
+            status: 401,
+            data: checkErr?.response?.data,
+            type: "API_ERROR",
+          });
+        }
         const msg =
           checkErr?.response?.data?.message ||
           "Branch Management requires an active multi-branch subscription plan.";
@@ -60,6 +69,9 @@ export const branchApiRequest = createAsyncThunk(
     } catch (err) {
       console.log(err);
       if (err.response) {
+        if (err.response.status === 401) {
+          handleAdminAuthFailure(err.response?.data?.message);
+        }
         return rejectWithValue({
           status: err.response.status,
           data: err.response.data,

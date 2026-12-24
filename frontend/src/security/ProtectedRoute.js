@@ -1,13 +1,16 @@
 import React from "react";
 import { Navigate } from "react-router-dom";
 import Cookies from "js-cookie";
+import { clearAdminSession, isTokenValidAndUnexpired } from "./sessionUtils";
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const token = Cookies.get("token");
-  const hasValidToken =
-    Boolean(token) && token !== "undefined" && token !== "null" && token.trim() !== "";
+  const hasValidToken = isTokenValidAndUnexpired(token);
 
   if (!hasValidToken) {
+    if (token) {
+      clearAdminSession();
+    }
     return <Navigate to="/login" replace />;
   }
 

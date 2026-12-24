@@ -5,6 +5,7 @@ import { setNavigate } from './navigationService';
 import ProtectedRoute from '../security/ProtectedRoute';
 import SubscriptionFeatureRoute from '../security/SubscriptionFeatureRoute';
 import SuperAdminProtectedRoute from '../superadmin/SuperAdminProtectedRoute';
+import SessionMonitor from '../security/SessionMonitor';
 import SeoHead from './SeoHead';
 import { SOLUTION_PAGES } from '../seo/seoHelpers';
 
@@ -102,6 +103,7 @@ export default function Main() {
 
   return (
     <>
+      <SessionMonitor />
       <PrivateRouteSeoGuard />
       <Suspense fallback={<PageLoader />}>
         <Routes>

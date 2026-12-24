@@ -5,6 +5,7 @@ import superadminApi from "./superadminApi";
 import { toast } from "react-toastify";
 import { useTranslation } from "../i18n";
 import QunicLogo from "../components/QunicLogo";
+import { clearSuperAdminSession } from "../security/sessionUtils";
 
 const SuperAdminLayout = ({ children }) => {
   const { t, currentLanguage, availableLanguages, changeLanguage } = useTranslation();
@@ -56,11 +57,9 @@ const SuperAdminLayout = ({ children }) => {
     } catch (err) {
       console.warn("Logout error:", err);
     } finally {
-      Cookies.remove("superadmin_token");
-      localStorage.removeItem("superadmin_token");
-      localStorage.removeItem("superadmin_user");
+      clearSuperAdminSession();
       toast.info("Logged out successfully");
-      navigate("/superadmin/login");
+      navigate("/superadmin/login", { replace: true });
     }
   };
 

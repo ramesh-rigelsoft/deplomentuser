@@ -103,6 +103,7 @@ public class SecurityTokenConfig1 {
                     "/api/user/auth/forgot-password/reset",
                     "/api/user/auth/session/force-logout",
                     "/api/user/auth/session/logout-all",
+                    "/api/user/auth/session/conflict-status",
                     "/api/user/key/verify",
                     "/api/user/checkInternet",
                     "/api/user/languages",

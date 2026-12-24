@@ -1,6 +1,7 @@
 import axios from "axios";
 import Cookies from "js-cookie";
 import { fail } from "../redux/WebTostar";
+import { clearSuperAdminSession } from "../security/sessionUtils";
 
 const getApiBaseUrl = () => {
   if (typeof window !== "undefined" && window.location && window.location.hostname) {
@@ -52,11 +53,9 @@ const attachInterceptors = (instance) => {
         if (error.response.status === 401) {
           fail(error.response?.data?.message || "Session expired. Please login again.");
         }
-        Cookies.remove("superadmin_token");
-        localStorage.removeItem("superadmin_token");
-        localStorage.removeItem("superadmin_user");
+        clearSuperAdminSession();
         if (window.location.pathname.startsWith("/superadmin") && window.location.pathname !== "/superadmin/login") {
-          window.location.href = "/superadmin/login";
+          window.location.replace("/superadmin/login");
         }
       }
       return Promise.reject(error);

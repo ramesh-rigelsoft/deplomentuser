@@ -7,6 +7,7 @@ import Cookies from "js-cookie";
 import { FaSignOutAlt } from "react-icons/fa";
 import { navigateTo } from "../components/navigationService";
 import { useTranslation } from "../i18n";
+import { clearAdminSession } from "../security/sessionUtils";
 
 
 const Header = ({
@@ -137,21 +138,8 @@ useEffect(() => {
       } catch (err) {
         // Ignore network errors so local logout always completes
       } finally {
-        Cookies.remove("tab");
-        Cookies.remove("name");
-        Cookies.remove("role");
-        Cookies.remove("companyName");
-        Cookies.remove("username");
-        Cookies.remove("secretCode");
-        Cookies.remove("secret");
-        Cookies.remove("fileName");
-        Cookies.remove("token");
-        Cookies.remove("language");
-        Cookies.remove("branchCode");
-        Cookies.remove("multipleBranch");
-        localStorage.clear();
-        sessionStorage.clear();
-        navigateTo("/login");
+        clearAdminSession();
+        navigateTo("/login", { replace: true });
       }
     }
   };

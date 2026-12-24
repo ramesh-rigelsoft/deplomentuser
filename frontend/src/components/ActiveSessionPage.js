@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import {
@@ -91,14 +91,13 @@ const ActiveSessionPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [logoutAllLoading, setLogoutAllLoading] = useState(false);
+  const redirectedRef = useRef(false);
 
-  useEffect(() => {
-    if (resendSeconds <= 0) return undefined;
-    const timer = setTimeout(() => setResendSeconds((s) => s - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [resendSeconds]);
-
-  const DeviceIcon = getDeviceIcon(sessionInfo?.deviceType);
+  const isConflictMissingOrExpired =
+    !isForgotRoute &&
+    (!sessionInfo ||
+      !sessionInfo.sessionActionToken ||
+      (sessionInfo.expiresAtMillis && Date.now() >= Number(sessionInfo.expiresAtMillis)));
 
   const clearConflictStorage = () => {
     try {
@@ -107,6 +106,106 @@ const ActiveSessionPage = () => {
       // Ignore storage errors
     }
   };
+
+  const redirectToLogin = (toastFn, msg) => {
+    if (redirectedRef.current) return;
+    redirectedRef.current = true;
+    clearConflictStorage();
+    if (toastFn && msg) {
+      toastFn(msg);
+    }
+    navigate(loginPath, { replace: true });
+  };
+
+  const isSessionExpiredError = (err) => {
+    if (isForgotRoute) return false;
+    if (err?.response?.status === 401) return true;
+    const msg = String(err?.response?.data?.message || "");
+    return /expired or invalid|please login again/i.test(msg);
+  };
+
+  useEffect(() => {
+    if (resendSeconds <= 0) return undefined;
+    const timer = setTimeout(() => setResendSeconds((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendSeconds]);
+
+  // Auto-redirect /active-session to login when conflict is missing, expired, or ended elsewhere
+  useEffect(() => {
+    if (isForgotRoute) return undefined;
+
+    if (
+      !sessionInfo ||
+      !sessionInfo.sessionActionToken ||
+      (sessionInfo.expiresAtMillis && Date.now() >= Number(sessionInfo.expiresAtMillis))
+    ) {
+      clearConflictStorage();
+      navigate(loginPath, { replace: true });
+      return undefined;
+    }
+
+    let cancelled = false;
+    let expiryTimer = null;
+
+    if (sessionInfo.expiresAtMillis) {
+      const remaining = Math.max(0, Number(sessionInfo.expiresAtMillis) - Date.now());
+      const delay = Math.min(remaining, 2_147_483_647);
+      expiryTimer = setTimeout(() => {
+        if (!cancelled) {
+          redirectToLogin(fail, "Session expired. Please login again.");
+        }
+      }, delay);
+    }
+
+    const checkConflictStatus = async () => {
+      if (cancelled || redirectedRef.current) return;
+      try {
+        const res = await axios.post(
+          ENDPOINT.SESSION_CONFLICT_STATUS,
+          { sessionActionToken: sessionInfo.sessionActionToken },
+          { timeout: 8000 }
+        );
+        if (cancelled || redirectedRef.current) return;
+        const statusData = res?.data?.data;
+        if (statusData && statusData.active === false) {
+          if (statusData.reason === "SESSION_ENDED") {
+            redirectToLogin(success, "Active session ended. You can login now.");
+          } else {
+            redirectToLogin(fail, "Session expired. Please login again.");
+          }
+        }
+      } catch {
+        // Ignore transient network errors
+      }
+    };
+
+    checkConflictStatus();
+    const pollTimer = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        checkConflictStatus();
+      }
+    }, 10_000);
+
+    const handleFocus = () => checkConflictStatus();
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        checkConflictStatus();
+      }
+    };
+
+    window.addEventListener("focus", handleFocus);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      cancelled = true;
+      if (expiryTimer) clearTimeout(expiryTimer);
+      clearInterval(pollTimer);
+      window.removeEventListener("focus", handleFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [isForgotRoute, sessionInfo, loginPath, navigate]);
+
+  const DeviceIcon = getDeviceIcon(sessionInfo?.deviceType);
 
   const buildAccountPayload = () =>
     hasActionToken
@@ -129,6 +228,10 @@ const ActiveSessionPage = () => {
       success(res?.data?.message || "All active device sessions have been logged out. You can now login.");
       navigate(loginPath, { replace: true });
     } catch (err) {
+      if (isSessionExpiredError(err)) {
+        redirectToLogin(fail, err?.response?.data?.message || "Session expired. Please login again.");
+        return;
+      }
       fail(err?.response?.data?.message || "Could not logout all devices. Please verify Email OTP to continue.");
     } finally {
       setLogoutAllLoading(false);
@@ -151,6 +254,10 @@ const ActiveSessionPage = () => {
       setResendSeconds(60);
       success(res?.data?.message || "OTP sent to your registered email.");
     } catch (err) {
+      if (isSessionExpiredError(err)) {
+        redirectToLogin(fail, err?.response?.data?.message || "Session expired. Please login again.");
+        return;
+      }
       fail(err?.response?.data?.message || "Failed to send OTP email.");
     } finally {
       setLoading(false);
@@ -179,6 +286,10 @@ const ActiveSessionPage = () => {
         fail("OTP verification failed.");
       }
     } catch (err) {
+      if (isSessionExpiredError(err)) {
+        redirectToLogin(fail, err?.response?.data?.message || "Session expired. Please login again.");
+        return;
+      }
       fail(err?.response?.data?.message || "Invalid or expired OTP.");
     } finally {
       setLoading(false);
@@ -200,6 +311,10 @@ const ActiveSessionPage = () => {
       success(res?.data?.message || "All active device sessions logged out. Please login now.");
       navigate(loginPath, { replace: true });
     } catch (err) {
+      if (isSessionExpiredError(err)) {
+        redirectToLogin(fail, err?.response?.data?.message || "Session expired. Please login again.");
+        return;
+      }
       fail(err?.response?.data?.message || "Could not logout existing session.");
     } finally {
       setLoading(false);
@@ -231,11 +346,19 @@ const ActiveSessionPage = () => {
       success(res?.data?.message || "Password reset successfully! Please login with your new password.");
       navigate(loginPath, { replace: true });
     } catch (err) {
+      if (isSessionExpiredError(err)) {
+        redirectToLogin(fail, err?.response?.data?.message || "Session expired. Please login again.");
+        return;
+      }
       fail(err?.response?.data?.message || "Failed to reset password.");
     } finally {
       setLoading(false);
     }
   };
+
+  if (isConflictMissingOrExpired) {
+    return null;
+  }
 
   return (
     <div

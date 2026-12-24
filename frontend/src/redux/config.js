@@ -34,6 +34,8 @@ export const ENDPOINT = {
   FORGOT_PASSWORD_RESET: `${BASE_URL}/user/auth/forgot-password/reset`,
   SESSION_FORCE_LOGOUT: `${BASE_URL}/user/auth/session/force-logout`,
   SESSION_LOGOUT_ALL: `${BASE_URL}/user/auth/session/logout-all`,
+  SESSION_STATUS: `${BASE_URL}/user/auth/session/status`,
+  SESSION_CONFLICT_STATUS: `${BASE_URL}/user/auth/session/conflict-status`,
 
    ADD_SUBUSER: `${BASE_URL}/access/addSubUser`,
    SAVE_ROLES_PERMISSION: `${BASE_URL}/access/saveRolePermission`,

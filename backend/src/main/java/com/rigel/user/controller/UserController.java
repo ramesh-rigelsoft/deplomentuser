@@ -1081,6 +1081,47 @@ public class UserController {
 		response.put("data", Map.of("revoked", revoked, "scope", resolved.scope().name()));
 		return ResponseEntity.ok(response);
 	}
+
+	@GetMapping("auth/session/status")
+	public ResponseEntity<Map<String, Object>> checkActiveSessionStatus() {
+		Map<String, Object> response = new HashMap<>();
+		response.put("status", "OK");
+		response.put("code", "200");
+		response.put("data", Map.of("active", true));
+		return ResponseEntity.ok(response);
+	}
+
+	@PostMapping("auth/session/conflict-status")
+	public ResponseEntity<Map<String, Object>> checkConflictSessionStatus(
+			@RequestBody(required = false) Map<String, String> body) {
+		String sessionActionToken = body != null ? body.get("sessionActionToken") : null;
+		Map<String, Object> data = new HashMap<>();
+		if (emailOtpService == null || sessionActionToken == null || sessionActionToken.trim().isEmpty()) {
+			data.put("active", false);
+			data.put("reason", "TOKEN_EXPIRED");
+		} else {
+			EmailOtpService.SessionActionContext ctx = emailOtpService.resolveSessionActionToken(sessionActionToken);
+			if (ctx == null) {
+				data.put("active", false);
+				data.put("reason", "TOKEN_EXPIRED");
+			} else {
+				boolean hasActive = singleSessionService != null
+						&& singleSessionService.hasActiveSession(ctx.scope(), ctx.accountKey());
+				data.put("scope", ctx.scope().name());
+				if (!hasActive) {
+					data.put("active", false);
+					data.put("reason", "SESSION_ENDED");
+				} else {
+					data.put("active", true);
+				}
+			}
+		}
+		Map<String, Object> response = new HashMap<>();
+		response.put("status", "OK");
+		response.put("code", "200");
+		response.put("data", data);
+		return ResponseEntity.ok(response);
+	}
 	
 	
 

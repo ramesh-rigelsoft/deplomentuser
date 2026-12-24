@@ -7,9 +7,9 @@ export const setNavigate = (navFunc) => {
  
 };
 
-export const navigateTo = (path) => {
+export const navigateTo = (path, options) => {
   if (navigateFn) {
-    navigateFn(path);
+    navigateFn(path, options);
   } else {
     console.error("Navigation function is not set yet!");
   }

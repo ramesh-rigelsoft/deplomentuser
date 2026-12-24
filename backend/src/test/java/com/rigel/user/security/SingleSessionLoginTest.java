@@ -20,6 +20,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import com.rigel.user.controller.UserController;
 import com.rigel.user.dao.ISuperAdminDao;
 import com.rigel.user.exception.ActiveSessionConflictException;
 import com.rigel.user.exception.TaskException;
@@ -300,5 +301,90 @@ class SingleSessionLoginTest {
 
         assertEquals(200, res.getStatus());
         assertNotNull(SecurityContextHolder.getContext().getAuthentication());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void conflictStatusReflectsActiveSessionAndTokenExpiry() throws Exception {
+        EmailOtpService emailOtpService = new EmailOtpService();
+        SingleSessionService singleSessionService = new SingleSessionService();
+        UserController controller = new UserController();
+        setField(controller, "emailOtpService", emailOtpService);
+        setField(controller, "singleSessionService", singleSessionService);
+
+        // Missing or invalid token -> TOKEN_EXPIRED
+        var missingBody = controller.checkConflictSessionStatus(null).getBody();
+        var missingData = (java.util.Map<String, Object>) missingBody.get("data");
+        assertEquals(false, missingData.get("active"));
+        assertEquals("TOKEN_EXPIRED", missingData.get("reason"));
+
+        var invalidBody = controller.checkConflictSessionStatus(java.util.Map.of("sessionActionToken", "bad-token")).getBody();
+        var invalidData = (java.util.Map<String, Object>) invalidBody.get("data");
+        assertEquals(false, invalidData.get("active"));
+        assertEquals("TOKEN_EXPIRED", invalidData.get("reason"));
+
+        // Register active session + issue token -> active: true
+        long exp = System.currentTimeMillis() + 60_000L;
+        assertTrue(singleSessionService.tryRegisterSession(Scope.ADMIN, "owner@shop.com|admin", "tok-active", exp));
+        String actionToken = emailOtpService.issueSessionActionToken(Scope.ADMIN, "owner@shop.com|admin");
+
+        var activeBody = controller.checkConflictSessionStatus(java.util.Map.of("sessionActionToken", actionToken)).getBody();
+        var activeData = (java.util.Map<String, Object>) activeBody.get("data");
+        assertEquals(true, activeData.get("active"));
+        assertEquals("ADMIN", activeData.get("scope"));
+
+        // Revoke active session -> SESSION_ENDED
+        assertTrue(singleSessionService.revokeActiveSession(Scope.ADMIN, "owner@shop.com", new TokenBlacklistService()));
+        var endedBody = controller.checkConflictSessionStatus(java.util.Map.of("sessionActionToken", actionToken)).getBody();
+        var endedData = (java.util.Map<String, Object>) endedBody.get("data");
+        assertEquals(false, endedData.get("active"));
+        assertEquals("SESSION_ENDED", endedData.get("reason"));
+        assertEquals("ADMIN", endedData.get("scope"));
+
+        // Re-register session and consume action token -> TOKEN_EXPIRED
+        assertTrue(singleSessionService.tryRegisterSession(Scope.ADMIN, "owner@shop.com|admin", "tok-active-2", exp));
+        assertTrue(emailOtpService.consumeSessionActionToken(Scope.ADMIN, "owner@shop.com", actionToken));
+        var consumedBody = controller.checkConflictSessionStatus(java.util.Map.of("sessionActionToken", actionToken)).getBody();
+        var consumedData = (java.util.Map<String, Object>) consumedBody.get("data");
+        assertEquals(false, consumedData.get("active"));
+        assertEquals("TOKEN_EXPIRED", consumedData.get("reason"));
+    }
+
+    @Test
+    void sessionStatusEndpointAllowedWhileActiveAndBlockedAfterRevoke() throws Exception {
+        JwtConfig jwtConfig = new JwtConfig(TEST_SECRET_HEX, 86_400L);
+        setField(jwtConfig, "header", "Authorization");
+        JwtTokenUtil jwtTokenUtil = new JwtTokenUtil(TEST_SECRET_HEX, 86_400L);
+        TokenBlacklistService blacklistService = new TokenBlacklistService();
+        SingleSessionService singleSessionService = new SingleSessionService();
+        UserDetailService userDetailService = mock(UserDetailService.class);
+
+        JwtUser adminUser = buildUser("owner@shop.com", 10L, "admin", "ROLE_ADMIN");
+        when(userDetailService.loadUserByUsername("owner@shop.com")).thenReturn(adminUser);
+
+        String token = jwtTokenUtil.generateToken(adminUser, null, false);
+        long exp = System.currentTimeMillis() + 3_600_000L;
+        assertTrue(singleSessionService.tryRegisterSession(Scope.ADMIN, "owner@shop.com|admin", token, exp));
+
+        JwtTokenAuthenticationFilter filter = new JwtTokenAuthenticationFilter(
+            jwtConfig, userDetailService, jwtTokenUtil, blacklistService, singleSessionService
+        );
+
+        MockHttpServletRequest reqOk = new MockHttpServletRequest("GET", "/api/user/auth/session/status");
+        reqOk.addHeader("Authorization", "Bearer " + token);
+        MockHttpServletResponse resOk = new MockHttpServletResponse();
+        filter.doFilter(reqOk, resOk, new MockFilterChain());
+        assertEquals(200, resOk.getStatus());
+        assertNotNull(SecurityContextHolder.getContext().getAuthentication());
+
+        SecurityContextHolder.clearContext();
+        assertTrue(singleSessionService.revokeActiveSession(Scope.ADMIN, "owner@shop.com", blacklistService));
+
+        MockHttpServletRequest reqRevoked = new MockHttpServletRequest("GET", "/api/user/auth/session/status");
+        reqRevoked.addHeader("Authorization", "Bearer " + token);
+        MockHttpServletResponse resRevoked = new MockHttpServletResponse();
+        filter.doFilter(reqRevoked, resRevoked, new MockFilterChain());
+        assertEquals(401, resRevoked.getStatus());
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
     }
 }
