@@ -1,8 +1,11 @@
 package com.rigel.user.controller;
 
 import java.sql.Timestamp;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -31,6 +34,7 @@ import com.rigel.user.annotation.ApiSecured;
 import com.rigel.user.exception.BadGatewayRequest;
 import com.rigel.user.exception.TaskTitleException;
 import com.rigel.user.model.Pages;
+import com.rigel.user.model.Roles;
 import com.rigel.user.model.RolesPagePermision;
 import com.rigel.user.model.SubscriptionPlan;
 import com.rigel.user.model.User;
@@ -91,6 +95,85 @@ public class UserAccessController {
 			UserSubscription activeSub = subscriptionPlanService.requireActiveSubscription(rolesAccess.getOwnerId());
 			Set<Long> allowedPageIds = subscriptionPlanService.resolveAllowedPageIds(activeSub);
 			boolean isUpdate = rolesAccess.getId() != null && !rolesAccess.getId().isBlank();
+			boolean isBulk = !isUpdate && rolesAccess.getPageIds() != null && !rolesAccess.getPageIds().isEmpty();
+
+			if (isBulk) {
+				if (rolesAccess.getRoleId() == null || rolesAccess.getRoleId().getId() == null
+						|| rolesAccess.getRoleId().getId() <= 0L) {
+					throw new BadGatewayRequest("Please select a valid role.");
+				}
+				if (rolesAccess.getBranchCode() == null || rolesAccess.getBranchCode().isBlank()) {
+					throw new BadGatewayRequest("Please select a valid branch.");
+				}
+
+				Set<Long> uniquePageIds = new LinkedHashSet<>();
+				for (Long pid : rolesAccess.getPageIds()) {
+					if (pid != null && pid > 0L) {
+						uniquePageIds.add(pid);
+					}
+				}
+				if (uniquePageIds.isEmpty()) {
+					throw new BadGatewayRequest("Please select at least one valid page.");
+				}
+
+				for (Long pid : uniquePageIds) {
+					if (!allowedPageIds.contains(pid)) {
+						throw new TaskTitleException("This page (ID #" + pid
+								+ ") is not included in your current " + activeSub.getSubscriptionName()
+								+ " subscription plan. Please upgrade your plan to assign this permission.");
+					}
+				}
+
+				Set<Long> existingPageIds = new HashSet<>();
+				List<RolesPagePermision> existingList = rolesManagementService.fetchPermittedPagesRoleWise(
+						SearchCriteria.builder()
+								.ownerId(rolesAccess.getOwnerId())
+								.roleId(rolesAccess.getRoleId().getId().intValue())
+								.branchCode(rolesAccess.getBranchCode())
+								.build());
+				if (existingList != null) {
+					for (RolesPagePermision existing : existingList) {
+						if (existing != null && existing.getPageId() != null && existing.getPageId().getId() != null) {
+							existingPageIds.add(existing.getPageId().getId());
+						}
+					}
+				}
+
+				List<Map<String, Object>> savedList = new ArrayList<>();
+				int skippedCount = 0;
+				for (Long pid : uniquePageIds) {
+					if (existingPageIds.contains(pid)) {
+						skippedCount++;
+						continue;
+					}
+					try {
+						RolesPagePermision saved = rolesManagementService
+								.saveRolesPagePermission(buildNewPermissionEntity(rolesAccess, pid));
+						savedList.add(toAccessResponse(saved));
+					} catch (TaskTitleException | BadGatewayRequest e) {
+						throw e;
+					} catch (Exception e) {
+						skippedCount++;
+					}
+				}
+
+				if (savedList.isEmpty() && skippedCount > 0) {
+					throw new BadGatewayRequest("Selected page permission(s) already added.");
+				}
+
+				data.put("accessList", savedList);
+				data.put("addedCount", savedList.size());
+				data.put("skippedCount", skippedCount);
+				data.put("access", savedList.isEmpty() ? null : savedList.get(0));
+				response.put("data", data);
+				response.put("status", "OK");
+				response.put("code", "200");
+				response.put("message", skippedCount > 0
+						? savedList.size() + " permission(s) added successfully (" + skippedCount + " already assigned)."
+						: savedList.size() + " permission(s) added successfully.");
+				return new ResponseEntity<>(response, HttpStatus.OK);
+			}
+
 			Long requestedPageId = (rolesAccess.getPageId() != null) ? rolesAccess.getPageId().getId() : null;
 
 			if (!isUpdate && (requestedPageId == null || requestedPageId <= 0L)) {
@@ -127,12 +210,11 @@ public class UserAccessController {
 					existingRolesPagePermision.setBranchCode(rolesAccess.getBranchCode());
 					
 					existingRolesPagePermision = rolesManagementService.saveRolesPagePermission(existingRolesPagePermision);
-					data.put("access", existingRolesPagePermision);
+					data.put("access", toAccessResponse(existingRolesPagePermision));
 				} else {
-					RolesPagePermision rolesPagePermision = objectMapper.convertValue(rolesAccess, RolesPagePermision.class);
-					rolesPagePermision.setId(null);
+					RolesPagePermision rolesPagePermision = buildNewPermissionEntity(rolesAccess, requestedPageId);
 					rolesPagePermision = rolesManagementService.saveRolesPagePermission(rolesPagePermision);
-					data.put("access", rolesPagePermision);
+					data.put("access", toAccessResponse(rolesPagePermision));
 				}
 			} catch (TaskTitleException | BadGatewayRequest e) {
 				throw e;
@@ -147,6 +229,61 @@ public class UserAccessController {
 			response.put("message", "Your access has been updated successfully.");
 			return new ResponseEntity<>(response, HttpStatus.OK);
 		}
+	}
+
+	private RolesPagePermision buildNewPermissionEntity(RolesPagePermisionDto dto, Long pageId) {
+		RolesPagePermision entity = new RolesPagePermision();
+		entity.setId(null);
+		entity.setCanAll(dto.isCanAll());
+		entity.setCanView(dto.isCanView());
+		entity.setCanCreate(dto.isCanCreate());
+		entity.setCanEdit(dto.isCanEdit());
+		entity.setCanDelete(dto.isCanDelete());
+		entity.setOwnerId(dto.getOwnerId());
+		entity.setBranchCode(dto.getBranchCode());
+
+		Pages page = new Pages();
+		page.setId(pageId);
+		entity.setPageId(page);
+
+		if (dto.getRoleId() != null) {
+			Roles role = new Roles();
+			role.setId(dto.getRoleId().getId());
+			entity.setRoleId(role);
+		}
+		return entity;
+	}
+
+	private Map<String, Object> toAccessResponse(RolesPagePermision entity) {
+		if (entity == null) {
+			return null;
+		}
+		Map<String, Object> map = new HashMap<>();
+		map.put("id", entity.getId());
+		map.put("canAll", entity.isCanAll());
+		map.put("canView", entity.isCanView());
+		map.put("canCreate", entity.isCanCreate());
+		map.put("canEdit", entity.isCanEdit());
+		map.put("canDelete", entity.isCanDelete());
+		map.put("ownerId", entity.getOwnerId());
+		map.put("branchCode", entity.getBranchCode());
+		if (entity.getPageId() != null) {
+			Map<String, Object> pageMap = new HashMap<>();
+			pageMap.put("id", entity.getPageId().getId());
+			pageMap.put("tab", entity.getPageId().getTab());
+			pageMap.put("label", entity.getPageId().getLabel());
+			pageMap.put("path", entity.getPageId().getPath());
+			pageMap.put("icon", entity.getPageId().getIcon());
+			map.put("pageId", pageMap);
+		}
+		if (entity.getRoleId() != null) {
+			Map<String, Object> roleMap = new HashMap<>();
+			roleMap.put("id", entity.getRoleId().getId());
+			roleMap.put("role", entity.getRoleId().getRole());
+			roleMap.put("roleName", entity.getRoleId().getRoleName());
+			map.put("roleId", roleMap);
+		}
+		return map;
 	}
 	
 	@PostMapping(value = "fetchPremittedPagesRoleWise")

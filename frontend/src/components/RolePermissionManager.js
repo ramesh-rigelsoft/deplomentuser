@@ -34,12 +34,14 @@ export default function RBACPermissionPanel() {
   const [subscription, setSubscription] = useState(null);
   const [totalSystemPages, setTotalSystemPages] = useState(null);
   const [assignedSearch, setAssignedSearch] = useState("");
+  const [availableSearch, setAvailableSearch] = useState("");
+  const [selectedPageIds, setSelectedPageIds] = useState([]);
+  const [saving, setSaving] = useState(false);
   const [removeTarget, setRemoveTarget] = useState(null);
 
   const [permissions, setPermissions] = useState({
     id: null,
     roleId: 2,
-    pageId: "",
     ownerId: ownerId,
     branchCode: "",
   });
@@ -119,6 +121,7 @@ export default function RBACPermissionPanel() {
   };
 
   const handleBranchChange = (e) => {
+    setSelectedPageIds([]);
     setPermissions((prev) => ({
       ...prev,
       branchCode: e.target.value,
@@ -126,17 +129,10 @@ export default function RBACPermissionPanel() {
   };
 
   const handleRoleChange = (roleIdValue) => {
+    setSelectedPageIds([]);
     setPermissions((prev) => ({
       ...prev,
       roleId: Number(roleIdValue),
-      id: 0,
-    }));
-  };
-
-  const handlePageChange = (e) => {
-    setPermissions((prev) => ({
-      ...prev,
-      pageId: Number(e.target.value),
       id: 0,
     }));
   };
@@ -156,35 +152,70 @@ export default function RBACPermissionPanel() {
     [pages, assignedPageIds]
   );
 
+  const filteredUnassignedPages = useMemo(() => {
+    const q = availableSearch.trim().toLowerCase();
+    if (!q) return unassignedPages;
+    return unassignedPages.filter((page) =>
+      [page.label, page.pageName, page.path, page.id]
+        .filter(Boolean)
+        .some((val) => String(val).toLowerCase().includes(q))
+    );
+  }, [unassignedPages, availableSearch]);
+
+  const selectedPageIdSet = useMemo(() => new Set(selectedPageIds), [selectedPageIds]);
+
   useEffect(() => {
-    if (pages.length > 0) {
-      const isCurrentAvailable = unassignedPages.some(
-        (page) => Number(page.id) === Number(permissions.pageId)
-      );
+    const availableSet = new Set(unassignedPages.map((page) => Number(page.id)));
+    setSelectedPageIds((prev) => {
+      const next = prev.filter((id) => availableSet.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [unassignedPages]);
 
-      if (!isCurrentAvailable) {
-        setPermissions((prev) => ({
-          ...prev,
-          pageId: unassignedPages.length > 0 ? Number(unassignedPages[0].id) : "",
-        }));
-      }
+  const togglePageSelection = (pageId) => {
+    const numericId = Number(pageId);
+    if (!numericId || Number.isNaN(numericId)) return;
+    setSelectedPageIds((prev) =>
+      prev.includes(numericId) ? prev.filter((id) => id !== numericId) : [...prev, numericId]
+    );
+  };
+
+  const allFilteredSelected =
+    filteredUnassignedPages.length > 0 &&
+    filteredUnassignedPages.every((page) => selectedPageIdSet.has(Number(page.id)));
+
+  const handleToggleSelectAll = () => {
+    const filteredIds = filteredUnassignedPages
+      .map((page) => Number(page.id))
+      .filter((id) => !Number.isNaN(id) && id > 0);
+    if (filteredIds.length === 0) return;
+
+    if (allFilteredSelected) {
+      const filteredSet = new Set(filteredIds);
+      setSelectedPageIds((prev) => prev.filter((id) => !filteredSet.has(id)));
+    } else {
+      setSelectedPageIds((prev) => {
+        const merged = new Set([...prev, ...filteredIds]);
+        return Array.from(merged);
+      });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pages, permittedPages]);
+  };
 
-  const selectedPage = unassignedPages.find(
-    (page) => Number(page.id) === Number(permissions.pageId)
-  );
+  const handleClearSelection = () => {
+    setSelectedPageIds([]);
+  };
 
   const handleAddPermission = async () => {
     if (!permissions.branchCode) return fail("Please select branch");
     if (!permissions.roleId) return fail("Please select role");
-    if (!permissions.pageId) return fail("Please select page");
+    if (selectedPageIds.length === 0) return fail("Please select at least one page");
+    if (saving) return;
 
+    const count = selectedPageIds.length;
     const payload = {
       id: null,
       roleId: { id: permissions.roleId },
-      pageId: { id: permissions.pageId },
+      pageIds: selectedPageIds,
       canAll: true,
       canView: true,
       canCreate: true,
@@ -194,17 +225,21 @@ export default function RBACPermissionPanel() {
       branchCode: permissions.branchCode,
     };
 
+    setSaving(true);
     try {
       const res = await API.saveRolePermissionUser(dispatch, payload);
       if (String(res?.payload?.code) === "200") {
-        success("Permission added successfully");
+        success(res?.payload?.message || `${count} permission(s) added successfully`);
+        setSelectedPageIds([]);
         await fetchPermittedPages();
       } else if (res?.payload?.type !== "API_ERROR") {
-        fail(res?.payload?.message || "Failed to add permission");
+        fail(res?.payload?.message || "Failed to add permissions");
       }
     } catch (error) {
       console.error(error);
       fail("Server Down");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -410,7 +445,7 @@ export default function RBACPermissionPanel() {
                     <h6 className="mb-0 fw-bold text-dark">
                       {t("Page Permission", "Assign Page Permission")}
                     </h6>
-                    <small className="text-muted">Grant access to available app modules</small>
+                    <small className="text-muted">Select one or more app modules to grant access</small>
                   </div>
                 </div>
                 <span className="badge bg-light text-dark border rounded-pill">
@@ -420,31 +455,6 @@ export default function RBACPermissionPanel() {
 
               <div className="card-body p-3 p-md-4 d-flex flex-column justify-content-between">
                 <div>
-                  <div className="mb-3">
-                    <label className="form-label small fw-semibold text-dark mb-1">
-                      {t("select_page", "Select Page")} <span className="text-danger">*</span>
-                    </label>
-                    <select
-                      className="form-select rounded-3"
-                      style={{ minHeight: 44 }}
-                      value={permissions.pageId || ""}
-                      onChange={handlePageChange}
-                      disabled={unassignedPages.length === 0}
-                    >
-                      <option value="">
-                        {unassignedPages.length === 0
-                          ? "-- All pages already assigned --"
-                          : "-- Select Page --"}
-                      </option>
-                      {unassignedPages.map((page) => (
-                        <option key={page.id} value={page.id}>
-                          {page.label || page.pageName || `Page ${page.id}`}
-                          {page.path ? ` (${page.path})` : ""}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
                   {subscription && !subscription.hasActiveSubscription ? (
                     <div className="alert alert-danger border-0 rounded-3 d-flex align-items-start gap-2 mb-3 py-3 px-3">
                       <FiLock size={18} className="flex-shrink-0 mt-1" />
@@ -464,39 +474,117 @@ export default function RBACPermissionPanel() {
                         <strong>{activeRoleName}</strong> in <strong>{activeBranchName}</strong>.
                       </div>
                     </div>
-                  ) : selectedPage ? (
-                    <div className="border rounded-4 p-3 mb-3 bg-light">
-                      <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
-                        <div style={{ minWidth: 0, flex: 1 }}>
-                          <span className="text-uppercase text-muted fw-bold d-block" style={{ fontSize: "10px" }}>
-                            Selected Page Preview
+                  ) : (
+                    <>
+                      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                        <div className="input-group input-group-sm" style={{ maxWidth: 230, flex: "1 1 160px" }}>
+                          <span className="input-group-text bg-light border-end-0 text-muted">
+                            <FiSearch size={14} />
                           </span>
-                          <div className="fw-bold fs-6 text-dark text-break mt-1">
-                            {selectedPage.label || selectedPage.pageName || `Page ${selectedPage.id}`}
-                          </div>
-                          {selectedPage.path && (
-                            <small className="text-muted d-block mt-1 text-break">
-                              Route: <code>{selectedPage.path}</code>
-                            </small>
+                          <input
+                            type="text"
+                            className="form-control border-start-0 bg-light"
+                            placeholder="Filter available pages..."
+                            value={availableSearch}
+                            onChange={(e) => setAvailableSearch(e.target.value)}
+                          />
+                        </div>
+
+                        <div className="d-flex flex-wrap align-items-center gap-2">
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold"
+                            onClick={handleToggleSelectAll}
+                            disabled={filteredUnassignedPages.length === 0}
+                          >
+                            {allFilteredSelected ? "Deselect All" : "Select All"}
+                          </button>
+                          {selectedPageIds.length > 0 && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                              onClick={handleClearSelection}
+                            >
+                              Clear
+                            </button>
+                          )}
+                          <span className="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-1">
+                            {selectedPageIds.length} Selected
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="border rounded-3 overflow-hidden mb-3 bg-white">
+                        <div style={{ maxHeight: 320, overflowY: "auto" }}>
+                          {filteredUnassignedPages.length === 0 ? (
+                            <div className="text-center py-4 px-3 text-muted small">
+                              No matching available pages
+                            </div>
+                          ) : (
+                            filteredUnassignedPages.map((page) => {
+                              const pageIdNum = Number(page.id);
+                              const isChecked = selectedPageIdSet.has(pageIdNum);
+                              return (
+                                <div
+                                  key={page.id}
+                                  role="checkbox"
+                                  aria-checked={isChecked}
+                                  tabIndex={0}
+                                  onClick={() => togglePageSelection(page.id)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === " " || e.key === "Enter") {
+                                      e.preventDefault();
+                                      togglePageSelection(page.id);
+                                    }
+                                  }}
+                                  className={`px-3 py-2 border-bottom d-flex align-items-center justify-content-between gap-2 ${
+                                    isChecked ? "bg-primary bg-opacity-10" : "bg-white"
+                                  }`}
+                                  style={{ cursor: "pointer" }}
+                                >
+                                  <div className="d-flex align-items-center gap-2" style={{ minWidth: 0, flex: 1 }}>
+                                    <input
+                                      type="checkbox"
+                                      className="form-check-input mt-0 flex-shrink-0"
+                                      checked={isChecked}
+                                      onChange={() => togglePageSelection(page.id)}
+                                      onClick={(e) => e.stopPropagation()}
+                                      aria-label={`Select ${page.label || page.pageName || `Page ${page.id}`}`}
+                                    />
+                                    <div style={{ minWidth: 0, flex: 1 }}>
+                                      <div className="fw-semibold text-dark text-break small">
+                                        {page.label || page.pageName || `Page ${page.id}`}
+                                      </div>
+                                      {page.path && (
+                                        <small className="text-muted d-block text-break" style={{ fontSize: "11px" }}>
+                                          <code>{page.path}</code>
+                                        </small>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <span className="badge bg-light text-secondary border rounded-pill flex-shrink-0" style={{ fontSize: "11px" }}>
+                                    ID #{page.id}
+                                  </span>
+                                </div>
+                              );
+                            })
                           )}
                         </div>
-                        <span className="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2">
-                          ID #{selectedPage.id}
-                        </span>
                       </div>
-                      <div className="d-flex flex-wrap gap-1 pt-2 border-top">
+
+                      <div className="d-flex flex-wrap gap-1 mb-3">
                         {["View", "Create", "Edit", "Delete"].map((cap) => (
                           <span
                             key={cap}
-                            className="badge bg-white text-secondary border fw-normal"
+                            className="badge bg-light text-secondary border fw-normal"
                             style={{ fontSize: "11px" }}
                           >
                             ✓ {cap}
                           </span>
                         ))}
                       </div>
-                    </div>
-                  ) : null}
+                    </>
+                  )}
 
                   <div className="row g-2 mb-4">
                     <div className="col-12 col-sm-6">
@@ -521,14 +609,24 @@ export default function RBACPermissionPanel() {
                 <button
                   type="button"
                   className="btn btn-primary w-100 rounded-3 py-2 fw-semibold"
-                  disabled={!hasActiveSub || !permissions.pageId || unassignedPages.length === 0}
+                  disabled={
+                    !hasActiveSub ||
+                    !permissions.branchCode ||
+                    selectedPageIds.length === 0 ||
+                    unassignedPages.length === 0 ||
+                    saving
+                  }
                   onClick={handleAddPermission}
                 >
                   {!hasActiveSub
                     ? "Active Subscription Required"
                     : unassignedPages.length === 0
                     ? t("All Plan Pages Assigned", "All Plan Pages Assigned")
-                    : t("assign_permission", "Add Permission")}
+                    : saving
+                    ? "Assigning Permissions..."
+                    : selectedPageIds.length === 0
+                    ? "Select Pages to Assign"
+                    : `Assign Permissions (${selectedPageIds.length})`}
                 </button>
               </div>
             </div>
@@ -592,20 +690,16 @@ export default function RBACPermissionPanel() {
                     </div>
                     <small>
                       {permittedPages.length === 0
-                        ? "Select a page on the left and click Add Permission."
+                        ? "Select one or more pages on the left and click Assign Permissions."
                         : "Try clearing your search filter."}
                     </small>
                   </div>
                 ) : (
                   <div style={{ maxHeight: 460, overflowY: "auto" }}>
-                    {filteredPermittedPages.map((item, idx) => {
-                      const active = Number(item.pageId || item.id) === Number(permissions.pageId);
-                      return (
+                    {filteredPermittedPages.map((item, idx) => (
                         <div
                           key={item.pagePermittedId || item.pageId || idx}
-                          className={`p-3 border-bottom d-flex justify-content-between align-items-center gap-2 ${
-                            active ? "bg-primary bg-opacity-10" : "bg-white"
-                          }`}
+                          className="p-3 border-bottom d-flex justify-content-between align-items-center gap-2 bg-white"
                         >
                           <div style={{ minWidth: 0, flex: 1 }}>
                             <div className="fw-semibold text-dark text-break">
@@ -633,8 +727,7 @@ export default function RBACPermissionPanel() {
                             <span>Remove</span>
                           </button>
                         </div>
-                      );
-                    })}
+                    ))}
                   </div>
                 )}
               </div>

@@ -36,7 +36,15 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 
 	@Override
 	public RolesPagePermision saveRolesPagePermission(RolesPagePermision rolesPagePermision) {
-		return entityManager.merge(rolesPagePermision);
+		RolesPagePermision saved = entityManager.merge(rolesPagePermision);
+		entityManager.flush();
+		if (saved.getPageId() != null) {
+			org.hibernate.Hibernate.initialize(saved.getPageId());
+		}
+		if (saved.getRoleId() != null) {
+			org.hibernate.Hibernate.initialize(saved.getRoleId());
+		}
+		return saved;
 	}
 
 	@Override
@@ -257,26 +265,30 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 					? List.of()
 					: ids.stream().filter(java.util.Objects::nonNull).map(Integer::longValue).toList();
 
-			 rows = entityManager.createQuery("""
-		                SELECT p.tab, p.label, p.path, p.icon, p.parent,p.id
-		                FROM Pages p
-		                WHERE p.status = true AND p.id IN (:ids)
-		                ORDER BY p.id
-		                """, Object[].class)
-		                .setParameter("ids", longIds)
-		                .getResultList();
+			if (longIds.isEmpty()) {
+				rows = new ArrayList<>();
+			} else {
+				rows = entityManager.createQuery("""
+						SELECT p.tab, p.label, p.path, p.icon, p.parent, p.id
+						FROM Pages p
+						WHERE p.status = true AND p.id IN (:ids)
+						ORDER BY p.id
+						""", Object[].class)
+						.setParameter("ids", longIds)
+						.getResultList();
+			}
 
 		} else if (roleId != null) {
 
 			if (branchCode != null && !branchCode.trim().isEmpty()) {
 				try {
 					rows = entityManager.createQuery("""
-							SELECT p.id,
-							       p.tab,
+							SELECT DISTINCT p.tab,
 							       p.label,
 							       p.path,
 							       p.icon,
-							       p.parent
+							       p.parent,
+							       p.id
 							FROM RolesPagePermision rpp
 							JOIN rpp.pageId p
 							WHERE rpp.roleId.id = :roleId
@@ -300,12 +312,12 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 			if (rows.isEmpty()) {
 				try {
 					rows = entityManager.createQuery("""
-							SELECT p.id,
-							       p.tab,
+							SELECT DISTINCT p.tab,
 							       p.label,
 							       p.path,
 							       p.icon,
-							       p.parent
+							       p.parent,
+							       p.id
 							FROM RolesPagePermision rpp
 							JOIN rpp.pageId p
 							WHERE rpp.roleId.id = :roleId
@@ -331,10 +343,18 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 		// Create all menus first
 		for (Object[] row : rows) {
 
-			String tab = (String) row[0];
+			String tab = row[0] != null ? String.valueOf(row[0]) : null;
+			if (tab == null || tab.isBlank()) {
+				continue;
+			}
 
-			MenuDto dto = MenuDto.builder().tab(tab).label((String) row[1]).path((String) row[2]).icon((String) row[3])
-					.children(new ArrayList<>()).build();
+			MenuDto dto = MenuDto.builder()
+					.tab(tab)
+					.label(row[1] != null ? String.valueOf(row[1]) : null)
+					.path(row[2] != null ? String.valueOf(row[2]) : null)
+					.icon(row[3] != null ? String.valueOf(row[3]) : null)
+					.children(new ArrayList<>())
+					.build();
 
 			menuMap.put(tab.toLowerCase(), dto);
 		}
@@ -342,8 +362,11 @@ public class RolesManagementDaoImpl implements IRolesManagementDao {
 		// Create hierarchy
 		for (Object[] row : rows) {
 
-			String tab = (String) row[0];
-			String parent = (String) row[4];
+			String tab = row[0] != null ? String.valueOf(row[0]) : null;
+			if (tab == null || tab.isBlank()) {
+				continue;
+			}
+			String parent = row[4] != null ? String.valueOf(row[4]) : null;
 
 			MenuDto currentMenu = menuMap.get(tab.toLowerCase());
 

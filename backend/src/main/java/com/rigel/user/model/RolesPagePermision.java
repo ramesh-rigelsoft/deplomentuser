@@ -2,6 +2,8 @@ package com.rigel.user.model;
 
 import java.io.Serializable;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -18,6 +20,7 @@ import lombok.Setter;
 import lombok.ToString;
 
 @Entity
+@JsonIgnoreProperties(ignoreUnknown = true)
 @Table(
     name = "roles_page_permision",
 

@@ -28,6 +28,7 @@ import com.rigel.user.controller.OfficeBranchController;
 import com.rigel.user.controller.UserAccessController;
 import com.rigel.user.dao.IRolesManagementDao;
 import com.rigel.user.dao.ISubscriptionPlanDao;
+import com.rigel.user.exception.BadGatewayRequest;
 import com.rigel.user.exception.TaskTitleException;
 import com.rigel.user.model.LowStockAlert;
 import com.rigel.user.model.OfficeBranch;
@@ -469,6 +470,79 @@ public class SubscriptionValidationTest {
         when(rolesManagementDao.getSubscriptionPlanByOwnerId(1L)).thenReturn(null);
         assertThrows(TaskTitleException.class,
                 () -> userAccessController.rolePermission(allowedDto, brAllowed, null));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void saveRolePermission_bulkPageIds_validatesPlanSkipsDuplicatesAndSavesNew() {
+        UserSubscription basic = buildSub("BASIC", "RASUB01", true, true, false,
+                LocalDateTime.now().plusMonths(12), 1, false, 1, false, 1,
+                List.of(Map.of(2, "Inventory"), Map.of(3, "Entry")));
+        when(rolesManagementDao.getSubscriptionPlanByOwnerId(1L)).thenReturn(basic);
+
+        // 1. Disallowed page ID in bulk request (14 not in BASIC) -> rejected before any save
+        RolesPagePermisionDto disallowedBulk = RolesPagePermisionDto.builder()
+                .ownerId(1L)
+                .branchCode("BRT00101")
+                .roleId(RolesDto.builder().id(2L).build())
+                .pageIds(List.of(2L, 14L))
+                .canAll(true)
+                .canView(true)
+                .canCreate(true)
+                .canEdit(true)
+                .canDelete(true)
+                .build();
+        BeanPropertyBindingResult brDisallowed = new BeanPropertyBindingResult(disallowedBulk, "dto");
+        TaskTitleException planEx = assertThrows(TaskTitleException.class,
+                () -> userAccessController.rolePermission(disallowedBulk, brDisallowed, null));
+        assertTrue(planEx.getMessage().contains("ID #14"));
+        verify(rolesManagementService, never()).saveRolesPagePermission(any());
+
+        // 2. Bulk [2, 3, 2] where page 2 is already assigned -> skips 2, saves only 3
+        RolesPagePermision alreadyAssigned = new RolesPagePermision();
+        alreadyAssigned.setId("existing-perm-2");
+        alreadyAssigned.setPageId(makePage(2L, "Inventory", "inventory"));
+        when(rolesManagementService.fetchPermittedPagesRoleWise(any()))
+                .thenReturn(List.of(alreadyAssigned));
+        when(rolesManagementService.saveRolesPagePermission(any())).thenAnswer(inv -> {
+            RolesPagePermision entity = inv.getArgument(0);
+            entity.setId("saved-perm-" + entity.getPageId().getId());
+            return entity;
+        });
+
+        RolesPagePermisionDto partialBulk = RolesPagePermisionDto.builder()
+                .ownerId(1L)
+                .branchCode("BRT00101")
+                .roleId(RolesDto.builder().id(2L).build())
+                .pageIds(List.of(2L, 3L, 2L))
+                .canAll(true)
+                .canView(true)
+                .canCreate(true)
+                .canEdit(true)
+                .canDelete(true)
+                .build();
+        BeanPropertyBindingResult brPartial = new BeanPropertyBindingResult(partialBulk, "dto");
+        ResponseEntity<Map<String, Object>> res = userAccessController.rolePermission(partialBulk, brPartial, null);
+        assertEquals("200", res.getBody().get("code"));
+        Map<String, Object> data = (Map<String, Object>) res.getBody().get("data");
+        assertEquals(1, data.get("addedCount"));
+        assertEquals(1, data.get("skippedCount"));
+        List<Map<String, Object>> accessList = (List<Map<String, Object>>) data.get("accessList");
+        assertEquals(1, accessList.size());
+        verify(rolesManagementService, times(1)).saveRolesPagePermission(any());
+
+        // 3. All requested pages already assigned -> throws BadGatewayRequest
+        RolesPagePermisionDto allDupBulk = RolesPagePermisionDto.builder()
+                .ownerId(1L)
+                .branchCode("BRT00101")
+                .roleId(RolesDto.builder().id(2L).build())
+                .pageIds(List.of(2L))
+                .canAll(true)
+                .canView(true)
+                .build();
+        BeanPropertyBindingResult brDup = new BeanPropertyBindingResult(allDupBulk, "dto");
+        assertThrows(BadGatewayRequest.class,
+                () -> userAccessController.rolePermission(allDupBulk, brDup, null));
     }
 
     @Test

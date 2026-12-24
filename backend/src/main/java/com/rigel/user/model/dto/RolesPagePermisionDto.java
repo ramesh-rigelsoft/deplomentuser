@@ -1,6 +1,7 @@
 package com.rigel.user.model.dto;
 
 import java.io.Serializable;
+import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
 
@@ -44,6 +45,8 @@ public class RolesPagePermisionDto {
  	private String branchCode;
  	
  	private PagesDto pageId;
+ 	
+ 	private List<Long> pageIds;
  	
     private RolesDto roleId;
 }
