@@ -484,15 +484,12 @@ public class UserController {
 		return headerVal != null ? headerVal : sanitizeValue(bodyValue);
 	}
 
-	private JwtUser buildJwtUserWithPayload(JwtUser base, long ownerId, long userId, String branchCode,
+	private JwtUser buildJwtUserWithPayload(JwtUser base, long ownerId, String branchCode,
 			String deviceId, String appId, String appVersion) {
-		long effectiveUserId = userId > 0
-				? userId
-				: (base != null && base.getOwnerId() != null ? base.getOwnerId().getUserId() : 0L);
 		return new JwtUser(
 				UserPayload.builder()
 						.ownerId(ownerId)
-						.userId(effectiveUserId)
+						.userId(base.getUserPayload().getUserId())
 						.branchCode(branchCode)
 						.deviceId(deviceId)
 						.appId(appId)
@@ -551,11 +548,11 @@ public class UserController {
 	}
 
 	private JwtUser buildLoginTokenUser(JwtUser base, LoginRequest login, HttpServletRequest request,
-			long effectiveOwnerId, long effectiveUserId, String branchCode) {
+			long effectiveOwnerId, String branchCode) {
 		String deviceId = resolveHeaderOrBodyValue(request, login != null ? login.getDeviceId() : null,"deviceId");
 		String appId = resolveHeaderOrBodyValue(request, login != null ? login.getAppId() : null,"appId");
 		String appVersion = resolveHeaderOrBodyValue(request, login != null ? login.getAppVersion() : null,"appVersion");
-		return buildJwtUserWithPayload(base, effectiveOwnerId, effectiveUserId, branchCode, deviceId, appId, appVersion);
+		return buildJwtUserWithPayload(base, effectiveOwnerId, branchCode, deviceId, appId, appVersion);
 	}
 
 	@GetMapping(value = "captcha")
@@ -628,9 +625,8 @@ public class UserController {
 				user.setOwnerId(effectiveOwnerId);
 			}
 
-			long effectiveUserId = user.getId() != null ? user.getId() : effectiveOwnerId;
 			final JwtUser userDetails = (JwtUser) userDetailsService.loadUserByUsername(user.getEmail_id());
-			final JwtUser tokenUser = buildJwtUserWithPayload(userDetails, effectiveOwnerId, effectiveUserId, null, null, null, null);
+			final JwtUser tokenUser = buildJwtUserWithPayload(userDetails, effectiveOwnerId, null, null, null, null);
 			final String token = jwtTokenUtil.generateToken(tokenUser, request, false);
 			if (singleSessionService != null) {
 				Date exp = jwtTokenUtil.getExpirationDateFromToken(token);
@@ -681,7 +677,7 @@ public class UserController {
 
 		Map<String, Object> response = new HashMap<>();
 		Map<String, Object> data = new HashMap<>();
-		String username = login.getUsername() != null ? login.getUsername().trim() : null;
+		String username = login.getUsername() != null ? login.getUsername().strip() : null;
 		String password = login.getPassword();
 		if (username == null || username.isEmpty() || password == null || password.isEmpty()) {
 			throw new TaskTitleException("Username and password are required.");
@@ -701,11 +697,10 @@ public class UserController {
 			if(branch==null) {
 				throw new TaskTitleException("Your office is temporarily closed");
 			}
-			long effectiveUserId = user.getId() != null ? user.getId() : 0L;
 			final JwtUser userDetails = (JwtUser) userDetailsService.loadUserByUsername(user.getEmail_id());
-			final JwtUser tokenUser = buildLoginTokenUser(userDetails, login, request, ownerId, effectiveUserId, branchCode);
+			final JwtUser tokenUser = buildLoginTokenUser(userDetails, login, request, ownerId, branchCode);
 			final String token = jwtTokenUtil.generateToken(tokenUser, request);
-
+			
 			OfficeBranchDto officeBranchDto = (branch != null) ? objectMapper.convertValue(branch, OfficeBranchDto.class) : null;
 			if (officeBranchDto != null && branch != null) {
 				String bLang = (branch.getLanguage() != null && !branch.getLanguage().trim().isEmpty()) ? branch.getLanguage().trim() : "en";
@@ -774,9 +769,8 @@ public class UserController {
 					? login.getBranchCode().trim()
 					: requiredBranchCode;
 			OfficeBranch branch = rolesManagementService.searchOfficeBranch(SearchCriteria.builder().ownerId(requiredOwnerId).branchCode(branchCode).build()).stream().findFirst().orElse(null);
-			long effectiveUserId = user.getId() != null ? user.getId() : 0L;
 			final JwtUser userDetails = (JwtUser) userDetailsService.loadUserByUsername(user.getEmail_id());
-			final JwtUser tokenUser = buildLoginTokenUser(userDetails, login, request, requiredOwnerId, effectiveUserId, branchCode);
+			final JwtUser tokenUser = buildLoginTokenUser(userDetails, login, request, requiredOwnerId, branchCode);
 			final String token = jwtTokenUtil.generateToken(tokenUser, request);
 
 			OfficeBranchDto officeBranchDto = (branch != null) ? objectMapper.convertValue(branch, OfficeBranchDto.class) : null;
