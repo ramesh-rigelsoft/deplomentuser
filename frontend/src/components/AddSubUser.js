@@ -49,7 +49,7 @@ const AddSubUser = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [branches, setBranches] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState("all");
+  const [branchFilter, setBranchFilter] = useState("all");
 
   useEffect(() => {
     if (ownerId) {
@@ -353,8 +353,8 @@ const AddSubUser = () => {
     const q = searchQuery.trim().toLowerCase();
     return users.filter((u) => {
       if (
-        roleFilter !== "all" &&
-        String(u.role || "").trim().toLowerCase() !== String(roleFilter).trim().toLowerCase()
+        branchFilter !== "all" &&
+        String(u.branchCode || "").trim().toLowerCase() !== String(branchFilter).trim().toLowerCase()
       ) {
         return false;
       }
@@ -363,7 +363,7 @@ const AddSubUser = () => {
         .filter(Boolean)
         .some((val) => String(val).toLowerCase().includes(q));
     });
-  }, [users, searchQuery, roleFilter, branchNameByCode]);
+  }, [users, searchQuery, branchFilter, branchNameByCode]);
 
   return (
     <div className="bg-light min-vh-100 page-scroll">
@@ -590,7 +590,7 @@ const AddSubUser = () => {
             <div className="card border-0 shadow-sm rounded-4 overflow-hidden">
               <div className="card-header bg-white border-bottom py-3 px-3 px-md-4">
                 <div className="d-flex flex-column flex-xl-row align-items-xl-center justify-content-between gap-2">
-                  <div>
+                  <div style={{ minWidth: 0 }}>
                     <h6 className="mb-0 fw-bold text-dark">
                       {t("sub_users_list", "Sub Users List")}
                       <span className="badge bg-primary-subtle text-primary rounded-pill ms-2">
@@ -618,15 +618,28 @@ const AddSubUser = () => {
                       />
                     </div>
 
-                    <select
-                      className="form-select form-select-sm rounded-3 bg-white border fw-medium responsive-filter-select"
-                      value={roleFilter}
-                      onChange={(e) => setRoleFilter(e.target.value)}
-                    >
-                      <option value="all">All Roles</option>
-                      <option value="manager">Manager</option>
-                      <option value="staff">STAFF</option>
-                    </select>
+                    <div className="input-group input-group-sm responsive-branch-select">
+                      <span
+                        className="input-group-text bg-white border border-end-0 rounded-start-3 text-muted"
+                        style={{ height: 36 }}
+                      >
+                        <FiMapPin size={14} />
+                      </span>
+                      <select
+                        className="form-select border border-start-0 rounded-end-3 bg-white fw-medium"
+                        style={{ height: 36 }}
+                        aria-label="Filter by branch"
+                        value={branchFilter}
+                        onChange={(e) => setBranchFilter(e.target.value)}
+                      >
+                        <option value="all">All Branches</option>
+                        {branches.map((b) => (
+                          <option key={b.id || b.branchCode} value={b.branchCode}>
+                            {b.branchName} ({b.branchCode})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
                 </div>
               </div>

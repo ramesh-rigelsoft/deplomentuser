@@ -30,15 +30,28 @@ body {
   height: 36px;
 }
 
+.responsive-branch-select {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+}
+
 @media (min-width: 576px) {
   .responsive-search-box {
-    min-width: 210px;
-    max-width: 260px;
+    min-width: 190px;
+    max-width: 230px;
   }
 
   .responsive-filter-select {
     min-width: 130px;
     width: auto;
+  }
+
+  .responsive-branch-select {
+    width: 205px;
+    min-width: 170px;
+    max-width: 220px;
+    flex-shrink: 0;
   }
 }
 
