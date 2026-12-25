@@ -831,7 +831,8 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             subMap.put("paymentStatus", s.getPaymentStatus());
             subMap.put("status", s.isQueued() ? "QUEUED" : (s.isActive() ? "ACTIVE" : "EXPIRED"));
             subMap.put("isQueued", s.isQueued());
-            subMap.put("pagesId", s.getPagesId());
+            subMap.put("tabId", s.getTabId());
+            subMap.put("allowedApiList", s.getAllowedApiList());
             subMap.put("createdAt", s.getCreatedAt());
 
             if (currentActive == null && s.isActive() && s.isStatus() && !s.isQueued()) {
@@ -1075,7 +1076,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                 .subscriptionStartAt(startAt)
                 .subscriptionEndAt(endAt)
                 .subscriptionDuration(planMonths)
-                .permissions(plan.getPermissions())
+                .allowedApiList(plan.getPermissions())
                 .isAllowToRepaireManagement(plan.isAllowToRepaireManagement())
                 .isAllowToEmployeeManagement(plan.isAllowToEmployeeManagement())
                 .isAllowToCreateCatalog(plan.isAllowToCreateCatalog())
@@ -1091,7 +1092,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                 .isAllowToDownloadExpenseReport(plan.isAllowToDownloadExpenseReport())
                 .isAllowToDownloadRepaireReport(plan.isAllowToDownloadRepaireReport())
                 .isAllowToDownloadStockReport(plan.isAllowToDownloadStockReport())
-                .pagesId(plan.getPagesId())
+                .tabId(plan.getPagesId())
                 .razorpayOrderId(cashOrderId)
                 .razorpayPaymentId(cleanReceipt)
                 .razorpaySignature("CASH_PAYMENT")
@@ -1135,7 +1136,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                         .createdAt(now)
                         .subscriptionStartAt(startAt)
                         .subscriptionDuration(planMonths)
-                        .permissions(plan.getPermissions())
+                        .allowedApiList(plan.getPermissions())
                         .isAllowToRepaireManagement(plan.isAllowToRepaireManagement())
                         .isAllowToEmployeeManagement(plan.isAllowToEmployeeManagement())
                         .isAllowToCreateCatalog(plan.isAllowToCreateCatalog())
@@ -1151,7 +1152,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                         .isAllowToDownloadExpenseReport(plan.isAllowToDownloadExpenseReport())
                         .isAllowToDownloadRepaireReport(plan.isAllowToDownloadRepaireReport())
                         .isAllowToDownloadStockReport(plan.isAllowToDownloadStockReport())
-                        .pagesId(plan.getPagesId())
+                        .tabId(plan.getPagesId())
                         .build();
                 subscriptionPlanService.saveUserSubscriptionLogPlan(log);
             } catch (Exception e) {
@@ -1316,7 +1317,8 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             map.put("paymentStatus", s.getPaymentStatus());
             map.put("status", s.isQueued() ? "QUEUED" : (s.isActive() ? "ACTIVE" : "EXPIRED"));
             map.put("isQueued", s.isQueued());
-            map.put("pagesId", s.getPagesId());
+            map.put("tabId", s.getTabId());
+            map.put("allowedApiList", s.getAllowedApiList());
             map.put("createdAt", s.getCreatedAt());
             result.add(map);
         }

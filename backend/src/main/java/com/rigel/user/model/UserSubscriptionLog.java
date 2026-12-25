@@ -77,8 +77,8 @@ public class UserSubscriptionLog implements Serializable {
     private LocalDateTime subscriptionStartAt;
     private int subscriptionDuration;
    
-    @Column(length = 2000)
-    private String permissions;
+    @Column(name = "allowed_api_list", length = 2000)
+    private String allowedApiList;
     
     @ColumnDefault("false")
     private boolean isAllowToRepaireManagement;
@@ -131,6 +131,6 @@ public class UserSubscriptionLog implements Serializable {
     private Double discountAmount;
 
     @Convert(converter = PagesIdJsonConverter.class)
-    @Column(name = "pages_id", columnDefinition = "TEXT")
-    private List<Map<Integer, String>> pagesId;
+    @Column(name = "tab_id", columnDefinition = "TEXT")
+    private List<Map<Integer, String>> tabId;
 }

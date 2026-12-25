@@ -482,7 +482,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 			}
 		}
 		if (rawPages == null) {
-			rawPages = subscription.getPagesId();
+			rawPages = subscription.getTabId();
 		}
 		if (rawPages == null || rawPages.isEmpty()) {
 			return Collections.emptySet();

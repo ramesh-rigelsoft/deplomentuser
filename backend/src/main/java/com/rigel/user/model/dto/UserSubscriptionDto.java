@@ -61,7 +61,7 @@ public class UserSubscriptionDto{
     private LocalDateTime subscriptionStartAt;
     private int subscriptionDuration;
    
-    private String permissions;
+    private String allowedApiList;
     
     private boolean isAllowToRepaireManagement;
     private boolean isAllowToEmployeeManagement;
@@ -93,5 +93,5 @@ public class UserSubscriptionDto{
     private String invoiceNumber;
     private LocalDateTime invoiceDate;
 
-    private List<Map<Integer, String>> pagesId;
+    private List<Map<Integer, String>> tabId;
 }

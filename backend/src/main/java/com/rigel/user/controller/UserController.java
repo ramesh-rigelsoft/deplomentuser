@@ -718,7 +718,7 @@ public class UserController {
 			      if (lowStockAlertList == null) {
 					 lowStockAlertList = Collections.emptyList();
 				  }
-			      List<Integer> ids = Optional.ofNullable(userSubscriptionDto.getPagesId())
+			      List<Integer> ids = Optional.ofNullable(userSubscriptionDto.getTabId())
 			    	        .orElseGet(Collections::emptyList)
 			    	        .stream()
 			    	        .filter(Objects::nonNull)
@@ -1375,6 +1375,8 @@ public class UserController {
 
 			SubscriptionPlanDto subscription = objectMapper.convertValue(subscriptionPlan, SubscriptionPlanDto.class);
 			UserSubscription userSubscriptionNew = objectMapper.convertValue(subscription, UserSubscription.class);
+			userSubscriptionNew.setTabId(subscriptionPlan.getPagesId());
+			userSubscriptionNew.setAllowedApiList(subscriptionPlan.getPermissions());
 			userSubscriptionNew.setId(null);
 			userSubscriptionNew.setCreatedAt(now);
 			userSubscriptionNew.setSubscriptionStartAt(startAt);

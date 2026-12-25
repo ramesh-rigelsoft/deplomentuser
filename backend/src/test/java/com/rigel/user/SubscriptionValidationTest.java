@@ -118,7 +118,7 @@ public class SubscriptionValidationTest {
                 .perBranchUser(perBranchUser)
                 .isAllowMultiUserLogin(multiUser)
                 .totalUserCount(totalUserCount)
-                .pagesId(pagesId)
+                .tabId(pagesId)
                 .build();
     }
 

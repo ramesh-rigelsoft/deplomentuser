@@ -603,6 +603,7 @@ public class SuperAdminServiceTest {
                 .isAllowToDownloadExpenseReport(true)
                 .isAllowToDownloadRepaireReport(false)
                 .isAllowToDownloadStockReport(true)
+                .permissions("DASHBOARD_VIEW,INVENTORY_VIEW")
                 .pagesId(List.of(Map.of(1, "Dashboard"), Map.of(2, "Inventory"), Map.of(3, "Entry")))
                 .status(true)
                 .build();
@@ -642,8 +643,9 @@ public class SuperAdminServiceTest {
         assertTrue(sub.isAllowToDownloadExpenseReport());
         assertFalse(sub.isAllowToDownloadRepaireReport());
         assertTrue(sub.isAllowToDownloadStockReport());
-        assertNotNull(sub.getPagesId());
-        assertEquals(3, sub.getPagesId().size());
+        assertNotNull(sub.getTabId());
+        assertEquals(3, sub.getTabId().size());
+        assertEquals("DASHBOARD_VIEW,INVENTORY_VIEW", sub.getAllowedApiList());
     }
 
     @Test
@@ -735,6 +737,8 @@ public class SuperAdminServiceTest {
         com.rigel.user.model.dto.SubscriptionPlanDto dto =
                 mapper.convertValue(plan, com.rigel.user.model.dto.SubscriptionPlanDto.class);
         UserSubscription us = mapper.convertValue(dto, UserSubscription.class);
+        us.setTabId(dto.getPagesId());
+        us.setAllowedApiList(dto.getPermissions());
         assertEquals(null, us.getId());
         assertEquals(3, us.getBranchCount());
         assertEquals(2, us.getPerBranchUser());
@@ -761,10 +765,19 @@ public class SuperAdminServiceTest {
         assertTrue(log.isAllowToCreateCatalog());
         assertTrue(log.isAllowToDownloadExpenseReport());
         assertTrue(log.isAllowToDownloadStockReport());
-        assertEquals(2, us.getPagesId().size());
-        assertEquals(2, usDto.getPagesId().size());
-        assertEquals(2, log.getPagesId().size());
-        assertEquals("Dashboard", log.getPagesId().get(0).get(1));
+        assertEquals(2, us.getTabId().size());
+        assertEquals("DASHBOARD_VIEW", us.getAllowedApiList());
+        assertEquals(2, usDto.getTabId().size());
+        assertEquals("DASHBOARD_VIEW", usDto.getAllowedApiList());
+        assertEquals(2, log.getTabId().size());
+        assertEquals("Dashboard", log.getTabId().get(0).get(1));
+        assertEquals("DASHBOARD_VIEW", log.getAllowedApiList());
+
+        String usDtoJson = mapper.writeValueAsString(usDto);
+        assertTrue(usDtoJson.contains("\"tabId\""));
+        assertTrue(usDtoJson.contains("\"allowedApiList\""));
+        assertFalse(usDtoJson.contains("\"pagesId\""));
+        assertFalse(usDtoJson.contains("\"permissions\""));
     }
 
     @Test
