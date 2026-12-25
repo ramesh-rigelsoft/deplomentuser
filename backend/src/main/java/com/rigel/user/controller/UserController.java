@@ -586,20 +586,14 @@ public class UserController {
 		login = decryptLoginRequest(login);
 		Map<String, Object> response = new HashMap<>();
 		Map<String, Object> data = new HashMap<>();
-		String rawUsername = login.getUsername() != null ? login.getUsername().trim() : null;
+		String rawUsername = login.getUsername() != null ? login.getUsername().strip() : null;
 		String rawPassword = login.getPassword();
-		if (rawUsername == null || rawUsername.isEmpty() || rawPassword == null || rawPassword.isEmpty()) {
+		if (rawUsername == null || rawUsername.isBlank() || rawPassword == null || rawPassword.isEmpty()) {
 			throw new TaskTitleException("Username and password are required.");
 		}
-		String username = rawUsername.endsWith("|admin")
-				? rawUsername
-				: (rawUsername + "|admin");
-		User user = userService.findUserByEmailId(username, 0L);
-		if (user == null) {
-			user = userService.findUserByEmailId(rawUsername, 0L);
-		}
-		if (user == null) {
-			throw new TaskTitleNotFound("Email id not existing with us.");
+		User user = userService.findUserByEmailId(rawUsername, 0L);
+		if (user == null||(!(user!=null&&user.getRole().equalsIgnoreCase("admin")))) {
+			throw new TaskTitleNotFound("You are not authorized to login here.");
 		} else if (isSuperAdminRole(user)) {
 			throw new TaskTitleException("Super Admin account cannot login from this endpoint.");
 		} else if (!(User.PASSWORD_ENCODER.matches(rawPassword, user.getPassword()))) {
@@ -618,15 +612,9 @@ public class UserController {
 						EmailOtpService.maskEmail(user.getEmail_id()),
 						actionToken);
 			}
-			long effectiveOwnerId = (user.getOwnerId() != null && user.getOwnerId() > 0L)
-					? user.getOwnerId()
-					: (user.getId() != null ? user.getId() : 0L);
-			if (user.getOwnerId() == null || user.getOwnerId() <= 0L) {
-				user.setOwnerId(effectiveOwnerId);
-			}
-
+			
 			final JwtUser userDetails = (JwtUser) userDetailsService.loadUserByUsername(user.getEmail_id());
-			final JwtUser tokenUser = buildJwtUserWithPayload(userDetails, effectiveOwnerId, null, null, null, null);
+			final JwtUser tokenUser = buildJwtUserWithPayload(userDetails, user.getId(), null, null, null, null);
 			final String token = jwtTokenUtil.generateToken(tokenUser, request, false);
 			if (singleSessionService != null) {
 				Date exp = jwtTokenUtil.getExpirationDateFromToken(token);
@@ -652,7 +640,7 @@ public class UserController {
 			}
 
 			UserSubscriptionDto userSubscriptionDto = Optional.ofNullable(
-					subscriptionPlanService.getSubscriptionPlanByOwnerId(effectiveOwnerId)
+					subscriptionPlanService.getSubscriptionPlanByOwnerId(user.getId())
 			).map(e -> objectMapper.convertValue(e, UserSubscriptionDto.class)).orElse(null);
 
 			data.put("access_token", token);
@@ -671,7 +659,7 @@ public class UserController {
 	public ResponseEntity<Map<String, Object>> login(@RequestBody(required = true) @Valid LoginRequest login,
 			HttpServletRequest request) {
 		login = decryptLoginRequest(login);
-		long ownerId=Long.valueOf(login.getOwnerId());
+		Long ownerId=Long.valueOf(login.getOwnerId());
 		String branchCode=login.getBranchCode();
 		validateMandatoryLoginFields(ownerId, branchCode, login.getDeviceId());
 
@@ -683,20 +671,31 @@ public class UserController {
 			throw new TaskTitleException("Username and password are required.");
 		}
 		User user = userService.findUserByEmailId(username, 0L);
-		if (user == null && !username.endsWith("|admin")) {
-			user = userService.findUserByEmailId(username + "|admin", 0L);
-		}
 		if (user == null) {
 			throw new TaskTitleNotFound("Email id not existing with us.");
-		} else if (isSuperAdminRole(user)) {
-			throw new TaskTitleException("Super Admin account cannot login from this endpoint.");
-		} else if (!(User.PASSWORD_ENCODER.matches(password, user.getPassword()))) {
+		}else if (!(User.PASSWORD_ENCODER.matches(password, user.getPassword()))) {
 			throw new TaskTitleException("Wrong password");
 		} else {
 			OfficeBranch branch = rolesManagementService.searchOfficeBranch(SearchCriteria.builder().ownerId(ownerId).branchCode(branchCode).build()).stream().findFirst().orElse(null);
 			if(branch==null) {
 				throw new TaskTitleException("Your office is temporarily closed");
 			}
+			//////////////////////////////////////User office validation/////////////////////////////////////////////////////
+			if (user.getRole().equalsIgnoreCase("admin")) {
+			    List<OfficeBranch>  branchList=rolesManagementService.searchOfficeBranch(SearchCriteria.builder().ownerId(ownerId).build());
+				if(branchList.size()>1){
+					branchCode=login.getBranchCode();
+				}else {
+					branchCode=branchList.stream().findFirst().get().getBranchCode();
+				}
+			}else {
+				if(!user.getBranchCode().equalsIgnoreCase(login.getBranchCode())) {
+					throw new TaskTitleNotFound("You are not authorized to login in this office");
+				}
+				branchCode=user.getBranchCode();
+			}
+            //////////////////////////////////user office Validation end/////////////////////////////////////////////////////////
+			
 			final JwtUser userDetails = (JwtUser) userDetailsService.loadUserByUsername(user.getEmail_id());
 			final JwtUser tokenUser = buildLoginTokenUser(userDetails, login, request, ownerId, branchCode);
 			final String token = jwtTokenUtil.generateToken(tokenUser, request);

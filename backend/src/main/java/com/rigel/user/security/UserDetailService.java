@@ -40,10 +40,6 @@ public class UserDetailService implements UserDetailsService {
             throws UsernameNotFoundException {
 
         User user = userDao.findUserByEmailId(username, 0L);
-        if (user == null && username != null && !username.endsWith("|admin")) {
-            user = userDao.findUserByEmailId(username + "|admin", 0L);
-        }
-
         if (user == null) {
             if (superAdminDao != null) {
                 SuperAdmin superAdmin = superAdminDao.findByUsername(username);
