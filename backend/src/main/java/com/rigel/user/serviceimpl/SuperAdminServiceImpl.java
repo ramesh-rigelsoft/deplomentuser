@@ -546,8 +546,8 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         if (updatedPlan.getDurationUnit() != null) existing.setDurationUnit(updatedPlan.getDurationUnit());
         if (updatedPlan.getDurationValue() != null) existing.setDurationValue(updatedPlan.getDurationValue());
         if (updatedPlan.getFeatures() != null) existing.setFeatures(updatedPlan.getFeatures());
-        if (updatedPlan.getPermissions() != null) existing.setPermissions(updatedPlan.getPermissions());
-        if (updatedPlan.getPagesId() != null) existing.setPagesId(updatedPlan.getPagesId());
+        if (updatedPlan.getAllowedApiList() != null) existing.setAllowedApiList(updatedPlan.getAllowedApiList());
+        if (updatedPlan.getTabId() != null) existing.setTabId(updatedPlan.getTabId());
 
         existing.setMultipleBranch(updatedPlan.isMultipleBranch());
         existing.setAllowMultiUserLogin(updatedPlan.isAllowMultiUserLogin());
@@ -1076,7 +1076,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                 .subscriptionStartAt(startAt)
                 .subscriptionEndAt(endAt)
                 .subscriptionDuration(planMonths)
-                .allowedApiList(plan.getPermissions())
+                .allowedApiList(plan.getAllowedApiList())
                 .isAllowToRepaireManagement(plan.isAllowToRepaireManagement())
                 .isAllowToEmployeeManagement(plan.isAllowToEmployeeManagement())
                 .isAllowToCreateCatalog(plan.isAllowToCreateCatalog())
@@ -1092,7 +1092,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                 .isAllowToDownloadExpenseReport(plan.isAllowToDownloadExpenseReport())
                 .isAllowToDownloadRepaireReport(plan.isAllowToDownloadRepaireReport())
                 .isAllowToDownloadStockReport(plan.isAllowToDownloadStockReport())
-                .tabId(plan.getPagesId())
+                .tabId(plan.getTabId())
                 .razorpayOrderId(cashOrderId)
                 .razorpayPaymentId(cleanReceipt)
                 .razorpaySignature("CASH_PAYMENT")
@@ -1136,7 +1136,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                         .createdAt(now)
                         .subscriptionStartAt(startAt)
                         .subscriptionDuration(planMonths)
-                        .allowedApiList(plan.getPermissions())
+                        .allowedApiList(plan.getAllowedApiList())
                         .isAllowToRepaireManagement(plan.isAllowToRepaireManagement())
                         .isAllowToEmployeeManagement(plan.isAllowToEmployeeManagement())
                         .isAllowToCreateCatalog(plan.isAllowToCreateCatalog())
@@ -1152,7 +1152,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                         .isAllowToDownloadExpenseReport(plan.isAllowToDownloadExpenseReport())
                         .isAllowToDownloadRepaireReport(plan.isAllowToDownloadRepaireReport())
                         .isAllowToDownloadStockReport(plan.isAllowToDownloadStockReport())
-                        .tabId(plan.getPagesId())
+                        .tabId(plan.getTabId())
                         .build();
                 subscriptionPlanService.saveUserSubscriptionLogPlan(log);
             } catch (Exception e) {

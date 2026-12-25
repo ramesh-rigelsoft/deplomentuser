@@ -1375,8 +1375,8 @@ public class UserController {
 
 			SubscriptionPlanDto subscription = objectMapper.convertValue(subscriptionPlan, SubscriptionPlanDto.class);
 			UserSubscription userSubscriptionNew = objectMapper.convertValue(subscription, UserSubscription.class);
-			userSubscriptionNew.setTabId(subscriptionPlan.getPagesId());
-			userSubscriptionNew.setAllowedApiList(subscriptionPlan.getPermissions());
+			userSubscriptionNew.setTabId(subscriptionPlan.getTabId());
+			userSubscriptionNew.setAllowedApiList(subscriptionPlan.getAllowedApiList());
 			userSubscriptionNew.setId(null);
 			userSubscriptionNew.setCreatedAt(now);
 			userSubscriptionNew.setSubscriptionStartAt(startAt);

@@ -49,9 +49,9 @@ const SubscriptionPlans = () => {
       .filter(Boolean);
   };
 
-  const getSelectedPageIds = (pagesIdArr) =>
+  const getSelectedPageIds = (tabIdArr) =>
     new Set(
-      (Array.isArray(pagesIdArr) ? pagesIdArr : [])
+      (Array.isArray(tabIdArr) ? tabIdArr : [])
         .map((item) => {
           if (!item || typeof item !== "object") return null;
           const k = Object.keys(item)[0];
@@ -61,7 +61,7 @@ const SubscriptionPlans = () => {
     );
 
   const togglePageSelection = (pageObj) => {
-    const current = Array.isArray(formData.pagesId) ? formData.pagesId : [];
+    const current = Array.isArray(formData.tabId) ? formData.tabId : [];
     const selectedSet = getSelectedPageIds(current);
     let next;
     if (selectedSet.has(pageObj.id)) {
@@ -69,7 +69,7 @@ const SubscriptionPlans = () => {
     } else {
       next = [...current, { [pageObj.id]: pageObj.label }];
     }
-    setFormData({ ...formData, pagesId: next });
+    setFormData({ ...formData, tabId: next });
   };
 
   // Form State (matches standard Jackson JSON names for SubscriptionPlan)
@@ -88,8 +88,8 @@ const SubscriptionPlans = () => {
     perBranchUser: 1,
     allowMultiUserLogin: true,
     totalUserCount: 1,
-    permissions: "",
-    pagesId: [],
+    allowedApiList: "",
+    tabId: [],
     description: "",
     currency: "INR",
     durationUnit: "MONTH",
@@ -205,8 +205,8 @@ const SubscriptionPlans = () => {
       perBranchUser: plan.perBranchUser ?? 1,
       allowMultiUserLogin: Boolean(plan.allowMultiUserLogin ?? plan.isAllowMultiUserLogin ?? false),
       totalUserCount: plan.totalUserCount ?? 1,
-      permissions: plan.permissions || "",
-      pagesId: Array.isArray(plan.pagesId) ? plan.pagesId : [],
+      allowedApiList: plan.allowedApiList || "",
+      tabId: Array.isArray(plan.tabId) ? plan.tabId : [],
       description: plan.description || "",
       currency: plan.currency || "INR",
       durationUnit: plan.durationUnit || "MONTH",
@@ -890,13 +890,13 @@ const SubscriptionPlans = () => {
                 </div>
                 <div>
                   <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.3rem" }}>
-                    Permissions
+                    Allowed API List
                   </label>
                   <input
                     type="text"
-                    placeholder="Comma-separated page permissions"
-                    value={formData.permissions}
-                    onChange={(e) => setFormData({ ...formData, permissions: e.target.value })}
+                    placeholder="Comma-separated allowed API permissions"
+                    value={formData.allowedApiList}
+                    onChange={(e) => setFormData({ ...formData, allowedApiList: e.target.value })}
                     style={{
                       width: "100%",
                       padding: "0.55rem",
@@ -1017,7 +1017,7 @@ const SubscriptionPlans = () => {
 
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
                   <label style={{ fontSize: "0.85rem", fontWeight: 600, color: "#334155", margin: 0 }}>
-                    Allowed Pages ({getSelectedPageIds(formData.pagesId).size} / {allPages.length})
+                    Allowed Pages ({getSelectedPageIds(formData.tabId).size} / {allPages.length})
                   </label>
                   <div style={{ display: "flex", gap: "0.4rem" }}>
                     <button
@@ -1025,7 +1025,7 @@ const SubscriptionPlans = () => {
                       onClick={() =>
                         setFormData({
                           ...formData,
-                          pagesId: allPages.map((pg) => ({ [pg.id]: pg.label })),
+                          tabId: allPages.map((pg) => ({ [pg.id]: pg.label })),
                         })
                       }
                       style={{
@@ -1043,7 +1043,7 @@ const SubscriptionPlans = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setFormData({ ...formData, pagesId: [] })}
+                      onClick={() => setFormData({ ...formData, tabId: [] })}
                       style={{
                         backgroundColor: "#f1f5f9",
                         color: "#475569",
@@ -1061,7 +1061,7 @@ const SubscriptionPlans = () => {
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: "0.45rem", fontSize: "0.8rem", backgroundColor: "#f8fafc", padding: "0.75rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
                   {allPages.map((pg) => {
-                    const checked = getSelectedPageIds(formData.pagesId).has(pg.id);
+                    const checked = getSelectedPageIds(formData.tabId).has(pg.id);
                     return (
                       <label key={pg.id} style={{ display: "flex", alignItems: "center", gap: "0.35rem", cursor: "pointer" }}>
                         <input
@@ -1221,11 +1221,11 @@ const SubscriptionPlans = () => {
 
             <div style={{ marginBottom: "1rem" }}>
               <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.45rem" }}>
-                Allowed Pages ({Array.isArray(viewPlan.pagesId) ? viewPlan.pagesId.length : 0})
+                Allowed Pages ({Array.isArray(viewPlan.tabId) ? viewPlan.tabId.length : 0})
               </div>
-              {Array.isArray(viewPlan.pagesId) && viewPlan.pagesId.length > 0 ? (
+              {Array.isArray(viewPlan.tabId) && viewPlan.tabId.length > 0 ? (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
-                  {viewPlan.pagesId.map((entry, idx) => {
+                  {viewPlan.tabId.map((entry, idx) => {
                     const pair = entry && typeof entry === "object" ? Object.entries(entry)[0] : null;
                     if (!pair) return null;
                     return (

@@ -510,7 +510,7 @@ public class SuperAdminServiceTest {
                 .description("Full plan")
                 .currency("INR")
                 .features("All features")
-                .permissions("DASHBOARD_VIEW")
+                .allowedApiList("DASHBOARD_VIEW")
                 .isAllowToRepaireManagement(true)
                 .isAllowToEmployeeManagement(true)
                 .isAllowToCreateCatalog(true)
@@ -525,7 +525,7 @@ public class SuperAdminServiceTest {
                 .isAllowToDownloadExpenseReport(true)
                 .isAllowToDownloadRepaireReport(true)
                 .isAllowToDownloadStockReport(true)
-                .pagesId(List.of(Map.of(1, "Dashboard"), Map.of(2, "Inventory")))
+                .tabId(List.of(Map.of(1, "Dashboard"), Map.of(2, "Inventory")))
                 .build();
 
         when(superAdminDao.getPlanById("plan-20")).thenReturn(existing);
@@ -556,9 +556,10 @@ public class SuperAdminServiceTest {
         assertTrue(saved.isAllowToDownloadExpenseReport());
         assertTrue(saved.isAllowToDownloadRepaireReport());
         assertTrue(saved.isAllowToDownloadStockReport());
-        assertNotNull(saved.getPagesId());
-        assertEquals(2, saved.getPagesId().size());
-        assertEquals("Dashboard", saved.getPagesId().get(0).get(1));
+        assertNotNull(saved.getTabId());
+        assertEquals(2, saved.getTabId().size());
+        assertEquals("Dashboard", saved.getTabId().get(0).get(1));
+        assertEquals("DASHBOARD_VIEW", saved.getAllowedApiList());
     }
 
     @Test
@@ -603,8 +604,8 @@ public class SuperAdminServiceTest {
                 .isAllowToDownloadExpenseReport(true)
                 .isAllowToDownloadRepaireReport(false)
                 .isAllowToDownloadStockReport(true)
-                .permissions("DASHBOARD_VIEW,INVENTORY_VIEW")
-                .pagesId(List.of(Map.of(1, "Dashboard"), Map.of(2, "Inventory"), Map.of(3, "Entry")))
+                .allowedApiList("DASHBOARD_VIEW,INVENTORY_VIEW")
+                .tabId(List.of(Map.of(1, "Dashboard"), Map.of(2, "Inventory"), Map.of(3, "Entry")))
                 .status(true)
                 .build();
 
@@ -674,7 +675,7 @@ public class SuperAdminServiceTest {
                 .durationUnit("MONTH")
                 .durationValue(12)
                 .features("f1,f2")
-                .permissions("DASHBOARD_VIEW")
+                .allowedApiList("DASHBOARD_VIEW")
                 .isAllowToRepaireManagement(true)
                 .isAllowToEmployeeManagement(true)
                 .isAllowToCreateCatalog(true)
@@ -689,10 +690,14 @@ public class SuperAdminServiceTest {
                 .isAllowToDownloadExpenseReport(true)
                 .isAllowToDownloadRepaireReport(true)
                 .isAllowToDownloadStockReport(true)
-                .pagesId(List.of(Map.of(1, "Dashboard"), Map.of(2, "Inventory")))
+                .tabId(List.of(Map.of(1, "Dashboard"), Map.of(2, "Inventory")))
                 .build();
 
         String json = mapper.writeValueAsString(plan);
+        assertTrue(json.contains("\"tabId\""));
+        assertTrue(json.contains("\"allowedApiList\""));
+        assertFalse(json.contains("\"pagesId\""));
+        assertFalse(json.contains("\"permissions\""));
         String[] expectedKeys = {
                 "\"multipleBranch\":true",
                 "\"allowMultiUserLogin\":true",
@@ -737,8 +742,6 @@ public class SuperAdminServiceTest {
         com.rigel.user.model.dto.SubscriptionPlanDto dto =
                 mapper.convertValue(plan, com.rigel.user.model.dto.SubscriptionPlanDto.class);
         UserSubscription us = mapper.convertValue(dto, UserSubscription.class);
-        us.setTabId(dto.getPagesId());
-        us.setAllowedApiList(dto.getPermissions());
         assertEquals(null, us.getId());
         assertEquals(3, us.getBranchCount());
         assertEquals(2, us.getPerBranchUser());

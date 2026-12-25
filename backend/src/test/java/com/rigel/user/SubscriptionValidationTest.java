@@ -163,7 +163,7 @@ public class SubscriptionValidationTest {
                 LocalDateTime.now().plusMonths(12), 1, false, 1, false, 1, null);
         SubscriptionPlan plan = SubscriptionPlan.builder()
                 .subscriptionCode("RASUB01")
-                .pagesId(List.of(Map.of(2, "Inventory"), Map.of(3, "Entry"), Map.of(8, "Transaction")))
+                .tabId(List.of(Map.of(2, "Inventory"), Map.of(3, "Entry"), Map.of(8, "Transaction")))
                 .build();
         when(rolesManagementDao.findBySubscriptionCode("RASUB01")).thenReturn(plan);
 
@@ -554,7 +554,7 @@ public class SubscriptionValidationTest {
 
         SubscriptionPlan livePlan = SubscriptionPlan.builder()
                 .subscriptionCode("RASUB03")
-                .pagesId(List.of(Map.of(2, "Inventory"), Map.of(3, "Entry"), Map.of(4, "Sales")))
+                .tabId(List.of(Map.of(2, "Inventory"), Map.of(3, "Entry"), Map.of(4, "Sales")))
                 .build();
         when(rolesManagementDao.findBySubscriptionCode("RASUB03")).thenReturn(livePlan);
 

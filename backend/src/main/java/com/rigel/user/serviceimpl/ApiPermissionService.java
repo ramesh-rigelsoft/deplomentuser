@@ -29,6 +29,19 @@ public class ApiPermissionService {
     public String getAllPermissionsAsString() {
         return String.join(",", getAllPermissions());
     }
+    
+    /** Di gayi permissions ko skip karke baaki sab return karta hai. */
+    public Set<String> getAllPermissionsExcept(Collection<String> skip) {
+        validate(skip); // spelling galat hui to error aayega
+        Set<String> result = getAllPermissions();
+        result.removeAll(skip);
+        return result;
+    }
+
+    /** .permissions(...) me use karne ke liye comma separated string. */
+    public String getAllPermissionsAsStringExcept(String... skip) {
+        return String.join(",", getAllPermissionsExcept(Arrays.asList(skip)));
+    }
 
     /** Check karta hai ki user ke paas permission hai ya nahi. */
     public boolean hasPermission(String userPermissions, String permission) {

@@ -68,8 +68,8 @@ public class SubscriptionPlan implements Serializable {
     
     private boolean status;
    
-    @Column(name = "permissions", length = 2000)
-    private String permissions;
+    @Column(name = "allowed_api_list", length = 2000)
+    private String allowedApiList;
 
     private String description;
     
@@ -125,6 +125,6 @@ public class SubscriptionPlan implements Serializable {
     private boolean isAllowToDownloadStockReport;
     
     @Convert(converter = PagesIdJsonConverter.class)
-    @Column(name = "pages_id", columnDefinition = "TEXT")
-    private List<Map<Integer, String>> pagesId;  
+    @Column(name = "tab_id", columnDefinition = "TEXT")
+    private List<Map<Integer, String>> tabId;  
 }

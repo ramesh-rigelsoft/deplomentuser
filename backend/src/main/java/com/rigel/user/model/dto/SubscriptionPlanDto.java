@@ -50,7 +50,7 @@ public class SubscriptionPlanDto{
     
     private int totalUserCount; 
        
-    private String permissions;
+    private String allowedApiList;
     private boolean status;
     
     private String description;
@@ -81,6 +81,6 @@ public class SubscriptionPlanDto{
     private boolean isAllowToDownloadRepaireReport;
     private boolean isAllowToDownloadStockReport;
 
-    private List<Map<Integer, String>> pagesId;
+    private List<Map<Integer, String>> tabId;
 }
 

@@ -33,6 +33,9 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 	@Autowired
 	PageService pageService;
 
+	@Autowired
+	ApiPermissionService apiPermissionService;
+	
 	@Override
 	public SubscriptionPlan saveSubscriptionPlan() {
 		
@@ -62,28 +65,15 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.status(true)
 						.description("Ideal for single shops starting with billing, inventory, IMEI/Serial tracking, stock report & E-NoteBook.")
 						.features("Admin Login, Role Assign & Change, Entry, Inventory, IMEI/Serial/Mobile Tracking, Stock Report, Bulk Import, Entry Item Tracking, Return/Replace Item, Garbage Item, Print/View Invoice (All Printers), GST & Non-GST Billing, E-NoteBook")
-						.permissions(String.join(",",
-								//1
-								PagePermission.INBOUND_VIEW,
-								PagePermission.INVENTORY_VIEW,
-								PagePermission.OUTBOUND_VIEW,
-								PagePermission.SUMMARY_REPORT,
-								PagePermission.PARTY,
-								PagePermission.PARTY_LIST,
-								PagePermission.ACCOUNT_SETTING,
-								// Excel Reports
-								PagePermission.REPORT_CURRENT_STOCK_DOWNLOAD,
-								// Invoice Share, Preview & Download
-								PagePermission.INVOICE_VIEW,
-								PagePermission.INVOICE_DOWNLOAD))
+						.allowedApiList(getBasicPlanApiList())
 						.isAllowToRepaireManagement(false)
 						.isAllowToEmployeeManagement(false)
 						.isAllowToCreateCatalog(false)
 						.isAllowToViewDashboard(false)
 						.isAllowToDownloadInvoice(true)
 						.isAllowToShareInvoiceOnWhatsApps(false)
-						.isAllowToPrintBarcode(false)
-						.isAllowToViewTransitionHistory(false)
+						.isAllowToPrintBarcode(true)
+						.isAllowToViewTransitionHistory(true)
 						.isAllowLowStockAlert(false)
 						.isAllowToDownloadCAReport(false)
 						.isAllowToDownloadSalesReport(false)
@@ -93,7 +83,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.isAllowToDownloadStockReport(true)
 						.createdAt(baseTime.plusSeconds(1))
 						.updatedAt(baseTime.plusSeconds(1))
-						.pagesId(pageService.getPagesByIds(2, 3, 4, 5, 7, 8, 18))
+						.tabId(pageService.getPagesByIds(2, 3, 4, 5, 7, 8, 18))
 						.build(),
 
 				// 2. PRO PLAN - ₹799/month
@@ -116,27 +106,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.status(true)
 						.description("Complete shop operations with Analytics Dashboard, Barcode Print, Expense Tracking, Stock Alerts & Payment History.")
 						.features("All Basic Features, Barcode Print, Complete Analytics Dashboard, Low Stock Alert, Dead Stock Alert, Fast Selling Alert, Expense Management, Vendor & Customer Payment History & Tracking")
-						.permissions(String.join(",",
-								//1
-								PagePermission.INBOUND_VIEW,
-								PagePermission.INVENTORY_VIEW,
-								PagePermission.OUTBOUND_VIEW,
-								PagePermission.SUMMARY_REPORT,
-								PagePermission.PARTY,
-								PagePermission.PARTY_LIST,
-								PagePermission.ACCOUNT_SETTING,
-								//2
-								PagePermission.DASHBOARD_VIEW,
-								PagePermission.EXPENSE_VIEW,
-								PagePermission.GARBAGE_LIST,
-								PagePermission.TRANSACTION_VIEW,
-								// Excel Reports
-								PagePermission.REPORT_CURRENT_STOCK_DOWNLOAD,
-								// Invoice Share, Preview & Download
-								PagePermission.INVOICE_VIEW,
-								PagePermission.INVOICE_DOWNLOAD,
-								PagePermission.INVOICE_SHARE
-								))
+						.allowedApiList(getProApiList())
 						.isAllowToRepaireManagement(false)
 						.isAllowToEmployeeManagement(false)
 						.isAllowToCreateCatalog(false)
@@ -154,7 +124,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.isAllowToDownloadStockReport(true)
 						.createdAt(baseTime.plusSeconds(2))
 						.updatedAt(baseTime.plusSeconds(2))
-						.pagesId(pageService.getPagesByIds(1,2, 3, 4, 5,6, 7, 8,11,12,18))
+						.tabId(pageService.getPagesByIds(1,2, 3, 4, 5,6, 7, 8,11,12,18))
 						.build(),
 				// 3. PRO MAX PLAN - ₹999/month
 				SubscriptionPlan.builder()
@@ -176,36 +146,16 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.status(true)
 						.description("All Pro features plus Repair Management and full downloadable Sales, Entry, Expense, Repair & CA Reports.")
 						.features("All Pro Features, Repair Management, Sales Report, Entry Report, Expense Report, Repair Report, CA Report")
-						.permissions(String.join(",",
-								//1
-								PagePermission.INBOUND_VIEW,
-								PagePermission.INVENTORY_VIEW,
-								PagePermission.OUTBOUND_VIEW,
-								PagePermission.SUMMARY_REPORT,
-								PagePermission.PARTY,
-								PagePermission.PARTY_LIST,
-								PagePermission.ACCOUNT_SETTING,
-								//2
-								PagePermission.DASHBOARD_VIEW,
-								PagePermission.EXPENSE_VIEW,
-								PagePermission.GARBAGE_LIST,
-								PagePermission.TRANSACTION_VIEW,
-								//3
-								PagePermission.REPAIR_CREATE,
-								PagePermission.REPAIR_LIST,
-								PagePermission.REPAIR_VIEW,
-								// Excel Reports
-								PagePermission.REPORT_SALES_DOWNLOAD,
-								PagePermission.REPORT_ENTRY_DOWNLOAD,
-								PagePermission.REPORT_EXPENSE_DOWNLOAD,
-								PagePermission.REPORT_REPAIR_DOWNLOAD,
-								PagePermission.REPORT_CA_DOWNLOAD,
-								PagePermission.REPORT_CURRENT_STOCK_DOWNLOAD,
-								// Invoice Share, Preview & Download
-								PagePermission.INVOICE_VIEW,
-								PagePermission.INVOICE_DOWNLOAD,
-								PagePermission.INVOICE_SHARE
-								))
+						.allowedApiList(apiPermissionService.getAllPermissionsAsStringExcept(
+								PagePermission.EMPLOYEE_VIEW,
+						        PagePermission.EMPLOYEE_SAVE,
+						        PagePermission.EMPLOYEE_LEAVE_VIEW,
+						        PagePermission.EMPLOYEE_LEAVE_SAVE,
+						        PagePermission.SALARY_VIEW,
+						        PagePermission.SALARY_SAVE,
+						        PagePermission.SALARY_HISTORY_VIEW,
+						        PagePermission.ATTENDANCE_VIEW,
+						        PagePermission.ATTENDANCE_SAVE))
 						.isAllowToRepaireManagement(true)
 						.isAllowToEmployeeManagement(false)
 						.isAllowToCreateCatalog(false)
@@ -223,7 +173,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.isAllowToDownloadStockReport(true)
 						.createdAt(baseTime.plusSeconds(3))
 						.updatedAt(baseTime.plusSeconds(3))
-						.pagesId(pageService.getPagesByIds(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,18))
+						.tabId(pageService.getPagesByIds(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,18))
 						.build(),
 
 				// 4. PREMIUM PLAN - ₹1500/month
@@ -246,48 +196,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.status(true)
 						.description("All Pro Max features plus full Employee Management (Attendance, Salary, Profile, Leave Approve/Reject) with up to 10 Staff Logins on Employee Portal App.")
 						.features("All Pro Max Features, Employee Management, Attendance, Salary, Employee Profile, Leave Approve/Reject, Max 10 Staff Login (Employee Portal App), Online Catalog")
-						.permissions(String.join(",",
-								//1
-								PagePermission.INBOUND_VIEW,
-								PagePermission.INVENTORY_VIEW,
-								PagePermission.OUTBOUND_VIEW,
-								PagePermission.SUMMARY_REPORT,
-								PagePermission.PARTY,
-								PagePermission.PARTY_LIST,
-								PagePermission.ACCOUNT_SETTING,
-								//2
-								PagePermission.DASHBOARD_VIEW,
-								PagePermission.EXPENSE_VIEW,
-								PagePermission.GARBAGE_LIST,
-								PagePermission.TRANSACTION_VIEW,
-								//3
-								PagePermission.REPAIR_CREATE,
-								PagePermission.REPAIR_LIST,
-								PagePermission.REPAIR_VIEW,
-								//4 employee
-								PagePermission.EMPLOYEE_VIEW,
-								PagePermission.EMPLOYEE_SAVE,
-								PagePermission.SALARY_VIEW,
-								PagePermission.SALARY_SAVE,
-								PagePermission.SALARY_HISTORY_VIEW,
-								// Excel Reports
-								PagePermission.REPORT_SALES_DOWNLOAD,
-								PagePermission.REPORT_ENTRY_DOWNLOAD,
-								PagePermission.REPORT_EXPENSE_DOWNLOAD,
-								PagePermission.REPORT_REPAIR_DOWNLOAD,
-								PagePermission.REPORT_CA_DOWNLOAD,
-								PagePermission.REPORT_CURRENT_STOCK_DOWNLOAD,
-								
-								// Invoice Share, Preview & Download
-								PagePermission.INVOICE_VIEW,
-								PagePermission.INVOICE_DOWNLOAD,
-								PagePermission.INVOICE_SHARE,
-								// Catalog Management
-								PagePermission.CATALOG_VIEW,
-								PagePermission.CATALOG_CREATE,
-								PagePermission.CATALOG_IMAGE_UPLOAD,
-								PagePermission.CATALOG_PUBLISH,
-								PagePermission.CATALOG_DELETE))
+						.allowedApiList(apiPermissionService.getAllPermissionsAsString())
 						.isAllowToRepaireManagement(true)
 						.isAllowToEmployeeManagement(true)
 						.isAllowToCreateCatalog(false)
@@ -305,7 +214,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.isAllowToDownloadStockReport(true)
 						.createdAt(baseTime.plusSeconds(4))
 						.updatedAt(baseTime.plusSeconds(4))
-						.pagesId(pageService.getPagesByIds(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,18))
+						.tabId(pageService.getPagesByIds(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,18))
 						.build(),
 
 				// 5. ENTERPRISE PLAN - ₹3000/month
@@ -328,47 +237,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.status(true)
 						.description("Multi-branch Enterprise plan with 3 Branches, 6 Login Users, all Premium features & Employee Management (up to 10 Staff Logins on Employee Portal App).")
 						.features("3 Branches, 6 Login Users, All Premium Features, Employee Management, Attendance, Salary, Employee Profile, Leave Approve/Reject, Max 10 Staff Login (Employee Portal App), Online Catalog")
-						.permissions(String.join(",",
-								//1
-								PagePermission.INBOUND_VIEW,
-								PagePermission.INVENTORY_VIEW,
-								PagePermission.OUTBOUND_VIEW,
-								PagePermission.SUMMARY_REPORT,
-								PagePermission.PARTY,
-								PagePermission.PARTY_LIST,
-								PagePermission.ACCOUNT_SETTING,
-								//2
-								PagePermission.DASHBOARD_VIEW,
-								PagePermission.EXPENSE_VIEW,
-								PagePermission.GARBAGE_LIST,
-								PagePermission.TRANSACTION_VIEW,
-								//3
-								PagePermission.REPAIR_CREATE,
-								PagePermission.REPAIR_LIST,
-								PagePermission.REPAIR_VIEW,
-								//4 employee
-								PagePermission.EMPLOYEE_VIEW,
-								PagePermission.EMPLOYEE_SAVE,
-								PagePermission.SALARY_VIEW,
-								PagePermission.SALARY_SAVE,
-								PagePermission.SALARY_HISTORY_VIEW,
-								// Excel Reports
-								PagePermission.REPORT_SALES_DOWNLOAD,
-								PagePermission.REPORT_ENTRY_DOWNLOAD,
-								PagePermission.REPORT_EXPENSE_DOWNLOAD,
-								PagePermission.REPORT_REPAIR_DOWNLOAD,
-								PagePermission.REPORT_CA_DOWNLOAD,
-								PagePermission.REPORT_CURRENT_STOCK_DOWNLOAD,
-								// Invoice Share, Preview & Download
-								PagePermission.INVOICE_VIEW,
-								PagePermission.INVOICE_DOWNLOAD,
-								PagePermission.INVOICE_SHARE,
-								// Catalog Management
-								PagePermission.CATALOG_VIEW,
-								PagePermission.CATALOG_CREATE,
-								PagePermission.CATALOG_IMAGE_UPLOAD,
-								PagePermission.CATALOG_PUBLISH,
-								PagePermission.CATALOG_DELETE))
+						.allowedApiList(apiPermissionService.getAllPermissionsAsString())
 						.isAllowToRepaireManagement(true)
 						.isAllowToEmployeeManagement(true)
 						.isAllowToCreateCatalog(false)
@@ -386,7 +255,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.isAllowToDownloadStockReport(true)
 						.createdAt(baseTime.plusSeconds(5))
 						.updatedAt(baseTime.plusSeconds(5))
-						.pagesId(pageService.getPagesByIds(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,18))
+						.tabId(pageService.getPagesByIds(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,18))
 						.build()
 		);
 		plans.forEach(sp -> rolesManagementDao.saveSubscriptionPlan(sp));
@@ -477,8 +346,8 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 		List<Map<Integer, String>> rawPages = null;
 		if (subscription.getSubscriptionCode() != null && !subscription.getSubscriptionCode().isBlank()) {
 			SubscriptionPlan plan = rolesManagementDao.findBySubscriptionCode(subscription.getSubscriptionCode());
-			if (plan != null && plan.getPagesId() != null) {
-				rawPages = plan.getPagesId();
+			if (plan != null && plan.getTabId() != null) {
+				rawPages = plan.getTabId();
 			}
 		}
 		if (rawPages == null) {
@@ -633,5 +502,97 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 		summary.put("message", message);
 		return summary;
 	}
+	
+	private static final List<String> BASIC_API = List.of(   // Java 9+
 
+	        // Inbound / Item Entry
+	        PagePermission.INBOUND_VIEW,
+	        PagePermission.INBOUND_SAVE,
+	        PagePermission.INBOUND_DELETE,
+
+	        // Inventory
+	        PagePermission.INVENTORY_VIEW,
+
+	        // Outbound / Sales & Buyer
+	        PagePermission.OUTBOUND_VIEW,
+	        PagePermission.OUTBOUND_CREATE,
+	        PagePermission.SALES_RETURN,
+
+	        // Party / Supplier & Vendor Payments
+	        PagePermission.PARTY,
+	        PagePermission.PARTY_LIST,
+	        PagePermission.VENDOR_PAYMENT_SAVE,
+	        PagePermission.REPORT_CURRENT_STOCK_DOWNLOAD,
+
+	        // Summary & Transactions
+	        PagePermission.SUMMARY_REPORT,
+	      
+	        // Item Cards
+	        PagePermission.ITEM_CARD_VIEW,
+	        PagePermission.ITEM_CARD_CREATE,
+	        PagePermission.ITEM_CARD_UPDATE,
+
+	        // Settings & Bulk Excel Entry
+	        PagePermission.ACCOUNT_SETTING,
+	        PagePermission.BULK_ENTRY_EXCEL_DOWNLOAD,
+	        PagePermission.BULK_ENTRY_EXCEL_UPLOAD);
+
+	/** Selected permissions comma separated string me. */
+	public String getBasicPlanApiList() {
+	    return String.join(",", BASIC_API);
+	}
+
+	private static final List<String> PRO_API = List.of(   // Java 9+
+
+	        // Dashboard
+	        PagePermission.DASHBOARD_VIEW,
+
+	        // Inbound / Item Entry
+	        PagePermission.INBOUND_VIEW,
+	        PagePermission.INBOUND_SAVE,
+	        PagePermission.INBOUND_DELETE,
+
+	        // Inventory
+	        PagePermission.INVENTORY_VIEW,
+
+	        // Outbound / Sales & Buyer
+	        PagePermission.OUTBOUND_VIEW,
+	        PagePermission.OUTBOUND_CREATE,
+	        PagePermission.OUTBOUND_PAYMENT,
+	        PagePermission.SALES_RETURN,
+	        PagePermission.SALES_REPLACE,
+
+	        // Party / Supplier & Vendor Payments
+	        PagePermission.PARTY,
+	        PagePermission.PARTY_LIST,
+	        PagePermission.VENDOR_PAYMENT_SAVE,
+
+	        // Summary & Transactions
+	        PagePermission.SUMMARY_REPORT,
+	        PagePermission.TRANSACTION_VIEW,
+
+	        // Item Cards
+	        PagePermission.ITEM_CARD_VIEW,
+	        PagePermission.ITEM_CARD_CREATE,
+	        PagePermission.ITEM_CARD_UPDATE,
+
+	        // Settings & Bulk Excel Entry
+	        PagePermission.ACCOUNT_SETTING,
+	        PagePermission.BULK_ENTRY_EXCEL_DOWNLOAD,
+	        PagePermission.BULK_ENTRY_EXCEL_UPLOAD,
+
+	        // Expense Management
+	        PagePermission.EXPENSE_VIEW,
+	        PagePermission.EXPENSE_SAVE,
+	        PagePermission.EXPENSE_DELETE,
+
+	        // Garbage / Scrap Devices
+	        PagePermission.GARBAGE_LIST,
+	        PagePermission.GARBAGE_CREATE,
+	        PagePermission.GARBAGE_UPDATE);
+
+	/** Selected permissions comma separated string me. */
+	public String getProApiList() {
+	    return String.join(",", PRO_API);
+	}
 }

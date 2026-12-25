@@ -22,28 +22,12 @@ public final class PagePermission {
         public static final String SALES_RETURN = "SALES_RETURN";
         public static final String SALES_REPLACE = "SALES_REPLACE";
 
-        // Repair Management
-        public static final String REPAIR_CREATE = "REPAIR_CREATE";
-        public static final String REPAIR_LIST = "REPAIR_LIST";
-        public static final String REPAIR_VIEW = "REPAIR_VIEW";
-        public static final String REPAIR_UPDATE = "REPAIR_UPDATE";
-        public static final String REPAIR_PAYMENT = "REPAIR_PAYMENT";
-
-        // Garbage / Scrap Devices
-        public static final String GARBAGE_LIST = "GARBAGE_LIST";
-        public static final String GARBAGE_CREATE = "GARBAGE_CREATE";
-        public static final String GARBAGE_UPDATE = "GARBAGE_UPDATE";
-
+      
         // Party / Supplier & Vendor Payments
         public static final String PARTY = "PARTY";
         public static final String PARTY_LIST = "PARTY_LIST";
         public static final String VENDOR_PAYMENT_SAVE = "VENDOR_PAYMENT_SAVE";
-
-        // Expense Management
-        public static final String EXPENSE_VIEW = "EXPENSE_VIEW";
-        public static final String EXPENSE_SAVE = "EXPENSE_SAVE";
-        public static final String EXPENSE_DELETE = "EXPENSE_DELETE";
-
+        
         // Summary & Transactions (UI pages)
         public static final String SUMMARY_REPORT = "SUMMARY_REPORT";
         public static final String TRANSACTION_VIEW = "TRANSACTION_VIEW";
@@ -57,6 +41,28 @@ public final class PagePermission {
         public static final String ACCOUNT_SETTING = "ACCOUNT_SETTING";
         public static final String BULK_ENTRY_EXCEL_DOWNLOAD = "BULK_ENTRY_EXCEL_DOWNLOAD";
         public static final String BULK_ENTRY_EXCEL_UPLOAD = "BULK_ENTRY_EXCEL_UPLOAD";
+        
+        ///////------------------------------
+
+        // Expense Management
+        public static final String EXPENSE_VIEW = "EXPENSE_VIEW";
+        public static final String EXPENSE_SAVE = "EXPENSE_SAVE";
+        public static final String EXPENSE_DELETE = "EXPENSE_DELETE";
+
+
+        // Garbage / Scrap Devices
+        public static final String GARBAGE_LIST = "GARBAGE_LIST";
+        public static final String GARBAGE_CREATE = "GARBAGE_CREATE";
+        public static final String GARBAGE_UPDATE = "GARBAGE_UPDATE";
+
+        
+        // Repair Management
+        public static final String REPAIR_CREATE = "REPAIR_CREATE";
+        public static final String REPAIR_LIST = "REPAIR_LIST";
+        public static final String REPAIR_VIEW = "REPAIR_VIEW";
+        public static final String REPAIR_UPDATE = "REPAIR_UPDATE";
+        public static final String REPAIR_PAYMENT = "REPAIR_PAYMENT";
+
 
         // Employee Management
         public static final String EMPLOYEE_VIEW = "EMPLOYEE_VIEW";
