@@ -729,6 +729,26 @@ public class UserController {
 				  
 			}
 			
+			if(user.getRole().equalsIgnoreCase("admin")||user.getRole().equalsIgnoreCase("manager")) {
+				List<User> employeeList = userService
+				        .findUsersByOwnerIdAndBranch(
+				                SearchCriteria.builder().ownerId(ownerId).branchCode(branchCode).build())
+				        .stream()
+				        .map(s -> {
+				            User u = new User();
+				            u.setName(s.getName());
+				            u.setEmail_id(s.getEmail_id());
+				            u.setMobile_no(s.getMobile_no());
+				            u.setGender(s.getGender());
+				            u.setBranchCode(s.getBranchCode());
+				            u.setOwnerId(s.getOwnerId());
+				            u.setRole(s.getRole());
+				            u.setStatus(s.getStatus());
+				            return u;
+				        })
+				        .collect(Collectors.toList());   // Java 16+ me .toList()
+			   data.put("employeeList", employeeList);
+			}
 			
 			data.put("access_token", token);
 			data.put("user", user);

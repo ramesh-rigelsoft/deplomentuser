@@ -23,7 +23,7 @@ import {
 
 const ROLE_BADGE_MAP = {
   manager: "bg-primary-subtle text-primary border border-primary-subtle",
-  operator: "bg-info-subtle text-info border border-info-subtle"
+  staff: "bg-info-subtle text-info border border-info-subtle"
 };
 
 const AddSubUser = () => {
@@ -548,7 +548,7 @@ const AddSubUser = () => {
                         onChange={handleChange}
                       >
                         <option value="">{t("select_role", "Select Role")}</option>
-                        <option value="Operator">Operator</option>
+                        <option value="staff">STAFF</option>
                         <option value="manager">Manager</option>
                       </select>
                       {errors.role && <div className="invalid-feedback">{errors.role}</div>}
@@ -625,7 +625,7 @@ const AddSubUser = () => {
                     >
                       <option value="all">All Roles</option>
                       <option value="manager">Manager</option>
-                      <option value="operator">Operator</option>
+                      <option value="staff">STAFF</option>
                     </select>
                   </div>
                 </div>
