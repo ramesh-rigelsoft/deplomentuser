@@ -84,8 +84,10 @@ public class UserSubscription implements Serializable {
     
     @ColumnDefault("false")
     private boolean isAllowToRepaireManagement;
+    
     @ColumnDefault("false")
     private boolean isAllowToEmployeeManagement;
+    
     @ColumnDefault("false")
     private boolean isAllowToCreateCatalog;
     

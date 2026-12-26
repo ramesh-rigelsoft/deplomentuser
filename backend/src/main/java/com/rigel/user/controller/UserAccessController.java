@@ -185,7 +185,6 @@ public class UserAccessController {
 						+ " subscription plan. Please upgrade your plan to assign this permission.");
 			}
 
-			System.out.println("rolesAccess.getId()-------------"+rolesAccess.getId());
 			try {
 				if (isUpdate) {
 			
@@ -601,5 +600,111 @@ public class UserAccessController {
 			response.put("code", "200");
 			response.put("message", "Users has been fetch successfully.");
 			return new ResponseEntity<>(response, HttpStatus.OK);
+	}
+	
+	
+//	/////////////////////////////////////////////////////////////addd employee user ///////////////////////////////////////
+	@PostMapping(value = "addEmpUser")
+	public ResponseEntity<Map<String, Object>> addEmpUser(@RequestBody @Valid UserDto userDtoReq, BindingResult result,
+			HttpServletRequest request) {
+		Map<String, Object> response = new HashMap<>();
+		Map<String, Object> data = new HashMap<>();
+
+		if (userDtoReq == null) {
+			throw new BadGatewayRequest("Invalid Request");
+		} else if (result.hasFieldErrors()) {
+			throw new BadGatewayRequest(result.getFieldError().getDefaultMessage());
+		} else {
+			if (authSecurityHelper != null) {
+				authSecurityHelper.requireAdminOwnerAccess(userDtoReq.getOwnerId());
+			}
+			
+			boolean isUpdate = userDtoReq.getId() != null && userDtoReq.getId() > 0L;
+			Long targetId = isUpdate ? userDtoReq.getId() : 0L;
+
+			User existingUser = null;
+			if (isUpdate) {
+				existingUser = userService.findUserById(targetId);
+				if (existingUser == null) {
+					throw new TaskTitleException("User not found to update.");
+				}
+				if (authSecurityHelper != null) {
+					authSecurityHelper.requireAdminOwnerAccess(existingUser.getOwnerId());
+				}
+			}
+
+			UserSubscription activeSub = null;
+			if (!isUpdate || userDtoReq.getStatus() == 1) {
+				activeSub = subscriptionPlanService.requireActiveSubscription(userDtoReq.getOwnerId());
+			}
+
+			List<User> branchActiveUsers = userService.findUsersByOwnerIdAndBranch(SearchCriteria.builder().branchCode(userDtoReq.getBranchCode()).ownerId(userDtoReq.getOwnerId()).build());
+		    if(!activeSub.isAllowToEmployeeManagement()) {
+		    	throw new TaskTitleException("you are not authorized to add employee");	
+		    }else {
+		    	
+		    }
+			
+			// Check email uniqueness (excluding target user)
+			User userByEmail = userService.findOtherUserByEmail(userDtoReq.getEmail_id(), targetId);
+			if (userByEmail != null) {
+				throw new TaskTitleException("Email id already registered with us.");
+			}
+			
+			// Check mobile uniqueness (excluding target user)
+			User userByMobile = userService.findOtherUserByMobile(userDtoReq.getMobile_no(), targetId);
+			if (userByMobile != null) {
+				throw new TaskTitleException("Mobile Number already registered with us.");
+			}
+			
+			String previousEmail = null;
+			User user;
+			if (isUpdate) {
+				user = existingUser;
+				previousEmail = existingUser.getEmail_id();
+				user.setName(userDtoReq.getName());
+				user.setEmail_id(userDtoReq.getEmail_id());
+				user.setMobile_no(userDtoReq.getMobile_no());
+				user.setRole(userDtoReq.getRole());
+				user.setStatus(userDtoReq.getStatus());
+				user.setBranchCode(userDtoReq.getBranchCode());
+				user.setOwnerId(userDtoReq.getOwnerId());
+				// Only update password if a new plain password was provided
+				if (userDtoReq.getPassword() != null && !userDtoReq.getPassword().trim().isEmpty()) {
+					String rawPwd = userDtoReq.getPassword().trim();
+					if (!rawPwd.startsWith("$2a$") && !rawPwd.startsWith("$2b$") && !rawPwd.startsWith("$2y$")) {
+						user.setPassword(User.PASSWORD_ENCODER.encode(rawPwd));
+					}
+				}
+			} else {
+				user = objectMapper.convertValue(userDtoReq, User.class);
+				user.setId(null);
+				if (userDtoReq.getPassword() != null) {
+					String rawPwd = userDtoReq.getPassword().trim();
+					if (!rawPwd.startsWith("$2a$") && !rawPwd.startsWith("$2b$") && !rawPwd.startsWith("$2y$")) {
+						user.setPassword(User.PASSWORD_ENCODER.encode(rawPwd));
+					} else {
+						user.setPassword(rawPwd);
+					}
+				}
+				user.setCreated_at(new Timestamp(new Date().getTime()));
+				user.setSoftwareKey(LicenseKeyGenerator.generateLicenseKey());
+			}
+			
+			user = userService.saveSubUser(user);
+			if (isUpdate && userDetailService != null) {
+				userDetailService.evictUserFromCache(previousEmail);
+				userDetailService.evictUserFromCache(user.getEmail_id());
+			}
+
+			UserDto savedUserDto = objectMapper.convertValue(user, UserDto.class);
+			savedUserDto.setPassword("");
+			data.put("user", savedUserDto);
+			response.put("data", data);
+			response.put("status", "OK");
+			response.put("code", "200");
+			response.put("message", isUpdate ? "User updated successfully." : "User created successfully.");
+			return new ResponseEntity<>(response, HttpStatus.OK);
+		}
 	}
 }
