@@ -1611,6 +1611,10 @@ const SubscriptionPlanList = () => {
               <dt>Multi user login</dt>
               <dd>{isMultipleUser(viewSubscription) ? "Yes" : "No"}</dd>
             </div>
+            <div>
+              <dt>Employee count</dt>
+              <dd>{viewSubscription.employeeCount ?? 0}</dd>
+            </div>
             <div className="sp-detail__wide">
               <dt>Allowed API List</dt>
               <dd className="sp-detail__perm">{viewSubscription.allowedApiList || "-"}</dd>
@@ -2092,6 +2096,10 @@ const SubscriptionPlanList = () => {
                     <li>
                       <span>Per branch user</span>
                       <span>{plan.perBranchUser ?? 1}</span>
+                    </li>
+                    <li>
+                      <span>Employee count</span>
+                      <span>{plan.employeeCount ?? 0}</span>
                     </li>
                   </ul>
 

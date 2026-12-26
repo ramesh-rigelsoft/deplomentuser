@@ -49,6 +49,8 @@ public class SubscriptionPlanDto{
     private boolean isAllowMultiUserLogin;
     
     private int totalUserCount; 
+    
+    private int employeeCount; 
        
     private String allowedApiList;
     private boolean status;

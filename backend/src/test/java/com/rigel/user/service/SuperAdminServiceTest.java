@@ -503,6 +503,7 @@ public class SuperAdminServiceTest {
                 .branchCount(5)
                 .perBranchUser(4)
                 .totalUserCount(20)
+                .employeeCount(15)
                 .isMultipleBranch(true)
                 .isAllowMultiUserLogin(true)
                 .durationUnit("YEAR")
@@ -538,6 +539,7 @@ public class SuperAdminServiceTest {
         assertEquals(5, saved.getBranchCount());
         assertEquals(4, saved.getPerBranchUser());
         assertEquals(20, saved.getTotalUserCount());
+        assertEquals(15, saved.getEmployeeCount());
         assertTrue(saved.isMultipleBranch());
         assertTrue(saved.isAllowMultiUserLogin());
         assertEquals("YEAR", saved.getDurationUnit());
@@ -588,6 +590,7 @@ public class SuperAdminServiceTest {
                 .branchCount(10)
                 .perBranchUser(5)
                 .totalUserCount(50)
+                .employeeCount(25)
                 .isMultipleBranch(true)
                 .isAllowMultiUserLogin(true)
                 .isAllowToRepaireManagement(true)
@@ -628,6 +631,7 @@ public class SuperAdminServiceTest {
         assertEquals(10, sub.getBranchCount());
         assertEquals(5, sub.getPerBranchUser());
         assertEquals(50, sub.getTotalUserCount());
+        assertEquals(25, sub.getEmployeeCount());
         assertTrue(sub.isMultipleBranch());
         assertTrue(sub.isAllowMultiUserLogin());
         assertTrue(sub.isAllowToRepaireManagement());
@@ -669,6 +673,7 @@ public class SuperAdminServiceTest {
                 .perBranchUser(2)
                 .isAllowMultiUserLogin(true)
                 .totalUserCount(6)
+                .employeeCount(10)
                 .status(true)
                 .description("desc")
                 .currency("INR")
@@ -696,6 +701,7 @@ public class SuperAdminServiceTest {
         String json = mapper.writeValueAsString(plan);
         assertTrue(json.contains("\"tabId\""));
         assertTrue(json.contains("\"allowedApiList\""));
+        assertTrue(json.contains("\"employeeCount\":10"));
         assertFalse(json.contains("\"pagesId\""));
         assertFalse(json.contains("\"permissions\""));
         String[] expectedKeys = {
@@ -721,6 +727,7 @@ public class SuperAdminServiceTest {
         }
 
         SubscriptionPlan deserialized = mapper.readValue(json, SubscriptionPlan.class);
+        assertEquals(10, deserialized.getEmployeeCount());
         assertTrue(deserialized.isMultipleBranch());
         assertTrue(deserialized.isAllowMultiUserLogin());
         assertTrue(deserialized.isAllowToRepaireManagement());
@@ -746,6 +753,7 @@ public class SuperAdminServiceTest {
         assertEquals(3, us.getBranchCount());
         assertEquals(2, us.getPerBranchUser());
         assertEquals(6, us.getTotalUserCount());
+        assertEquals(10, us.getEmployeeCount());
         assertTrue(us.isMultipleBranch());
         assertTrue(us.isAllowMultiUserLogin());
         assertTrue(us.isAllowToRepaireManagement());
@@ -757,6 +765,7 @@ public class SuperAdminServiceTest {
         com.rigel.user.model.dto.UserSubscriptionDto usDto =
                 mapper.convertValue(us, com.rigel.user.model.dto.UserSubscriptionDto.class);
         assertEquals(6, usDto.getTotalUserCount());
+        assertEquals(10, usDto.getEmployeeCount());
         assertTrue(usDto.isAllowMultiUserLogin());
         assertTrue(usDto.isAllowToDownloadInvoice());
         assertTrue(usDto.isAllowToDownloadRepaireReport());
@@ -764,6 +773,7 @@ public class SuperAdminServiceTest {
         com.rigel.user.model.UserSubscriptionLog log =
                 mapper.convertValue(us, com.rigel.user.model.UserSubscriptionLog.class);
         assertEquals(6, log.getTotalUserCount());
+        assertEquals(10, log.getEmployeeCount());
         assertTrue(log.isAllowMultiUserLogin());
         assertTrue(log.isAllowToCreateCatalog());
         assertTrue(log.isAllowToDownloadExpenseReport());

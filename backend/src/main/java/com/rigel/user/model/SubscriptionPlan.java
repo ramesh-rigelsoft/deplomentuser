@@ -63,6 +63,9 @@ public class SubscriptionPlan implements Serializable {
     @ColumnDefault("0")
     private int totalUserCount; 
     
+    @ColumnDefault("0")
+    private int employeeCount; 
+    
     
     private LocalDateTime createdAt;
     

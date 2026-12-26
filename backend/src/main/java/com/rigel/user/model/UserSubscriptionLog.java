@@ -69,6 +69,9 @@ public class UserSubscriptionLog implements Serializable {
     @ColumnDefault("0")
     private int totalUserCount; 
     
+    @ColumnDefault("0")
+    private int employeeCount; 
+    
 //    private int perDayPhoneSale; 
 //    private int perDayLaptopSale; 
     

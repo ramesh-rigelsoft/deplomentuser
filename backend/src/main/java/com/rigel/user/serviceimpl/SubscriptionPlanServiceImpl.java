@@ -62,6 +62,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.perBranchUser(1)
 						.isAllowMultiUserLogin(false)
 						.totalUserCount(1)
+						.employeeCount(0)
 						.status(true)
 						.description("Ideal for single shops starting with billing, inventory, IMEI/Serial tracking, stock report & E-NoteBook.")
 						.features("Admin Login, Role Assign & Change, Entry, Inventory, IMEI/Serial/Mobile Tracking, Stock Report, Bulk Import, Entry Item Tracking, Return/Replace Item, Garbage Item, Print/View Invoice (All Printers), GST & Non-GST Billing, E-NoteBook")
@@ -103,6 +104,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.perBranchUser(1)
 						.isAllowMultiUserLogin(false)
 						.totalUserCount(1)
+						.employeeCount(0)
 						.status(true)
 						.description("Complete shop operations with Analytics Dashboard, Barcode Print, Expense Tracking, Stock Alerts & Payment History.")
 						.features("All Basic Features, Barcode Print, Complete Analytics Dashboard, Low Stock Alert, Dead Stock Alert, Fast Selling Alert, Expense Management, Vendor & Customer Payment History & Tracking")
@@ -143,6 +145,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.perBranchUser(1)
 						.isAllowMultiUserLogin(false)
 						.totalUserCount(1)
+						.employeeCount(0)
 						.status(true)
 						.description("All Pro features plus Repair Management and full downloadable Sales, Entry, Expense, Repair & CA Reports.")
 						.features("All Pro Features, Repair Management, Sales Report, Entry Report, Expense Report, Repair Report, CA Report")
@@ -193,6 +196,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.perBranchUser(2)
 						.isAllowMultiUserLogin(true)
 						.totalUserCount(2)
+						.employeeCount(10)
 						.status(true)
 						.description("All Pro Max features plus full Employee Management (Attendance, Salary, Profile, Leave Approve/Reject) with up to 10 Staff Logins on Employee Portal App.")
 						.features("All Pro Max Features, Employee Management, Attendance, Salary, Employee Profile, Leave Approve/Reject, Max 10 Staff Login (Employee Portal App), Online Catalog")
@@ -234,6 +238,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 						.perBranchUser(2)
 						.isAllowMultiUserLogin(true)
 						.totalUserCount(6)
+						.employeeCount(10)
 						.status(true)
 						.description("Multi-branch Enterprise plan with 3 Branches, 6 Login Users, all Premium features & Employee Management (up to 10 Staff Logins on Employee Portal App).")
 						.features("3 Branches, 6 Login Users, All Premium Features, Employee Management, Attendance, Salary, Employee Profile, Leave Approve/Reject, Max 10 Staff Login (Employee Portal App), Online Catalog")
@@ -486,6 +491,7 @@ public class SubscriptionPlanServiceImpl implements ISubscriptionPlanService {
 		summary.put("perBranchUser", hasActive ? resolveMaxPerBranchUsers(sub) : 0);
 		summary.put("allowMultiUserLogin", hasActive && sub.isAllowMultiUserLogin());
 		summary.put("totalUserCount", hasActive ? resolveMaxTotalUsers(sub) : 0);
+		summary.put("employeeCount", hasActive && sub.isAllowToEmployeeManagement() ? Math.max(0, sub.getEmployeeCount()) : 0);
 		summary.put("allowedPageIds", hasActive ? allowedPageIds.stream().sorted().toList() : List.of());
 		summary.put("allowedPageCount", hasActive ? allowedPageIds.size() : 0);
 		summary.put("expiryDate", endAt != null ? endAt.toLocalDate().toString() : null);

@@ -541,6 +541,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
         if (updatedPlan.getBranchCount() > 0) existing.setBranchCount(updatedPlan.getBranchCount());
         if (updatedPlan.getPerBranchUser() > 0) existing.setPerBranchUser(updatedPlan.getPerBranchUser());
         if (updatedPlan.getTotalUserCount() > 0) existing.setTotalUserCount(updatedPlan.getTotalUserCount());
+        existing.setEmployeeCount(Math.max(0, updatedPlan.getEmployeeCount()));
         if (updatedPlan.getDescription() != null) existing.setDescription(updatedPlan.getDescription());
         if (updatedPlan.getCurrency() != null) existing.setCurrency(updatedPlan.getCurrency());
         if (updatedPlan.getDurationUnit() != null) existing.setDurationUnit(updatedPlan.getDurationUnit());
@@ -831,6 +832,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             subMap.put("paymentStatus", s.getPaymentStatus());
             subMap.put("status", s.isQueued() ? "QUEUED" : (s.isActive() ? "ACTIVE" : "EXPIRED"));
             subMap.put("isQueued", s.isQueued());
+            subMap.put("employeeCount", s.getEmployeeCount());
             subMap.put("tabId", s.getTabId());
             subMap.put("allowedApiList", s.getAllowedApiList());
             subMap.put("createdAt", s.getCreatedAt());
@@ -1072,6 +1074,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                 .branchCount(plan.getBranchCount())
                 .isAllowMultiUserLogin(plan.isAllowMultiUserLogin())
                 .totalUserCount(plan.getTotalUserCount())
+                .employeeCount(plan.getEmployeeCount())
                 .createdAt(now)
                 .subscriptionStartAt(startAt)
                 .subscriptionEndAt(endAt)
@@ -1133,6 +1136,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
                         .branchCount(plan.getBranchCount())
                         .isAllowMultiUserLogin(plan.isAllowMultiUserLogin())
                         .totalUserCount(plan.getTotalUserCount())
+                        .employeeCount(plan.getEmployeeCount())
                         .createdAt(now)
                         .subscriptionStartAt(startAt)
                         .subscriptionDuration(planMonths)
@@ -1317,6 +1321,7 @@ public class SuperAdminServiceImpl implements ISuperAdminService {
             map.put("paymentStatus", s.getPaymentStatus());
             map.put("status", s.isQueued() ? "QUEUED" : (s.isActive() ? "ACTIVE" : "EXPIRED"));
             map.put("isQueued", s.isQueued());
+            map.put("employeeCount", s.getEmployeeCount());
             map.put("tabId", s.getTabId());
             map.put("allowedApiList", s.getAllowedApiList());
             map.put("createdAt", s.getCreatedAt());

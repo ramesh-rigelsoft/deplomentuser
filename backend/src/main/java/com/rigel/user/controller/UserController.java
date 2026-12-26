@@ -1807,6 +1807,7 @@ public class UserController {
 		data.put("perBranchUser", summary.get("perBranchUser"));
 		data.put("allowMultiUserLogin", summary.get("allowMultiUserLogin"));
 		data.put("totalUserCount", summary.get("totalUserCount"));
+		data.put("employeeCount", summary.get("employeeCount"));
 		data.put("allowedPageCount", summary.get("allowedPageCount"));
 		data.put("expired", summary.get("expired"));
 		data.put("message", summary.get("message"));

@@ -88,6 +88,7 @@ const SubscriptionPlans = () => {
     perBranchUser: 1,
     allowMultiUserLogin: true,
     totalUserCount: 1,
+    employeeCount: 0,
     allowedApiList: "",
     tabId: [],
     description: "",
@@ -205,6 +206,7 @@ const SubscriptionPlans = () => {
       perBranchUser: plan.perBranchUser ?? 1,
       allowMultiUserLogin: Boolean(plan.allowMultiUserLogin ?? plan.isAllowMultiUserLogin ?? false),
       totalUserCount: plan.totalUserCount ?? 1,
+      employeeCount: plan.employeeCount ?? 0,
       allowedApiList: plan.allowedApiList || "",
       tabId: Array.isArray(plan.tabId) ? plan.tabId : [],
       description: plan.description || "",
@@ -866,6 +868,25 @@ const SubscriptionPlans = () => {
                     }}
                   />
                 </div>
+                <div>
+                  <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.3rem" }}>
+                    Employee Count
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={formData.employeeCount}
+                    onChange={(e) => setFormData({ ...formData, employeeCount: Math.max(0, parseInt(e.target.value, 10) || 0) })}
+                    style={{
+                      width: "100%",
+                      padding: "0.55rem",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: "6px",
+                      fontSize: "0.85rem",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1rem", marginBottom: "1rem" }}>
@@ -1176,6 +1197,7 @@ const SubscriptionPlans = () => {
               <div><strong>Multiple Branches:</strong> {(viewPlan.isMultipleBranch ?? viewPlan.multipleBranch) ? "Yes" : "No"}</div>
               <div><strong>Per Branch Users:</strong> {viewPlan.perBranchUser || 0}</div>
               <div><strong>Total Users:</strong> {viewPlan.totalUserCount || 0}</div>
+              <div><strong>Employee Count:</strong> {viewPlan.employeeCount ?? 0}</div>
               <div><strong>Multi User Login:</strong> {(viewPlan.isAllowMultiUserLogin ?? viewPlan.allowMultiUserLogin) ? "Yes" : "No"}</div>
             </div>
 

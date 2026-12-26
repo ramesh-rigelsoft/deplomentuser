@@ -56,6 +56,8 @@ public class UserSubscriptionDto{
     
     private int totalUserCount; 
     
+    private int employeeCount; 
+    
     private LocalDateTime createdAt;
     
     private LocalDateTime subscriptionStartAt;
